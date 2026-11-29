@@ -9,10 +9,24 @@ PPR / stopień — SybilRank §4.3; baseline'y, precyzja w top-k (10, 50, 200), 
 Użycie:
     python -I -X utf8 scripts/e6_conti_wstrzykniecie.py dane/azsecure/grafy/rutor_eve_b.csv dane/conti/conti_krawedzie.csv dane/ziarna/ziarna_v0.csv dane/ziarna/conti_role_doj.txt dane/conti/e6_rutor.csv
 
-conti_role_doj.txt — PRYWATNY plik (poza repozytorium): pseudonimy z rolami nazwanymi w komunikacie DOJ 2023-09-07,
+conti_role_doj.txt — plik ręczny (w repozytorium: inputs/): pseudonimy z rolami nazwanymi w komunikacie DOJ 2023-09-07,
 jeden w wierszu (ziarna „doj_role4”).
 Wybory bez źródła (oznaczone w raporcie): odwzorowanie członków na losowe persony forum; poziomy widoczności
 relacji na forum (WIDOCZNOSC); scenariusz „30 członków na forum”.
+
+Warianty odporności (wrażliwość wniosku na dwa założenia bez źródła; raport część 2 §3) — opcjonalne argumenty 7 i 8;
+bez nich wynik identyczny jak dotąd:
+    python -I -X utf8 scripts/e6_conti_wstrzykniecie.py <gospodarz> <krawędzie> <ziarna> <role> <wyjście> 100 aktywnosc
+    python -I -X utf8 scripts/e6_conti_wstrzykniecie.py <gospodarz> <krawędzie> <ziarna> <role> <wyjście> 100 los rp0.5,rp0.2,rp0.1,rm0.5,rm0.2,rm0.1
+  argument 7 — odwzorowanie członków na persony forum: „los” (domyślnie) albo „aktywnosc”: losowanie warstwowe po
+    kwantylach stopnia — członek o i-tym największym stopniu w grafie Conti (z s członków) trafia na losową personę
+    z i-tego przedziału kwantylowego stopnia forum (huby grupy → aktywne persony forum) [Predykcja: kierunek
+    zgodny z DP 2.2 — eksperci jako liderzy społeczności (Biswas i in.) — ale bez pomiaru dla APT].
+  argument 8 — lista widoczności; oprócz q*/w* także rp<q> / rm<q>: widoczność zależna od pozycji w grupie,
+    p_e = min(1, c·w_e), w_e = sqrt(st_u·st_v) (rp — więzi centralnych członków widoczne częściej) albo 1/w_e
+    (rm — rzadziej), c dobrane bisekcją tak, by średnio p_e = q (ta sama oczekiwana liczba więzi co q<q>).
+    Stopień w pełnym grafie Conti jako przybliżenie roli [Predykcja]; klastry GMM z pracy Manatova i in. 2026
+    (graph_clusters.graphml) — dopiero po lekturze pełnego tekstu (nazwy klastrów niepotwierdzone poza „Managers”).
 """
 import csv, sys, time
 import networkx as nx
@@ -57,20 +71,56 @@ def oceny(H, ziarna, rng):  # jak w w13_wstrzykiwanie.py
     return wyniki
 
 
-def widoczne(kraw, wid, rng):
+def p_rola(kraw, st, tryb, q):
+    """Prawdopodobieństwa widoczności zależne od pozycji końców krawędzi, średnio = q (bisekcja po c)."""
+    w = np.array([np.sqrt(st[u] * st[v]) for u, v, _ in kraw], float)
+    if tryb == "rm":
+        w = 1.0 / w
+    lo, hi = 0.0, 1.0 / w.min()
+    for _ in range(100):
+        c = (lo + hi) / 2
+        if np.minimum(1.0, c * w).mean() < q:
+            lo = c
+        else:
+            hi = c
+    return np.minimum(1.0, (lo + hi) / 2 * w)
+
+
+def widoczne(kraw, wid, rng, p_wid=None):
     if wid.startswith("q"):
         q = float(wid[1:])
         return [(u, v) for u, v, _ in kraw if rng.random() < q]
+    if wid[:2] in ("rp", "rm"):
+        zost = rng.random(len(kraw)) < p_wid[wid]
+        return [(u, v) for (u, v, _), z in zip(kraw, zost) if z]
     prog = int(wid[1:])
     return [(u, v) for u, v, w in kraw if w >= prog]
 
 
+def odwzoruj(grupa_n, n0, rng, tryb, st_conti, host_porz):
+    if tryb == "los":
+        return dict(zip(grupa_n, (int(x) for x in rng.choice(n0, size=len(grupa_n), replace=False))))
+    # „aktywnosc”: i-ty członek (malejąco po stopniu w Conti, remisy losowo) → losowa persona z i-tego przedziału
+    # kwantylowego stopnia forum (host_porz: persony malejąco po stopniu)
+    s = len(grupa_n)
+    los = rng.random(s)
+    porz = sorted(range(s), key=lambda i: (-st_conti[grupa_n[i]], los[i]))
+    granice = np.linspace(0, n0, s + 1).astype(int)
+    return {grupa_n[i]: int(host_porz[rng.integers(granice[j], max(granice[j + 1], granice[j] + 1))])
+            for j, i in enumerate(porz)}
+
+
 def main():
-    global POWT
+    global POWT, WIDOCZNOSC
     wej, conti_csv, ziarna_csv, role_txt, wyj = sys.argv[1:6]
     if len(sys.argv) > 6:  # opcjonalnie liczba powtórzeń (np. 2 do testu dymnego)
         POWT = int(sys.argv[6])
-    # pseudonimy z rolami nazwanymi w komunikacie DOJ 2023-09-07 — prywatny plik (jeden nick w wierszu), poza repozytorium
+    tryb_odwz = sys.argv[7] if len(sys.argv) > 7 else "los"
+    if tryb_odwz not in ("los", "aktywnosc"):
+        sys.exit(f"nieznane odwzorowanie: {tryb_odwz}")
+    if len(sys.argv) > 8:
+        WIDOCZNOSC = sys.argv[8].split(",")
+    # pseudonimy z rolami nazwanymi w komunikacie DOJ 2023-09-07 — plik ręczny z inputs/ (jeden nick w wierszu)
     role_doj = [x.strip().lower() for x in open(role_txt, encoding="utf-8") if x.strip()]
     G =wczytaj_gospodarza(wej)
     n0 = G.number_of_nodes()
@@ -87,6 +137,15 @@ def main():
     for u, v, _ in kraw:
         st_conti[u] = st_conti.get(u, 0) + 1
         st_conti[v] = st_conti.get(v, 0) + 1
+    p_wid = {wid: p_rola(kraw, st_conti, wid[:2], float(wid[2:])) for wid in WIDOCZNOSC if wid[:2] in ("rp", "rm")}
+    for wid, p in p_wid.items():
+        print(f"{wid}: średnie p {p.mean():.3f}, min {p.min():.4f}, maks {p.max():.3f}", flush=True)
+    host_porz = None
+    if tryb_odwz == "aktywnosc":  # persony forum malejąco po stopniu, remisy losowo (osobny RNG — nie zmienia sekwencji)
+        r2 = np.random.default_rng(SEED + 1)
+        st_h = np.array([G.degree(i) for i in range(n0)], float)
+        host_porz = np.lexsort((r2.random(n0), -st_h))
+        print(f"odwzorowanie: aktywnosc (kwantyle stopnia forum)", flush=True)
     pola = ["scenariusz", "widocznosc", "ziarna", "powt", "s", "kraw_wew", "st_ziaren_sr", "st_ziaren_max", "metoda", "auc"] + \
            [f"p{k}" for k in TOPK] + [f"pval{k}" for k in TOPK]
     with open(wyj, "w", encoding="utf-8", newline="") as f:
@@ -98,8 +157,8 @@ def main():
                 for r in range(POWT):
                     grupa_n = czl if sc == "cala" else sorted(rng.choice(czl, size=30, replace=False).tolist())
                     zb = set(grupa_n)
-                    ew = [(u, v) for u, v in widoczne(kraw, wid, rng) if u in zb and v in zb]
-                    mapa = dict(zip(grupa_n, (int(x) for x in rng.choice(n0, size=len(grupa_n), replace=False))))
+                    ew = [(u, v) for u, v in widoczne(kraw, wid, rng, p_wid) if u in zb and v in zb]
+                    mapa = odwzoruj(grupa_n, n0, rng, tryb_odwz, st_conti, host_porz)
                     H = G.copy()
                     H.add_edges_from((mapa[u], mapa[v]) for u, v in ew)
                     grupa = list(mapa.values())

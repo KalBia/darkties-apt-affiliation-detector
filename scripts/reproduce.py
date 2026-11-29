@@ -7,21 +7,31 @@ Usage (from the repository root; the data directory must be OUTSIDE version cont
     python scripts/reproduce.py --data-dir dane                  # everything: download, build, analyze, verify
     python scripts/reproduce.py --data-dir dane --steps verify   # only checks
     python scripts/reproduce.py --data-dir dane --dry-run        # print the commands, run nothing
+    python scripts/reproduce.py --data-dir dane --jobs 8         # independent simulation runs in parallel (8 processes)
 
-Steps: download (DOJ API, AZSecure via Wayback Machine, Conti leak from the paper's repository, DOJ indictments via
-Wayback) → build (SQLite corpus, dates, seed list, Conti graph) → analyze (W1.1, W1.2, W1.3/W1.4, E6) → verify.
+Steps: test (unit tests of the evaluation tools, no data) → download (DOJ API, AZSecure via Wayback Machine, Conti
+leak from the paper's repository, DOJ indictments via Wayback) → build (SQLite corpus, dates, seed list, Conti graph)
+→ analyze (W1.1, W1.2, W1.3/W1.4, E6 with robustness variants and seed noise, E2b dry run on AZSecure, E6 through the
+evaluation protocol) → verify. Reports: docs/feasibility_tests_2026-11.md (part 1) and
+docs/feasibility_tests_2026-11_part2.md (part 2); protocol: docs/evaluation_protocol.md.
 
 Hand-made inputs are versioned in the repository (inputs/) and copied into <data>/ziarna/ by the step "inputs":
-    ziarna_reczne.csv     seeds verified by hand in DOJ press releases and indictments (pseudonyms, group, level, tier,
-                          source, public date); Infraud/GozNym seeds are added automatically by ziarna_buduj.py
+    etykiety_grupy.csv    groups: id, name, type (finansowa | panstwowa | mieszana), MITRE ATT&CK id, notes
+    etykiety_aktorzy.csv  actors (one row per person, no real names): id, role, document linking the aliases
+    etykiety_aliasy.csv   aliases verified by hand in DOJ press releases, indictments and complaints: alias, actor, group,
+                          level, tier, channel (forum), document, page, public date, notes. ziarna_buduj.py validates
+                          the three tables and writes the seed list; Infraud/GozNym seeds are added automatically
     conti_role_doj.txt    personas whose roles are named in the DOJ TrickBot/Conti release of 2023-09-07
     kandydaci_b0.txt      NICK@forum candidates selected for the metadata review (W1.1)
     kandydaci_w12.txt     NICK@forum candidates reported in the graph statistics (W1.2)
+    dopasowania_person.csv  outcome of the metadata review of the W1.1 candidates as input to the fold generator:
+                          nick, forum persona, rating (wiarygodne | mozliwe | wykluczone) — working artefact, not an
+                          attribution
 An existing file in <data>/ziarna/ is never overwritten; a differing one is reported.
 
 Each sub-script is run as `python -I -X utf8 <script> ...` (isolated mode: downloaded data cannot shadow modules).
 """
-import argparse, csv, hashlib, json, os, re, sqlite3, subprocess, sys
+import argparse, csv, hashlib, json, os, re, sqlite3, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXP = os.path.join(HERE, "expected")
@@ -60,7 +70,12 @@ def plan(D):
     seeds = j("ziarna", "ziarna_v0.csv")
     roles = j("ziarna", "conti_role_doj.txt")
     st = []
-    add = lambda grp, name, cmd, needs=(), out=None: st.append((grp, name, cmd, list(needs), out))
+    # batch: consecutive steps with the same batch name are independent of each other and may run in parallel
+    # (--jobs N); every script seeds its own random generator, so the order does not change any result
+    add = lambda grp, name, cmd, needs=(), out=None, batch=None: st.append((grp, name, cmd, list(needs), out, batch))
+    # test (no data needed): unit tests of the evaluation tools on synthetic data with known answers
+    add("test", "tests_ranking_metrics", [s("test_ocena_rankingu.py")], batch="tests")
+    add("test", "tests_folds_runner", [s("test_podzialy.py")], batch="tests")
     # download
     add("download", "doj_sweep", [s("doj_sweep.py"), j("doj_2026-11-17")])
     add("download", "azsecure", [s("azsecure_pobierz.py"), j("azsecure")])
@@ -69,9 +84,9 @@ def plan(D):
     # build
     add("build", "sqlite", [s("azsecure_do_sqlite.py"), j("azsecure")])
     add("build", "dates", [s("azsecure_daty.py"), db])
-    reczne = j("ziarna", "ziarna_reczne.csv")
+    etykiety = [j("ziarna", f"etykiety_{t}.csv") for t in ("grupy", "aktorzy", "aliasy")]
     add("build", "inputs", "copy_inputs")  # internal step: inputs/ -> <data>/ziarna/
-    add("build", "seeds", [s("ziarna_buduj.py"), j("doj_2026-11-17", "doj_kandydaci.json"), reczne, seeds], [reczne])
+    add("build", "seeds", [s("ziarna_buduj.py"), j("doj_2026-11-17", "doj_kandydaci.json"), j("ziarna"), seeds], etykiety)
     add("build", "conti_graph", [s("conti_struktura.py"), j("conti", "surowe"), seeds, j("conti")], [seeds])
     add("build", "conti_nicks", [s("conti_nicki.py"), j("conti", "surowe"), j("conti", "conti_nicki.csv")])
     # analyze
@@ -84,20 +99,74 @@ def plan(D):
     add("analyze", "w12_graphs", [s("w12_graf.py"), db, j("azsecure", "grafy"), j("azsecure", "w12_graf.txt"),
                                   ("@lines", j("ziarna", "kandydaci_w12.txt"))], [j("ziarna", "kandydaci_w12.txt")])
     g = lambda f: j("azsecure", "grafy", f"{f}_eve_b.csv")
+    kraw = j("conti", "conti_krawedzie.csv")
+    # --- heavy simulation runs: independent of each other (inputs: graphs, Conti edges, seeds), batch "runs" ---
+    w13 = []
     for nazwa, extra in (("w13_damagelab", [g("damagelab"), "1,3,10,30,100"]),
                          ("w13_damagelab_osadzony", [g("damagelab"), "1,2,4", "osadzony"]),
                          ("w13_rutor", [g("rutor")]),
                          ("w13_rutor_osadzony", [g("rutor"), "1,2,4", "osadzony"])):
         wyj = j("azsecure", nazwa + ".csv")
-        add("analyze", nazwa, [s("w13_wstrzykiwanie.py"), extra[0], wyj] + extra[1:])
+        w13.append((nazwa, wyj))
+        add("analyze", nazwa, [s("w13_wstrzykiwanie.py"), extra[0], wyj] + extra[1:], batch="runs")
+    for forum in ("rutor", "antichat"):  # E6 base runs (part 1 §6)
+        add("analyze", f"e6_{forum}", [s("e6_conti_wstrzykniecie.py"), g(forum), kraw, seeds, roles,
+                                       j("conti", f"e6_{forum}.csv")], [seeds, roles], batch="runs")
+    # E6 robustness variants (part 2 §3): activity-matched mapping and position-dependent visibility
+    warianty = []
+    for forum in ("rutor", "antichat"):
+        for wariant, extra in (("aktywnosc", ["100", "aktywnosc"]),
+                               ("rola", ["100", "los", "rp0.5,rp0.2,rp0.1,rm0.5,rm0.2,rm0.1"])):
+            wyj = j("conti", f"e6_{forum}_{wariant}.csv")
+            warianty.append(wyj)
+            add("analyze", f"e6_{forum}_{wariant}", [s("e6_conti_wstrzykniecie.py"), g(forum), kraw, seeds, roles,
+                                                     wyj] + extra, [seeds, roles], batch="runs")
+    # E6 part 2 (label noise) on the input side: a fraction of seeds are wrong labels (part 2 §4)
+    szum = []
+    for forum in ("rutor", "antichat"):
+        for odwz in ("los", "aktywnosc"):
+            wyj = j("conti", f"e6_szum_{forum}_{odwz}.csv")
+            szum.append(wyj)
+            add("analyze", f"e6_szum_{forum}_{odwz}", [s("e6_szum_ziaren.py"), g(forum), kraw, seeds, roles, wyj,
+                                                       "100", odwz], [seeds, roles], batch="runs")
+    # E6 through the evaluation protocol (fold generator + runner; leave-one-actor-out on labelled Conti members)
+    e6p = []
+    for forum in ("rutor", "antichat"):
+        for odwz in ("los", "aktywnosc"):
+            wyj = j("conti", f"e6p_{forum}_{odwz}.csv")
+            e6p.append(wyj)
+            add("analyze", f"e6p_{forum}_{odwz}", [s("e6_protokol.py"), g(forum), forum, kraw, seeds, etykiety[0], wyj,
+                                                   "100", odwz, "q1.0,q0.5,q0.2", "cala,los30", "2000", "0"], [seeds],
+                batch="runs")
+    # calibration of the conditional against the full permutation test (strong and weak signal)
+    add("analyze", "e6p_calibration", [s("e6_protokol.py"), g("rutor"), "rutor", kraw, seeds, etykiety[0],
+                                       j("conti", "e6p_kalibracja_rutor.csv"), "20", "los", "q0.5,q0.2", "cala", "2000",
+                                       "100"], [seeds], batch="runs")
+    add("analyze", "e6p_calibration_weak", [s("e6_protokol.py"), g("rutor"), "rutor", kraw, seeds, etykiety[0],
+                                            j("conti", "e6p_kalibracja_slaba_rutor.csv"), "40", "los", "q1.0,q0.5",
+                                            "los30", "2000", "200"], [seeds], batch="runs")
+    # --- summaries and analyses of the runs above (fast) ---
+    for nazwa, wyj in w13:
         add("analyze", nazwa + "_summary", [s("w13_podsumuj.py"), wyj], out=j("azsecure", nazwa + "_podsumowanie.txt"))
     for forum in ("rutor", "antichat"):
-        wyj = j("conti", f"e6_{forum}.csv")
-        add("analyze", f"e6_{forum}", [s("e6_conti_wstrzykniecie.py"), g(forum), j("conti", "conti_krawedzie.csv"),
-                                       seeds, roles, wyj], [seeds, roles])
-        add("analyze", f"e6_{forum}_summary", [s("e6_podsumuj.py"), wyj], out=j("conti", f"e6_{forum}_podsumowanie.txt"))
+        add("analyze", f"e6_{forum}_summary", [s("e6_podsumuj.py"), j("conti", f"e6_{forum}.csv")],
+            out=j("conti", f"e6_{forum}_podsumowanie.txt"))
     add("analyze", "e6_analysis", [s("e6_analiza.py"), j("conti", "e6_analiza.txt"), j("conti", "e6_rutor.csv"),
-                                   j("conti", "e6_antichat.csv"), "--conti", j("conti", "conti_krawedzie.csv")])
+                                   j("conti", "e6_antichat.csv"), "--conti", kraw])
+    add("analyze", "e6_robustness", [s("e6_odpornosc.py"), j("conti", "e6_odpornosc.txt"), "--baza",
+                                     j("conti", "e6_rutor.csv"), j("conti", "e6_antichat.csv"), "--warianty"] + warianty)
+    add("analyze", "e6_seed_noise", [s("e6_szum_analiza.py"), j("conti", "e6_szum_analiza.txt")] + szum)
+    add("analyze", "e6p_summary", [s("e6_protokol_podsumuj.py"), j("conti", "e6p_podsumowanie.txt")] + e6p)
+    # E2b dry run on AZSecure: how many evaluation units (group x forum with >= 2 labelled actors) exist today
+    dop = j("ziarna", "dopasowania_person.csv")
+    for nazwa, fora, extra in (("grupa_id", ("antichat", "damagelab", "rutor"), []),
+                               ("attck", ("antichat", "damagelab", "rutor"), ["--jednostka", "attck"]),
+                               ("szeroko", ("antichat", "damagelab"), ["--oceny", "wiarygodne,mozliwe",
+                                                                       "--poziomy", "L2,L3"])):
+        add("analyze", f"e2b_units_{nazwa}", [s("podzialy_buduj.py"), "--etykiety", seeds, "--grupy", etykiety[0],
+                                              "--dopasowania", dop] +
+            [x for fo in fora for x in ("--populacja-graf", f"{fo}={g(fo)}")] +
+            ["--wyj", j(f"podzialy_azsecure_{nazwa}")] + extra, [seeds, dop])
     return st
 
 
@@ -141,11 +210,27 @@ def verify(D):
     for key, path, hard in (("seeds_sha256", os.path.join(D, "ziarna", "ziarna_v0.csv"), False),
                             ("conti_edges_sha256", os.path.join(D, "conti", "conti_krawedzie.csv"), True),
                             ("e6_rutor_sha256", os.path.join(D, "conti", "e6_rutor.csv"), False),
-                            ("e6_antichat_sha256", os.path.join(D, "conti", "e6_antichat.csv"), False)):
+                            ("e6_antichat_sha256", os.path.join(D, "conti", "e6_antichat.csv"), False)) + tuple(
+                            (f"e6_{fo}_{wa}_sha256", os.path.join(D, "conti", f"e6_{fo}_{wa}.csv"), False)
+                            for fo in ("rutor", "antichat") for wa in ("aktywnosc", "rola")) + tuple(
+                            (f"e6_szum_{fo}_{od}_sha256", os.path.join(D, "conti", f"e6_szum_{fo}_{od}.csv"), False)
+                            for fo in ("rutor", "antichat") for od in ("los", "aktywnosc")) + tuple(
+                            (f"e6p_{fo}_{od}_sha256", os.path.join(D, "conti", f"e6p_{fo}_{od}.csv"), False)
+                            for fo in ("rutor", "antichat") for od in ("los", "aktywnosc")) + tuple(
+                            (f"{n}_sha256", os.path.join(D, "conti", f"{n}.csv"), False)
+                            for n in ("e6p_kalibracja_rutor", "e6p_kalibracja_slaba_rutor")):
+        if os.path.exists(path) and not exp.get(key):  # lesson: a silently skipped check is not a check
+            chk(False, f"{os.path.relpath(path, D)} exists but derived.json has no '{key}'", False)
+            continue
         if exp.get(key) and os.path.exists(path):
             same = sha(path) == exp[key]
             chk(same, f"{os.path.relpath(path, D)} sha256 {'matches' if same else 'differs'}"
                 + ("" if hard or same else " (allowed: DOJ API content changes over time; other library versions)"), hard)
+    for wariant, n_exp in sorted(exp.get("e2b_units_azsecure", {}).items()):
+        man = os.path.join(D, f"podzialy_azsecure_{wariant}", "manifest.json")
+        if os.path.exists(man):
+            n = len(json.load(open(man, encoding="utf-8"))["jednostki"])
+            chk(n == n_exp, f"E2b units on AZSecure ({wariant}): {n} (expected {n_exp})", False)
     print(f"\nverify: {bad} failure(s), {warn} warning(s)")
     return bad == 0
 
@@ -153,9 +238,10 @@ def verify(D):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data-dir", default="dane")
-    ap.add_argument("--steps", default="download,build,analyze,verify")
+    ap.add_argument("--steps", default="test,download,build,analyze,verify")
     ap.add_argument("--only", help="run a single named step (see --dry-run for names)")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--jobs", type=int, default=1, help="run independent steps (batches) in parallel, N processes")
     a = ap.parse_args()
     sys.stdout.reconfigure(line_buffering=True)  # step headers appear in order when output goes to a log file
     D, grupy = a.data_dir, a.steps.split(",")
@@ -163,7 +249,7 @@ def main():
            if "==" in l} if os.path.exists(os.path.join(HERE, "..", "requirements.txt")) else {}
     for mod, ver in req.items():
         try:
-            v = __import__(mod).__version__
+            v = __import__({"scikit-learn": "sklearn"}.get(mod, mod)).__version__
             print(f"{'OK  ' if v == ver else 'WARN'} {mod} {v} (tested: {ver})")
         except ImportError:
             print(f"MISSING {mod} (pip install -r requirements.txt)")
@@ -173,32 +259,79 @@ def main():
             return os.path.relpath(x) if os.path.isabs(x) else x
         except ValueError:
             return x
-    for grp, name, cmd, needs, out in plan(D):
-        if (a.only and name != a.only) or (not a.only and grp not in grupy):
-            continue
-        if cmd == "copy_inputs":
-            print(f"[{grp}/{name}] copy inputs/ -> {rel(os.path.join(D, 'ziarna'))}")
-            if not a.dry_run and copy_inputs(D) != 0:
-                sys.exit("step inputs failed: a file in the data directory differs from inputs/ (see WARN above)")
-            continue
+    def przygotuj(grp, name, cmd, needs, out):
+        """Print the step; return the full command, or None when it is skipped (missing input) or a dry run."""
         shown = [f"<NICK@forum list from {os.path.basename(x[1])}>" if isinstance(x, tuple) else rel(x) for x in cmd]
         print(f"[{grp}/{name}] python -I -X utf8 " + " ".join(f'"{x}"' if " " in x else x for x in shown)
               + (f" > {out}" if out else ""))
         brak = [p for p in needs if not os.path.exists(p)]
         if brak:
             print(f"   SKIPPED - missing input: {', '.join(rel(p) for p in brak)} (see the messages above / docs/reproduction.md)")
-            continue
+            return None
         if a.dry_run:
-            continue
+            return None
         lines = lambda p: [x.rstrip("\r\n") for x in open(p, encoding="utf-8") if x.strip()]
         full = [sys.executable, "-I", "-X", "utf8"]
         for x in cmd:
             full += lines(x[1]) if isinstance(x, tuple) else [x]
+        return full
+
+    def rownolegle(partia):
+        """Run independent steps with at most --jobs processes; the output of each goes to <data>/logs/<step>.log
+        (or to its `out` file). After all have finished, stop if any failed."""
+        logi = os.path.join(D, "logs")
+        os.makedirs(logi, exist_ok=True)
+        kolejka = [(k, przygotuj(*k[:5])) for k in partia]
+        kolejka = [(k, full) for k, full in kolejka if full]
+        biegnace, zle = [], []
+        while kolejka or biegnace:
+            while kolejka and len(biegnace) < a.jobs:
+                (grp, name, cmd, needs, out, _), full = kolejka.pop(0)
+                f = open(out or os.path.join(logi, f"{name}.log"), "w", encoding="utf-8")
+                biegnace.append((name, subprocess.Popen(full, stdout=f, stderr=subprocess.STDOUT if not out else None),
+                                 f, time.time()))
+            time.sleep(1)
+            for b in list(biegnace):
+                name, p, f, t0 = b
+                if p.poll() is not None:
+                    f.close()
+                    biegnace.remove(b)
+                    print(f"   done [{name}] exit {p.returncode}, {time.time() - t0:.0f} s"
+                          + ("" if p.returncode == 0 else f" — see {rel(f.name)}"))
+                    if p.returncode != 0:
+                        zle.append(name)
+        if zle:
+            sys.exit(f"steps failed: {', '.join(zle)}")
+
+    kroki = [k for k in plan(D) if (k[1] == a.only if a.only else k[0] in grupy)]
+    i = 0
+    while i < len(kroki):
+        grp, name, cmd, needs, out, batch = kroki[i]
+        if cmd == "copy_inputs":
+            print(f"[{grp}/{name}] copy inputs/ -> {rel(os.path.join(D, 'ziarna'))}")
+            if not a.dry_run and copy_inputs(D) != 0:
+                sys.exit("step inputs failed: a file in the data directory differs from inputs/ (see WARN above)")
+            i += 1
+            continue
+        if batch and a.jobs > 1:
+            n = 1
+            while i + n < len(kroki) and kroki[i + n][5] == batch:
+                n += 1
+            print(f"== batch '{batch}': {n} independent steps, up to {a.jobs} in parallel")
+            rownolegle(kroki[i:i + n])
+            i += n
+            continue
+        full = przygotuj(grp, name, cmd, needs, out)
+        i += 1
+        if not full:
+            continue
+        t0 = time.time()
         if out:
             with open(out, "w", encoding="utf-8") as f:
                 r = subprocess.run(full, stdout=f)
         else:
             r = subprocess.run(full)
+        print(f"   done [{name}] {time.time() - t0:.0f} s")
         if r.returncode != 0:
             sys.exit(f"step {name} failed (exit {r.returncode})")
     if "verify" in grupy and not a.only:

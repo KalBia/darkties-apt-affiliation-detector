@@ -77,6 +77,8 @@ def main():
                         zawartosc = "; ".join(f"{i.filename} ({i.file_size} B)" for i in z.infolist())
                 except zipfile.BadZipFile as e:
                     zip_ok = f"NIE ({e})"
+            if os.path.exists(sciezka):  # plik bez wpisu w manifeście (np. przerwany przebieg) — był tylko do odczytu
+                os.chmod(sciezka, stat.S_IREAD | stat.S_IWRITE)
             os.replace(tmp, sciezka)
             os.chmod(sciezka, stat.S_IREAD)  # tylko do odczytu
             stare[(zbior, nazwa)] = {"zbior": zbior, "plik": nazwa, "url_zrodlowy": orig, "wayback_timestamp": ts,

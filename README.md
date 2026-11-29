@@ -66,23 +66,30 @@ Hypotheses H1–H5 (discrimination, lead time, agentic advantage, component nece
 
 Before implementation we checked data access, labels and statistical power on recovered AZSecure forum archives, DOJ
 attribution and the Conti leak (including a semi-synthetic E6 injection of Conti's real communication structure).
-What we did, why, and what it means for the design: [`docs/feasibility_tests_2026-11.md`](docs/feasibility_tests_2026-11.md).
-How to reproduce it (data stays outside this repository): [`docs/reproduction.md`](docs/reproduction.md).
+What we did, why, and what it means for the design: [`docs/feasibility_tests_2026-11.md`](docs/feasibility_tests_2026-11.md)
+(part 1) and [`docs/feasibility_tests_2026-11_part2.md`](docs/feasibility_tests_2026-11_part2.md) (part 2: evaluation
+tooling, robustness of E6, the evaluation protocol). Draft evaluation protocol for E1/E2b/E6 and the shared parts:
+[`docs/evaluation_protocol.md`](docs/evaluation_protocol.md). How to reproduce everything and how to evaluate your own
+pipeline with the same tools (data stays outside this repository): [`docs/reproduction.md`](docs/reproduction.md).
 
 ## Repository layout
 
 ```
 ├── README.md                        ← this file
 ├── requirements.txt                 ← Python dependencies (tested versions)
-├── inputs/                          ← hand-made input lists (seeds from DOJ attribution, candidate lists)
+├── inputs/                          ← hand-made inputs (label tables: groups, actors, aliases; candidate lists; match file)
 ├── docs/
 │   ├── design_proposal.pdf          ← full design proposal (problem, hypotheses, experiments)
 │   ├── literature_review.md         ← annotated literature table aligned with the proposal
-│   ├── feasibility_tests_2026-11.md ← feasibility tests: what we did, why, results, open decisions
-│   └── reproduction.md              ← how to re-create the data and re-run every analysis
+│   ├── feasibility_tests_2026-11.md ← feasibility tests part 1: what we did, why, results, open decisions
+│   ├── feasibility_tests_2026-11_part2.md ← part 2: evaluation tooling, E6 robustness, protocol, E6 via protocol
+│   ├── evaluation_protocol.md       ← evaluation protocol v0 (draft, not frozen)
+│   └── reproduction.md              ← how to re-create the data, re-run every analysis, evaluate a pipeline
 └── scripts/
-    ├── reproduce.py                 ← reproduction driver (download → build → analyze → verify)
+    ├── reproduce.py                 ← reproduction driver (test → download → build → analyze → verify)
     ├── expected/                    ← published checksums and key numbers used by the verify step
+    ├── ocena_rankingu.py, podzialy_buduj.py, rankingi_bazowe.py, ocena_podzialow.py ← evaluation tools
+    ├── test_*.py                    ← unit tests of the evaluation tools (synthetic data)
     └── *.py                         ← data acquisition and analysis scripts (W1.1–W1.4, E6)
 ```
 

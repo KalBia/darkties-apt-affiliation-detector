@@ -2,3 +2,5 @@
 networkx==3.4.2
 numpy==2.1.2
 scipy==1.15.1
+# only for the unit tests (scripts/test_ocena_rankingu.py compares the ranking metrics with an independent implementation)
+scikit-learn==1.6.1

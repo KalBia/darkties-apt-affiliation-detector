@@ -1,7 +1,9 @@
 # DarkTies — feasibility tests, November 2026: what we did and why
 
 *Status: exploratory feasibility work before implementation (not results for H1–H5). Reproduction:
-[`docs/reproduction.md`](reproduction.md). Scripts: [`scripts/`](../scripts/).*
+[`docs/reproduction.md`](reproduction.md). Scripts: [`scripts/`](../scripts/). Continued in
+[`feasibility_tests_2026-11_part2.md`](feasibility_tests_2026-11_part2.md) (evaluation tooling, robustness of E6, wrong
+seeds, the evaluation protocol, E6 through the protocol); this part is kept as the record of 2026-11-17 … 22.*
 
 ## Summary
 
@@ -73,6 +75,20 @@ TrickBot/Conti indictments).
   release are among its five most central members); 3 do not appear in the 2020–2022 logs. Matching all 621 Conti
   names (with aliases) against AZSecure gives 184 string matches — almost all common English names and words, none
   verified. A leak gives membership labels (L3), but not the forum personas of the members.
+
+**Update (2026-11-27): seed list extended to 195.** After reading the DanaBot indictment (C.D. Cal. 2:22-cr-00429) and
+the FBI complaint against its administrator (2:22-mj-00829), and the TrickBot indictment (N.D. Ohio, 2023), we added 33
+DanaBot pseudonyms and 7 TrickBot monikers to the hand-made labels, now stored as three linked tables (groups, actors,
+aliases — `inputs/etykiety_*.csv`, see `docs/reproduction.md` §3). Unlike the TrickBot/Conti documents, which
+name no forum, the DanaBot documents name the forum: dated posts by the group on **Exploit** (2015–2022), the
+administrator's forum handles, and affiliates with Jabber accounts on the forum's server. Exploit is in neither of our
+corpora. W1.1 on the extended list: 45 of 195 seeds match an author name in AZSecure (8 new, all DanaBot). On
+2026-11-28 we added 19 TrickBot monikers from the U.S. Treasury (OFAC) sanctions of 2023-02-09 and 2023-09-07 (214 seeds;
+W1.1: 51 of 214, the new matches are common words or single posts). Six of them are nodes of the Conti communication
+graph that had no official label before; both releases state that members of the group are associated with Russian
+intelligence services, which matters for the definition of "APT" (decision 1 in §8). The numbers
+above refer to the 155-seed version (seed-list checksum `4062b422b111`, reproducible from `inputs/ziarna_reczne.csv`
+in the git history, commit `5e2b8aa`). The Conti seeds are unchanged, so the E6 results below are not affected.
 
 **Consequence.** The decisive open question is the definition of "APT" (team decision): if financially motivated
 groups count, gold labels exist; if only state-sponsored groups count, the forum-based positive class is close to empty.
@@ -196,7 +212,8 @@ top-10 precision with 5 seeds falls from 0.28 (q = 1) to 0.06 (q = 0.1).
    recommendation: test bed).
 4. **Evaluation protocol (to freeze before E1):** top-10/50/200 precision and AUC; paired permutation tests with Holm
    correction inside a pre-registered family; results **stratified by seed centrality**; report the share of group
-   members without a visible tie.
+   members without a visible tie. *Update 2026-11-28: drafted as [`evaluation_protocol.md`](evaluation_protocol.md);
+   the headline metric there is R@50, not AUC (part 2 §6, §9).*
 
 ## 9. Next steps
 
@@ -207,6 +224,9 @@ top-10 precision with 5 seeds falls from 0.28 (q = 1) to 0.06 (q = 0.1).
 3. When CrimeBB arrives: ask for current forum coverage (Russian-language forums), API-model usage terms, and forums
    with many members of one group; run the same pipeline (the Conti name list is ready for matching).
 4. Graph variant (a) — quote relations from HTML.
+
+*Update 2026-11-28: steps 1 and 2 are done — the indictments and the OFAC releases are in the labels (§3 above, part 2
+§1), and the robustness variants are in part 2 §3; step 3 is still waiting for CrimeBB; step 4 is open.*
 
 ## 10. Assumptions without a literature source
 
