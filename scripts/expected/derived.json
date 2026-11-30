@@ -1,0 +1,27 @@
+{
+  "posts": 671585,
+  "forums": 12,
+  "seeds_sha256": "15d46fad6e2bd13dc749ae74574e6a2be0e65428d2f77fd45cd5ef56d13e6e42",
+  "conti_edges_sha256": "b471605522d352b765b5b4aa93c4d1760ac35f6f90ef4a3a1168d2090004bb7e",
+  "e6_rutor_sha256": "d0f4073590ec3bd1e9f5aed366b2dd5e8f7210d7723cbdf97f879a1dc10eea7c",
+  "e6_antichat_sha256": "c216a716d010656f294b8212aa991f0b89de0d2bd315354b1297d37bb6255757",
+  "e6_rutor_aktywnosc_sha256": "62f36d7d366501cdfbc13de022d2233a36f2d48fe434bdf8653e77f01488b7c5",
+  "e6_rutor_rola_sha256": "10af99b99d4a93f3be629ba06fe17c13a41a155184c12e37758747c8ee104c03",
+  "e6_antichat_aktywnosc_sha256": "c90fd99fa1c16b4289bd6198db217aae68a4a0f65f3d443084ec2f592bc343f6",
+  "e6_antichat_rola_sha256": "698cb9e50fc038ce9251f714216b37b6751073f384ae1a3ecfaaff86bc44088e",
+  "e6_szum_rutor_los_sha256": "3512f00cd39695e1bfc0232bfbe4b6da792746555003f72b0d146c946580e458",
+  "e6_szum_rutor_aktywnosc_sha256": "7cc9f72b7afd8106bac4f2de8f62c02be0c5c5488c99639dab664ece3f5d6953",
+  "e6_szum_antichat_los_sha256": "0b3451c686e35ff7be93799ef27a23405a762ed96cbf1bc876fae7d7df176063",
+  "e6_szum_antichat_aktywnosc_sha256": "a7440792ff54253a1aacaa377fbb9abae11eb2f236fcd3575ebbb28130896348",
+  "e6p_rutor_los_sha256": "3fb2033937b6eb4f223d05567741f982a87294afc8954844c7da3b0cbe201e5d",
+  "e6p_rutor_aktywnosc_sha256": "0ea933d3d2749c24cca7f22e33868b0e95754e9b664727f0abe8c9b2d1407ff7",
+  "e6p_antichat_los_sha256": "63d1ea49e0ea1f957bb05fb8b73b501dcbd09273bacec02fc1946b53d4233a05",
+  "e6p_antichat_aktywnosc_sha256": "d97505b1040eca87fe7570bfab2d0c8f9f45f976ee1443da00804cd679c3a9fb",
+  "e6p_kalibracja_rutor_sha256": "dac16b9796b3c85f3904f70c544c4bab44354ce420797a4237c45855c85e55e6",
+  "e6p_kalibracja_slaba_rutor_sha256": "5c2b0d7aea6630b43c407555098aa84dda68aad048f72bb314bcae4e815950a3",
+  "e2b_units_azsecure": {
+    "grupa_id": 0,
+    "attck": 0,
+    "szeroko": 0
+  }
+}
