@@ -18,25 +18,25 @@ Deadline for handing in the repository and the publication: 25.01.2027.
 | Finish reviewing branch feasibility-tests-2026-11 and merge it into main | Kalina |
 | Freeze the evaluation protocol as v1 on main and tag it protocol-v1, before any final experiment runs | Igor |
 | Chase the Cambridge CrimeBB access reply and confirm AZSecure plus Conti data sets are final | Igor |
+| Implement data ingestion and interaction graph construction, paper section 4.2 | Konrad |
 
 ### Week 2: 07.12 to 13.12
 
 | Task | Responsible |
 | --- | --- |
 | Build the final corpus and lock the label tables with checksums | Igor |
-| Implement data ingestion and interaction graph construction, paper section 4.2 | Konrad |
 | Implement community detection and role inference, section 4.3, with unit tests | Kalina |
+| Implement LLM textual signal extraction, section 4.4 | Konrad |
 | Write Introduction and Problem Definition, sections 1 and 2 | Kalina |
 
 ### Week 3: 14.12 to 20.12
 
 | Task | Responsible |
 | --- | --- |
-| Write Related Work, section 3, and Evaluation Methodology, section 5| Kalina |
-| Implement LLM textual signal extraction, section 4.4 | Konrad |
-| Implement the agentic affiliation scoring, section 4.5 | Igor |
 | Agree the rules for using LLMs on the data, following the note in docs/reproduction.md | all |
-| Run E2a component-wise validation and fix the weak components | Kalina |
+| Implement the agentic affiliation scoring, section 4.5 | Igor |
+| Run E2a component-wise validation and fix the weak components | Konrad |
+| Write Related Work, section 3, and Evaluation Methodology, section 5| Kalina |
 
 ### Week 4: 21.12 to 27.12, holiday buffer
 
