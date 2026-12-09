@@ -4,7 +4,9 @@ Użycie:
     python -I -X utf8 scripts/ziarna_buduj.py dane/doj_2026-11-17/doj_kandydaci.json dane/ziarna dane/ziarna/ziarna_v0.csv
 
 Wejścia (katalog z tabelami etykiet; w repozytorium: inputs/):
-- etykiety_grupy.csv   grupa_id, nazwa, typ (finansowa | panstwowa | mieszana), attck (ID grupy w MITRE ATT&CK), uwagi
+- etykiety_grupy.csv   grupa_id, nazwa, typ (finansowa | panstwowa | mieszana), kategoria (apt | wspolpraca | poza —
+                       D15: A w klasie pozytywnej, B w klasie jako L2, C poza klasą; czyta ją generator podziałów,
+                       lista ziaren jej nie zawiera), attck (ID grupy w MITRE ATT&CK), uwagi
 - etykiety_aktorzy.csv aktor_id, opis (rola, BEZ nazwisk), zrodlo_powiazania (dokument łączący aliasy jednej osoby)
 - etykiety_aliasy.csv  alias, aktor_id, grupa_id, poziom (L1|L2|L3), tier (gold|silver|bronze), kanal (forum lub
                        inny kanał, w którym alias jest udokumentowany; puste = nieznany), dokument, strona,
@@ -21,9 +23,10 @@ grupa_id. Błędy walidacji przerywają budowę (kod 2) i nic nie jest zapisywan
 import csv, json, os, re, sys
 
 TYPY = {"finansowa", "panstwowa", "mieszana"}
+KATEGORIE = {"apt", "wspolpraca", "poza"}
 POZIOMY = {"L1", "L2", "L3"}
 TIERY = {"gold", "silver", "bronze"}
-KOL = {"etykiety_grupy.csv": ["grupa_id", "nazwa", "typ", "attck", "uwagi"],
+KOL = {"etykiety_grupy.csv": ["grupa_id", "nazwa", "typ", "kategoria", "attck", "uwagi"],
        "etykiety_aktorzy.csv": ["aktor_id", "opis", "zrodlo_powiazania"],
        "etykiety_aliasy.csv": ["alias", "aktor_id", "grupa_id", "poziom", "tier", "kanal", "dokument", "strona",
                                "data_publiczna", "uwagi"]}
@@ -62,6 +65,8 @@ def main():
     for g in grupy:
         if g["typ"] not in TYPY:
             bledy.append(f"grupa {g['grupa_id']}: typ '{g['typ']}' spoza {sorted(TYPY)}")
+        if g["kategoria"] not in KATEGORIE:
+            bledy.append(f"grupa {g['grupa_id']}: kategoria '{g['kategoria']}' spoza {sorted(KATEGORIE)}")
     uzyci, klucze = set(), set()
     for i, a in enumerate(aliasy, start=2):
         if not a["alias"]:

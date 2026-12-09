@@ -6,7 +6,10 @@ ziarna) → runner (ocena_podzialow.py). Podziały zamraża się razem z protoko
 WEJŚCIA
   --etykiety    ziarna_v0.csv z scripts/ziarna_buduj.py (zwalidowane etykiety: nick, aktor_id, grupa_id, poziom,
                 tier, zrodlo, …). Aktor = jedna osoba ze źródła, bez nazwiska.
-  --grupy       etykiety_grupy.csv (grupa_id, typ, attck).
+  --grupy       etykiety_grupy.csv (grupa_id, typ, attck, opcjonalnie kategoria). Kategoria (D15): `apt` — w klasie
+                pozytywnej z poziomem z etykiety; `wspolpraca` — w klasie jako L2 (współpraca, DP 1.1), niezależnie od
+                poziomu w etykiecie; `poza` — poza klasą (domyślnie pomijana, `--kategorie`). Brak kolumny = wszystkie
+                grupy `apt` (zgodność wstecz).
   --dopasowania CSV `nick,persona,ocena[,aktor_id]` — dopasowanie pseudonimu z etykiet do konta na forum korpusu;
                 persona = `forum:nick_na_forum`; ocena ∈ {wiarygodne, mozliwe, wykluczone} (przegląd metadanych b0,
                 bez treści postów). Pusty aktor_id = wszyscy aktorzy z tym pseudonimem (wspólne nicki łączą aktorów).
@@ -15,7 +18,10 @@ WEJŚCIA
 
 REGUŁY (protokół §3–4; źródła w docstringu runnera i w protokole)
   - Jednostka = forum × grupa (`--jednostka grupa_id`) albo forum × grupa ATT&CK (`--jednostka attck`; np. Conti
-    i TrickBot = G0102). Etykieta liczy się jako pozytyw, gdy tier ∈ --tiery, poziom ∈ --poziomy, typ grupy ∈ --typy.
+    i TrickBot = G0102) albo forum × cała klasa pozytywna (`--jednostka klasa` — „persony APT ogólnie”, A6.3;
+    zmienia pytanie z „członkowie tej grupy” na „persony z dowolnej grupy klasy” [Predykcja: wymaga decyzji
+    zespołu, zanim stanie się testem głównym]). Etykieta liczy się jako pozytyw, gdy tier ∈ --tiery, poziom
+    (efektywny: L2 dla kategorii `wspolpraca`) ∈ --poziomy, typ grupy ∈ --typy, kategoria ∈ --kategorie.
   - Blok = składowa spójna grafu persona–aktor na jednym forum (wszystkie persony jednej osoby; wspólny nick łączy
     osoby). Blok należy do jednostki G, gdy KAŻDY jego aktor ma kwalifikującą się etykietę w G; gdy tylko część —
     blok niejednoznaczny, wyłączony (manifest). Jednostka wymaga ≥ --min-blokow bloków (Navlakha i Kingsford 2010:
@@ -34,6 +40,9 @@ REGUŁY (protokół §3–4; źródła w docstringu runnera i w protokole)
       dowod     ziarna = bloki z dokumentem sądowym (akt, skarga), test = bloki bez niego (Picart-Armada i in. 2019:
                 inny typ dowodu); jeden podział, gdy obie strony niepuste;
       dokument  pomiń jeden „superblok”: bloki połączone wspólnym dokumentem (współoskarżeni) [Predykcja];
+      grupa     pomiń jedną grupę: superbloki = bloki połączone wspólną grupą (aktor w dwóch grupach łączy je, żeby
+                nie było przecieku); ziarna z pozostałych grup. Sens ma przy --jednostka klasa (przy grupa_id jest
+                jeden superblok → 0 podziałów). Poza domyślnym zestawem schematów (opt-in);
       zerowe    zbiory zerowe do pełnego testu permutacyjnego: losowe persony bez etykiet o tej samej strukturze
                 bloków, każdy zbiór przez całe loo (--zerowe powtórzeń) [Predykcja]; plik folds_zerowe.csv.
 
@@ -42,7 +51,7 @@ WYJŚCIE (--wyj KATALOG)
   <jednostka>/folds.csv               fold_id, schemat, persona, rola, blok, ziaren_blokow
   <jednostka>/folds_zerowe.csv        to samo dla zbiorów zerowych (fold_id `zer0001_b01`)
   <jednostka>/population.csv          persona
-  <jednostka>/bloki.csv               blok, persona, aktorzy, tier, dowod, dokumenty
+  <jednostka>/bloki.csv               blok, persona, aktorzy, grupy, tier, dowod, dokumenty
 Walidacja przed zapisem (blok nigdy nie jest jednocześnie ziarnem i testem; w loo każdy blok testem dokładnie raz);
 błąd → kod 2, nic nie jest zapisywane. Ten sam --seed → identyczne pliki.
 
@@ -56,7 +65,9 @@ import numpy as np
 
 SEED = 2026
 OCENY = {"wiarygodne", "mozliwe", "wykluczone"}
-SCHEMATY = ["loo", "blok", "krzywa", "dowod", "dokument", "zerowe"]
+KATEGORIE = {"apt", "wspolpraca", "poza"}
+SCHEMATY_DOMYSLNE = ["loo", "blok", "krzywa", "dowod", "dokument", "zerowe"]
+SCHEMATY = SCHEMATY_DOMYSLNE + ["grupa"]
 POLA_FOLDS = ["fold_id", "schemat", "persona", "rola", "blok", "ziaren_blokow"]
 
 
@@ -236,6 +247,15 @@ def buduj_jednostke(bloki, wyl_staly, populacja_bez_etykiet, rng, a):
             info["dokument"] = len(sup)
         else:
             info["dokument"] = 0
+    if "grupa" in sch:
+        kraw = [(x, y) for x, y in itertools.combinations(ids, 2) if bloki[x]["grupy"] & bloki[y]["grupy"]]
+        sup = sorted((sorted(s) for s in skladowe(kraw, ids)), key=lambda s: s[0])
+        if len(sup) >= 2:
+            for k, s in enumerate(sup, start=1):
+                folds += wiersze_podzialu(f"grp_{k:02d}", "grupa", bloki, set(ids) - set(s), set(s), wyl_staly)
+            info["grupa"] = len(sup)
+        else:
+            info["grupa"] = 0
     zerowe = []
     if "zerowe" in sch and a.zerowe > 0:
         rozm = [len(bloki[b]["persony"]) for b in ids]
@@ -270,12 +290,13 @@ def main(argv=None):
     ap.add_argument("--populacja", action="append", default=[])
     ap.add_argument("--populacja-graf", action="append", default=[])
     ap.add_argument("--wyj", required=True)
-    ap.add_argument("--jednostka", choices=["grupa_id", "attck"], default="grupa_id")
+    ap.add_argument("--jednostka", choices=["grupa_id", "attck", "klasa"], default="grupa_id")
     ap.add_argument("--oceny", default="wiarygodne")
     ap.add_argument("--tiery", default="gold,silver")
     ap.add_argument("--poziomy", default="L3")
     ap.add_argument("--typy", default="finansowa,panstwowa,mieszana")
-    ap.add_argument("--schematy", default=",".join(SCHEMATY))
+    ap.add_argument("--kategorie", default="apt,wspolpraca")
+    ap.add_argument("--schematy", default=",".join(SCHEMATY_DOMYSLNE))
     ap.add_argument("--min-blokow", type=int, default=2)
     ap.add_argument("--blok-min", type=int, default=10)
     ap.add_argument("--cv-podzialy", type=int, default=3)
@@ -291,20 +312,38 @@ def main(argv=None):
     if oceny_ok - (OCENY - {"wykluczone"}):
         blad("--oceny: dozwolone wiarygodne, mozliwe")
     tiery, poziomy, typy = set(a.tiery.split(",")), set(a.poziomy.split(",")), set(a.typy.split(","))
+    kategorie = set(a.kategorie.split(","))
+    if kategorie - KATEGORIE:
+        blad(f"--kategorie: dozwolone {sorted(KATEGORIE)}")
 
     et = czytaj_csv(a.etykiety, ["nick", "aktor_id", "grupa_id", "poziom", "tier", "zrodlo"])
     grupy = {g["grupa_id"]: g for g in czytaj_csv(a.grupy, ["grupa_id", "typ", "attck"])}
     dop = czytaj_csv(a.dopasowania, ["nick", "persona", "ocena"])
     try:
+        for g in grupy.values():
+            g.setdefault("kategoria", "apt")  # brak kolumny = zgodność wstecz
+            if g["kategoria"] not in KATEGORIE:
+                raise BladWalidacji(f"grupy: {g['grupa_id']}: kategoria {g['kategoria']!r} spoza {sorted(KATEGORIE)}")
         for w in et:
             if w["grupa_id"] not in grupy:
                 raise BladWalidacji(f"etykiety: nieznany grupa_id {w['grupa_id']!r}")
-        klucz = (lambda g: grupy[g]["attck"] or g) if a.jednostka == "attck" else (lambda g: g)
+        if a.jednostka == "attck":
+            klucz = lambda g: grupy[g]["attck"] or g
+        elif a.jednostka == "klasa":
+            klucz = lambda g: "klasa"
+        else:
+            klucz = lambda g: g
+
+        def kwalifikuje(w):
+            gr = grupy[w["grupa_id"]]
+            poziom = "L2" if gr["kategoria"] == "wspolpraca" else w["poziom"]
+            return (w["tier"] in tiery and poziom in poziomy and gr["typ"] in typy and gr["kategoria"] in kategorie)
+
         nick_akt, akt_gr, akt_et = {}, {}, {}
         for w in et:
             nick_akt.setdefault(w["nick"].lower(), set()).add(w["aktor_id"])
             akt_et.setdefault(w["aktor_id"], []).append(w)
-            if w["tier"] in tiery and w["poziom"] in poziomy and grupy[w["grupa_id"]]["typ"] in typy:
+            if kwalifikuje(w):
                 akt_gr.setdefault(w["aktor_id"], set()).add(klucz(w["grupa_id"]))
         persona_akt, persona_ocena = {}, {}
         for i, w in enumerate(dop, start=2):
@@ -370,12 +409,14 @@ def main(argv=None):
                     wiersze = [w for x in akt for w in akt_et[x]]
                     bloki[f"b{len(bloki) + 1:02d}"] = {
                         "persony": pers, "aktorzy": sorted(akt),
+                        "grupy": {w["grupa_id"] for w in wiersze if kwalifikuje(w) and klucz(w["grupa_id"]) == g},
                         "tier": "gold" if any(w["tier"] == "gold" for w in wiersze) else "silver",
                         "dowod": {typ_dowodu(w["zrodlo"]) for w in wiersze},
                         "dokumenty": {dokument_id(w["zrodlo"]) for w in wiersze}}
                 if len(bloki) < a.min_blokow:
                     odrzucone.append({"jednostka": nazwa, "powod": f"bloków {len(bloki)} < {a.min_blokow}",
-                                      "bloki_niejednoznaczne": niejedn})
+                                      "bloki_niejednoznaczne": niejedn,
+                                      "grupy_blokow": sorted(set().union(set(), *(b["grupy"] for b in bloki.values())))})
                     continue
                 uzyte = set().union(*(b["persony"] for b in bloki.values()))
                 wyl = set(oznaczone.get(forum, ())) - uzyte
@@ -388,6 +429,7 @@ def main(argv=None):
                 for ws in powt.values():
                     waliduj(ws, list(bloki), schematy_loo=("zerowe",))
                 jednostki[nazwa] = {"forum": forum, "grupa": g, "bloki": len(bloki),
+                                    "grupy_blokow": sorted(set().union(*(b["grupy"] for b in bloki.values()))),
                                     "persony_pozytywne": len(uzyte), "wylaczone": len(wyl),
                                     "populacja": len(pop), "dopisane_do_populacji": len(dodane & pop),
                                     "bloki_niejednoznaczne": niejedn, "podzialy": info}
@@ -403,8 +445,10 @@ def main(argv=None):
         if zerowe:
             zapisz_csv(os.path.join(kat, "folds_zerowe.csv"), POLA_FOLDS, zerowe)
         zapisz_csv(os.path.join(kat, "population.csv"), ["persona"], [{"persona": p} for p in pop])
-        zapisz_csv(os.path.join(kat, "bloki.csv"), ["blok", "persona", "aktorzy", "tier", "dowod", "dokumenty"],
-                   [{"blok": b, "persona": p, "aktorzy": "|".join(v["aktorzy"]), "tier": v["tier"],
+        zapisz_csv(os.path.join(kat, "bloki.csv"),
+                   ["blok", "persona", "aktorzy", "grupy", "tier", "dowod", "dokumenty"],
+                   [{"blok": b, "persona": p, "aktorzy": "|".join(v["aktorzy"]), "grupy": "|".join(sorted(v["grupy"])),
+                     "tier": v["tier"],
                      "dowod": "|".join(sorted(v["dowod"])), "dokumenty": "|".join(sorted(v["dokumenty"]))}
                     for b, v in sorted(bloki.items()) for p in sorted(v["persony"])])
         for f in ["folds.csv", "population.csv", "bloki.csv"] + (["folds_zerowe.csv"] if zerowe else []):
@@ -418,9 +462,10 @@ def main(argv=None):
     print(f"jednostki: {len(jednostki)}; odrzucone: {len(odrzucone)}")
     for n, j in sorted(jednostki.items()):
         print(f"  {n}: bloków {j['bloki']}, person pozytywnych {j['persony_pozytywne']}, populacja {j['populacja']},"
-              f" podziały {j['podzialy']}")
+              f" grupy {j['grupy_blokow']}, podziały {j['podzialy']}")
     for o in odrzucone:
         print(f"  odrzucona {o['jednostka']}: {o['powod']}" +
+              (f"; grupy {o['grupy_blokow']}" if o["grupy_blokow"] else "") +
               (f"; niejednoznaczne {o['bloki_niejednoznaczne']}" if o["bloki_niejednoznaczne"] else ""))
     return 0
 
