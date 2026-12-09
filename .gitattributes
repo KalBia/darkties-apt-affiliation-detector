@@ -1,0 +1,3 @@
+# Hand-made inputs are frozen by SHA-256 of the raw bytes (label lock, scripts/expected/derived.json).
+# Always check them out with LF, whatever core.autocrlf is, so that verify gives the same result on every system.
+inputs/** text eol=lf

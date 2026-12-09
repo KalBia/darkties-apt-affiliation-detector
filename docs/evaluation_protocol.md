@@ -1,6 +1,12 @@
-# DarkTies — Evaluation protocol (v0 draft, 2026-11-28)
+# DarkTies — Evaluation protocol (v0.1 draft, 2026-12-09; v0 2026-11-28)
 
-**Status:** v0 = framework for team review; **not frozen**. Covers E1 (labels), E2b (affiliation ranking, H1) and E6
+**Changes in v0.1 (2026-12-09):** decision 7 (APT definition, §3.1) and decision 1 (PPR as reference method, §8) are
+closed; sanctioned service providers not tied to a labelled group are not positives (§3.1); alias → persona matching
+now starts from the L1 linking module (§3.3); the label lock is implemented — every hand-made input has a SHA-256 that
+`reproduce.py verify` enforces (§3.5, §12); the interaction graphs of AZSecure (reply, quote and union) have checksums
+(§12); a time-window graph tool exists for E3/E5 (§2). Still open before v1: §14.
+
+**Status:** v0.1 = framework for team review; **not frozen**. Covers E1 (labels), E2b (affiliation ranking, H1) and E6
 (robustness), plus the parts shared with E3, E4a, E4b and E5 (ranking format, metrics, tests). Owner of this draft:
 data & labels / E2b / E6 (Igor). Items marked **[DECISION]** need a team decision before v1; items marked
 **[proposal]** are our choices without a direct source and are open to change. Everything else cites a source or a
@@ -69,7 +75,7 @@ report uncorrected values as conservative.
 | Corpus | CrimeBB and/or AZSecure (DP 4.1) | **[DECISION 3]** role of AZSecure: main corpus or test bed only; CrimeBB pending |
 | Evaluation unit | one APT group on one forum (`forum × grupa_id`) | fixed |
 | Unit eligibility | ≥ 2 actors of the group with a credible persona on the forum (§3) | fixed — follows Navlakha & Kingsford 2010, who discard diseases with a single known gene because they cannot be validated |
-| Interaction graph | reply graph of the method of DP[18] (Pastrana et al.), as in feasibility step W1.2 | fixed; graph-construction variants (quotes, time windows) belong to the graph owner (E3/E4b) and must be fixed in v1 |
+| Interaction graph | reply graph of the method of DP[18] (Pastrana et al.), as in feasibility step W1.2 | fixed; graph-construction variants belong to the graph owner (E3/E4b) and must be fixed in v1. Available (2026-12): (b) reply in a thread started by W (`w12_graf.py`), (a) explicit quote of W's post (`a7_cytaty.py`), (ab) their sum; any of them restricted to a time window (`grafy_okno.py`; an edge is dated by the replying/quoting post, the thread starter is taken from the whole history) |
 | Candidate population | all personas of the forum in the evaluation window; personas without a score are placed last as one tie (`--wszystkie`), so a method that scores only part of the graph gains nothing from omissions | fixed |
 | Activity threshold | none by default; any threshold must be fixed in v1 | [proposal] |
 | Evaluation window | whole archive for E2b; time split is E3 | fixed |
@@ -77,28 +83,50 @@ report uncorrected values as conservative.
 ## 3. Labels (E1)
 
 **Model.** Three tables in `inputs/` (validated by `scripts/ziarna_buduj.py`):
-- `etykiety_grupy.csv`: `grupa_id, nazwa, typ, attck, uwagi`;
+- `etykiety_grupy.csv`: `grupa_id, nazwa, typ, kategoria, attck, uwagi` (`kategoria`: §3.1);
 - `etykiety_aktorzy.csv`: `aktor_id, opis, zrodlo_powiazania` (no real names);
 - `etykiety_aliasy.csv`: `alias, aktor_id, grupa_id, poziom, tier, kanal, dokument, strona, data_publiczna, uwagi`.
 
 **Rules.**
-1. **What counts as a positive** depends on the APT definition — **[DECISION 7]**. Current recommendation: NIST SP
-   800-39 definition, plus Chen et al. (CMS 2014) to separate APT from financially motivated crime. Membership comes
-   from official attribution (gold); ATT&CK/MISP serve as vocabulary and silver. Financially motivated groups are
-   evaluated as a separate stratum. Note: OFAC (2023-02-09, 2023-09-07) states that TrickBot members are linked to
-   Russian intelligence services; this bears on the decision.
+1. **What counts as a positive — decided (decision 7, 2026-11-30): broad definition.** An APT is an organised,
+   well-resourced, persistent adversary regardless of its sponsor (NIST SP 800-39, as used by Chen et al., CMS 2014),
+   so state, mixed and financially motivated groups are all in scope. This matches DP 1.2, which names the Conti leak
+   (a for-profit ransomware group) as a gold source of membership. Each group in `etykiety_grupy.csv` has a
+   `kategoria`:
+   - `apt` — the group itself runs organised, long-term campaigns (e.g. APT27, Conti/TrickBot, LockBit, DanaBot):
+     in the positive class, with the level of its label;
+   - `wspolpraca` (collaboration / borderline) — suppliers of tools or infrastructure (a botnet operator, the seller
+     of a ransomware builder used by a state group) and organised but untargeted banking-trojan groups (GozNym,
+     SpyEye): in the positive class as **L2** (DP 1.1);
+   - `poza` (outside) — carding communities, forums and markets, where "membership" means being a user: **not**
+     positives; kept in the tables for an optional control set.
+
+   **One confirmatory test over the whole positive class**; the composition by group type is reported descriptively
+   only (today almost every forum-linked label belongs to a financially motivated group — a stated limitation).
+   **Service providers on sanction lists that are not tied to a labelled group** (e.g. a sanctioned VPN service whose
+   account appears on a forum) are not positives (2026-12-09). Membership claims come from official attribution
+   (gold); ATT&CK/MISP serve as vocabulary and silver.
 2. **Tiers and levels** (DP 1.2, 1.1): gold and silver are persona labels; bronze is never a persona label. Membership
    (L3) claims only from gold. Every result is reported with its tier (§7).
-3. **Alias → forum persona.** An alias becomes a persona label only after (a) an exact handle match on the forum and
-   (b) a metadata review without post content (registration date, activity period, forum section). The outcomes are
+3. **Alias → forum persona.** An alias becomes a persona label only after (a) a candidate match on the forum and
+   (b) a metadata review without post content (registration date, activity period, forum section). Candidates come
+   from the L1 linking module `scripts/l1_laczenie.py`: exact and normalised handles (as in feasibility W1.1),
+   homoglyphs, transliteration, leetspeak, stripped digits, edit distance 1, and decoded profile slugs on forums that
+   store the author as a URL slug; each pair carries the rarity of the handle (Perito et al., PETS 2011) and a
+   time-impossibility filter (custody periods from the documents). The module orders the review queue; it does not
+   decide. Review outcomes go to `inputs/dopasowania_person.csv`. The outcomes are
    *credible*, *possible* or *excluded*, as in feasibility step b0. Only credible matches are used as seeds or
    positives; credible + possible is a sensitivity analysis. Reason: one wrong seed among k ≤ 5 is already ≥ 20%
    seed noise (feasibility A4).
 4. **Shared handles.** One handle can be attributed to several actors (e.g. "Bentley" in two OFAC notices). Rule: the
    blocking unit is a connected component of the actor–alias graph, so actors sharing a handle form one block (§4). A
    block spanning different groups is excluded from seeds and positives.
-5. **Freezing (v1):** the SHA-256 of the three tables at freeze time goes into §12. Labels added after the freeze are
-   used only in E3/E7, never in E2b final runs.
+5. **Label lock.** Every hand-made input in `inputs/` (the three label tables, the review outcomes, the custody
+   periods, the contact identifiers and the candidate lists) has its SHA-256 in `scripts/expected/derived.json`
+   (`labels_lock_sha256`); `reproduce.py` verify fails if a file in `inputs/` or in the data directory differs or if
+   `inputs/` holds an unlocked file. Changing a label therefore means re-locking in the same commit, with the reason in
+   the commit message — and, after v1, an entry in the deviation log (§13). At v1 the lock values go into §12. Labels
+   added after the freeze are used only in E3/E7, never in E2b final runs.
 
 ## 4. Seed / test split
 
@@ -210,7 +238,7 @@ defined with the agents owner (§14).
 ## 7. Mandatory strata and reporting
 
 Every E2b/E3/E4/E5 result table reports:
-1. **Tier** (gold / silver) and group type (state / financial — after decision 7).
+1. **Tier** (gold / silver), label level (L2 / L3) and the composition by group type — descriptive only (§3.1).
 2. **Seed centrality:** degree percentile of the seeds in the forum graph, in tertiles. In feasibility E6, results
    depended mainly on seed centrality (Spearman ρ 0.45–0.80), so an unstratified mean partly measures seed quality.
 3. **Number of seeds** (and the seed-count curve, §4.3).
@@ -222,8 +250,10 @@ Every E2b/E3/E4/E5 result table reports:
 
 ## 8. Reference methods in E2b
 
-Random; degree; shortest path and common neighbours to seeds (DP 4.4.1 (i)); **PPR, α = 0.5** — **[DECISION 1]**.
-Recommendation from feasibility E6: PPR α = 0.5 was never worse than shortest path in the base setting (0/96 paired
+Random; degree; shortest path and common neighbours to seeds (DP 4.4.1 (i)); **PPR, α = 0.5 — decided (decision 1,
+2026-11-30)**: PPR from a small seed set is the standard reference in seed-set expansion (Kloumann & Kleinberg, KDD
+2014; Kloumann, Ugander & Kleinberg, PNAS 2017), so H3 is tested against it, not only against the weakest formula.
+Evidence from feasibility E6: PPR α = 0.5 was never worse than shortest path in the base setting (0/96 paired
 comparisons), worse in 2/192 robustness comparisons, and worse in 14/240 under seed noise. PPR normalised by degree is
 reported only as a sensitivity variant, because it was not robust: it lost to shortest path in 40/96 comparisons when
 group hubs were also forum hubs. In E2b these are context; the formal comparison with the pipeline is E4a (H3).
@@ -288,8 +318,8 @@ noise), plus 0.1 and 0.4 as sensitivity.
 | Item | Value |
 |---|---|
 | Code commit / tag | `protocol-v1` → (hash) |
-| `etykiety_grupy.csv`, `etykiety_aktorzy.csv`, `etykiety_aliasy.csv` SHA-256 | |
-| Forum graphs SHA-256 | |
+| `etykiety_grupy.csv`, `etykiety_aktorzy.csv`, `etykiety_aliasy.csv` SHA-256 | current lock (2026-12-09, all 9 inputs): `scripts/expected/derived.json` → `labels_lock_sha256`; the three tables begin `26b7ad88dfd1`, `aadbe650f667`, `205802ab5184`. Final values at v1 |
+| Forum graphs SHA-256 | AZSecure, 12 forums, variants b / a / ab (2026-12-09): `derived.json` → `graphs_sha256`; CrimeBB at v1 if used |
 | Units included (and excluded, with reason) | |
 | RNG seeds | evaluation 2026; others listed per script |
 | Parameters | k, m, f, matching features, c, PPR α |
@@ -303,7 +333,8 @@ noise), plus 0.1 and 0.4 as sensitivity.
 
 ## 14. Open items before v1
 
-1. [DECISION 7] APT definition; [DECISION 1] PPR α = 0.5 as reference; [DECISION 3] role of AZSecure.
+1. ~~[DECISION 7] APT definition~~ — closed 2026-11-30 (§3.1); ~~[DECISION 1] PPR α = 0.5 as reference~~ — closed
+   2026-11-30 (§8); **[DECISION 3] role of AZSecure** — still open (0 eligible units, item 6).
 2. Primary metric (§1: R@50 vs Holm over three k) and aggregation weights (§6).
 3. Seed/test scheme (§4) — agreement of all three owners; E3 boundary.
 4. Content version of E6 part 1 (§9).
