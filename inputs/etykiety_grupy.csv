@@ -1,20 +1,20 @@
-grupa_id,nazwa,typ,attck,uwagi
-apt27,APT27,panstwowa,G0027,i-Soon
-botnet_alipako,botnet (Alipako),finansowa,,dawniej nazwa z nazwiskiem
-carderplanet,CarderPlanet/Carder.su,finansowa,,
-conti_trickbot,Conti/TrickBot (Wizard Spider),finansowa,G0102,komunikat DOJ 2023-09-07; E6 wybiera ziarna po napisie Conti w nazwie
-danabot,DanaBot,mieszana,,MaaS finansowy + wariant szpiegowski (cele dyplomatyczne i rzadowe; dane do Rosji)
-darkode,Darkode,finansowa,,
-fxmsp,fxmsp,finansowa,,sprzedaz dostepu do sieci
-goznym,GozNym,finansowa,,pseudonimy dodawane automatycznie z komunikatu DOJ 2019-05-16
-infraud,Infraud,finansowa,,pseudonimy dodawane automatycznie z komunikatu DOJ 2018-02-07
-karty_flint,karty (flint),finansowa,,dawniej nazwa z nazwiskiem
-karty_key,karty (Key),finansowa,,dawniej nazwa z nazwiskiem
-lockbit,LockBit,finansowa,,
-ransom_cartel,Ransom Cartel/malvertising,finansowa,,
-spyeye,SpyEye,finansowa,,
-thanos,Thanos,finansowa,,klient panstwowy wg komunikatu DOJ 2022-05-16
-therealdeal,TheRealDeal market,finansowa,,
-trickbot,TrickBot (Wizard Spider),finansowa,G0102,akt N.D. Ohio 2023; komunikaty OFAC 2023-02-09 i 2023-09-07; OFAC: czlonkowie powiazani z rosyjskimi sluzbami wywiadowczymi
-wymuszenia_telekom,wymuszenia telekom,finansowa,,
-yahoo_fsb,Yahoo/FSB,mieszana,,przestepcy dzialajacy z oficerami FSB
+grupa_id,nazwa,typ,kategoria,attck,uwagi
+apt27,APT27,panstwowa,apt,G0027,i-Soon
+botnet_alipako,botnet (Alipako),finansowa,wspolpraca,,dawniej nazwa z nazwiskiem
+carderplanet,CarderPlanet/Carder.su,finansowa,poza,,
+conti_trickbot,Conti/TrickBot (Wizard Spider),finansowa,apt,G0102,komunikat DOJ 2023-09-07; E6 wybiera ziarna po napisie Conti w nazwie
+danabot,DanaBot,mieszana,apt,,MaaS finansowy + wariant szpiegowski (cele dyplomatyczne i rzadowe; dane do Rosji)
+darkode,Darkode,finansowa,poza,,
+fxmsp,fxmsp,finansowa,apt,,sprzedaz dostepu do sieci
+goznym,GozNym,finansowa,wspolpraca,,pseudonimy dodawane automatycznie z komunikatu DOJ 2019-05-16
+infraud,Infraud,finansowa,poza,,pseudonimy dodawane automatycznie z komunikatu DOJ 2018-02-07
+karty_flint,karty (flint),finansowa,poza,,dawniej nazwa z nazwiskiem
+karty_key,karty (Key),finansowa,poza,,dawniej nazwa z nazwiskiem
+lockbit,LockBit,finansowa,apt,,
+ransom_cartel,Ransom Cartel/malvertising,finansowa,apt,,
+spyeye,SpyEye,finansowa,wspolpraca,,
+thanos,Thanos,finansowa,wspolpraca,,klient panstwowy wg komunikatu DOJ 2022-05-16
+therealdeal,TheRealDeal market,finansowa,poza,,
+trickbot,TrickBot (Wizard Spider),finansowa,apt,G0102,akt N.D. Ohio 2023; komunikaty OFAC 2023-02-09 i 2023-09-07; OFAC: czlonkowie powiazani z rosyjskimi sluzbami wywiadowczymi
+wymuszenia_telekom,wymuszenia telekom,finansowa,apt,,
+yahoo_fsb,Yahoo/FSB,mieszana,apt,,przestepcy dzialajacy z oficerami FSB

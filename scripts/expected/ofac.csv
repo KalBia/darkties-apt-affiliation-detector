@@ -1,0 +1,4 @@
+plik,url_zrodlowy,pobrano_utc,rozmiar_B,sha256
+SDN.CSV,https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.CSV,2026-12-06T17:23:27Z,5855533,f97466c0c602c0924a403d139887fd76aa636c352ad9863f45e5823e47ad8a08
+ALT.CSV,https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/ALT.CSV,2026-12-06T17:23:30Z,1066862,006a629ea4195a80e11a883745129fba643a85f9994a37da1ca09092cbeb9cee
+SDN_COMMENTS.CSV,https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN_COMMENTS.CSV,2026-12-06T17:23:32Z,48137,8255ce1eb2b85e08bac9e378eb8b28c59ca4926a3645f9421502cc11d48b86f1

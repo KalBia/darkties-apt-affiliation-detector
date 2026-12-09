@@ -139,6 +139,57 @@ def t_generator(kat):
     print("t_generator OK")
 
 
+def t_kategorie(kat):
+    """D15: kategoria `poza` pomijana, `wspolpraca` = L2; jednostka `klasa`; schemat `grupa` (pomiń jedną grupę)."""
+    POLA_G = ["grupa_id", "nazwa", "typ", "kategoria", "attck", "uwagi"]
+
+    def gen(kat_g2, dop, wyj, *extra):
+        zapisz(f"{kat}/gr_kat.csv", POLA_G, [("G1", "G1", "finansowa", "apt", "G9001", ""),
+                                            ("G1b", "G1b", "finansowa", "apt", "G9001", ""),
+                                            ("G2", "G2", "panstwowa", kat_g2, "", "")])
+        return PB.main(["--etykiety", f"{kat}/et.csv", "--grupy", f"{kat}/gr_kat.csv", "--dopasowania", dop,
+                        "--populacja-graf", f"f1={kat}/f1.csv", "--wyj", f"{kat}/{wyj}", "--zerowe", "0", *extra])
+
+    man = lambda wyj: json.load(open(f"{kat}/{wyj}/manifest.json", encoding="utf-8"))
+    # 1. G2 „poza” → brak jednostki G2; jej persony nadal wyłączone (nie negatywy)
+    assert gen("poza", f"{kat}/dop.csv", "k1", "--schematy", "loo") == 0
+    assert set(man("k1")["jednostki"]) == {"f1__G1"}
+    fo = czytaj(f"{kat}/k1/f1__G1/folds.csv")
+    assert {"f1:c1", "f1:c2"} <= {w["persona"] for w in fo if w["fold_id"] == "loo_b01" and w["rola"] == "wylaczona"}
+    # 2. G2 „wspolpraca” = L2: przy --poziomy L3 nie wchodzi, przy L2,L3 wchodzi (c1, c2; mix niejednoznaczny)
+    assert gen("wspolpraca", f"{kat}/dop.csv", "k2", "--schematy", "loo") == 0
+    assert set(man("k2")["jednostki"]) == {"f1__G1"}
+    assert gen("wspolpraca", f"{kat}/dop.csv", "k3", "--schematy", "loo", "--poziomy", "L2,L3") == 0
+    j = man("k3")["jednostki"]
+    assert set(j) == {"f1__G1", "f1__G2"} and j["f1__G2"]["bloki"] == 2 and j["f1__G1"]["bloki"] == 5  # + a9 (L2)
+    # 3. jednostka „klasa”: G1, G1b i G2 razem; dup (a4 G1 + a5 G1b) i mix (x1 G1 + y1 G2) to zwykłe bloki
+    assert gen("wspolpraca", f"{kat}/dop.csv", "k4", "--jednostka", "klasa", "--poziomy", "L2,L3",
+               "--schematy", "loo,grupa") == 0
+    j = man("k4")["jednostki"]["f1__klasa"]
+    assert j["bloki"] == 9 and j["grupy_blokow"] == ["G1", "G1b", "G2"], j
+    assert j["podzialy"]["grupa"] == 0  # mix łączy G1 i G2 → jeden superblok → brak podziału bez przecieku
+    bl = czytaj(f"{kat}/k4/f1__klasa/bloki.csv")
+    assert {w["grupy"] for w in bl if w["persona"] == "f1:mix"} == {"G1|G2"}
+    # 4. bez aktora łączącego grupy → 2 superbloki: {G1, G1b} i {G2}
+    zapisz(f"{kat}/dop_bez_mix.csv", ["nick", "persona", "ocena", "aktor_id"],
+           [r for r in csv.reader(open(f"{kat}/dop.csv", encoding="utf-8")) if r[0] not in ("nick", "Mix")])
+    assert gen("wspolpraca", f"{kat}/dop_bez_mix.csv", "k5", "--jednostka", "klasa", "--poziomy", "L2,L3",
+               "--schematy", "loo,grupa") == 0
+    j = man("k5")["jednostki"]["f1__klasa"]
+    assert j["bloki"] == 8 and j["podzialy"]["grupa"] == 2
+    fo = czytaj(f"{kat}/k5/f1__klasa/folds.csv")
+    gr_f = {}
+    for w in fo:
+        if w["schemat"] == "grupa":
+            gr_f.setdefault(w["fold_id"], {}).setdefault(w["rola"], set()).add(w["persona"])
+    test_g2 = [d for d in gr_f.values() if d.get("test") == {"f1:c1", "f1:c2"}]
+    assert len(test_g2) == 1 and test_g2[0]["seed"] == {"f1:g1a", "f1:g1b", "f1:g2", "f1:g3", "f1:dup", "f1:g6",
+                                                         "f1:g9"}, test_g2
+    # 5. zła kategoria → kod 2
+    assert kod(gen, "nieznana", f"{kat}/dop.csv", "k6") == 2
+    print("t_kategorie OK")
+
+
 def t_deterministyczny(kat):
     assert generuj(kat, f"{kat}/p2") == 0
     for f in ["folds.csv", "folds_zerowe.csv", "population.csv", "bloki.csv"]:
@@ -341,6 +392,7 @@ def main():
     try:
         Gnx = swiat(kat)
         t_generator(kat)
+        t_kategorie(kat)
         t_deterministyczny(kat)
         t_walidacja_zawodzi(kat)
         t_bazowe(kat, Gnx)
