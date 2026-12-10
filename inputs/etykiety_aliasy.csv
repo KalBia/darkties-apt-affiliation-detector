@@ -1,0 +1,120 @@
+alias,aktor_id,grupa_id,poziom,tier,kanal,dokument,strona,data_publiczna,uwagi
+fxmsp,fxmsp_fxmsp,fxmsp,L3,gold,,akt 2:18-cr-00303 (W.D.Wash.),,2020-07-07,
+Andej Turchin,fxmsp_fxmsp,fxmsp,L3,gold,,akt 2:18-cr-00303,,2020-07-07,
+Adik Dalv,fxmsp_fxmsp,fxmsp,L3,gold,,akt 2:18-cr-00303,,2020-07-07,
+Vadim bld,fxmsp_fxmsp,fxmsp,L3,gold,,akt 2:18-cr-00303,,2020-07-07,
+BigPetya,fxmsp_bigpetya,fxmsp,L3,gold,,akt 2:18-cr-00303,,2020-07-07,
+Lampeduza,fxmsp_lampeduza,fxmsp,L3,gold,,akt 2:18-cr-00303,,2020-07-07,
+Antony Moricone,fxmsp_antony_moricone,fxmsp,L3,gold,,akt 2:18-cr-00303,,2020-07-07,
+Nikolay,fxmsp_nikolay,fxmsp,L3,gold,,akt 2:18-cr-00303,,2020-07-07,
+Ares,fxmsp_ares,fxmsp,L3,gold,,akt 2:18-cr-00303,,2020-07-07,
+HeroKuma,fxmsp_herokuma,fxmsp,L3,gold,,akt 2:18-cr-00303,,2020-07-07,
+JimmBee,danabot_jimmbee,danabot,L3,gold,Exploit,komunikat DOJ 2025-05-22,,2025-05-22,watek reklamowy na Exploit od 2015-09-19 (akt 2:22-cr-00429 s. 12-23; skarga 2:22-mj-00829 s. 12-13)
+Onix,danabot_onix,danabot,L3,gold,Exploit,komunikat DOJ 2025-05-22,,2025-05-22,posty na Exploit od 2019-03 (skarga 2:22-mj-00829 s. 16-21)
+Coldface,apt27_coldface,apt27,L3,gold,,komunikat DOJ 2025-03-05,,2025-03-05,
+YKC,apt27_ykc,apt27,L3,gold,,komunikat DOJ 2025-03-05,,2025-03-05,
+YKCAI,apt27_ykcai,apt27,L3,gold,,akt 1:18-cr-00126 i 1:23-cr-00099 (D.D.C.),,2025-03-05,
+Magg,yahoo_fsb_magg,yahoo_fsb,L2,gold,,komunikat DOJ 2017-03-15,,2017-03-15,
+Kay,yahoo_fsb_kay,yahoo_fsb,L2,gold,,komunikat DOJ 2017-03-15,,2017-03-15,
+Patrick Nagel,yahoo_fsb_patrick_nagel,yahoo_fsb,L3,gold,,akt 5:17-cr-00103 (N.D.Cal.),,2017-03-15,
+Nosophoros,thanos_nosophoros,thanos,L2,gold,,komunikat DOJ 2022-05-16,,2022-05-16,
+Aesculapius,thanos_nosophoros,thanos,L2,gold,,komunikat DOJ 2022-05-16,,2022-05-16,
+Nebuchadnezzar,thanos_nosophoros,thanos,L2,gold,,komunikat DOJ 2022-05-16,,2022-05-16,
+kiberphant0m,wymuszenia_telekom_kiberphant0m,wymuszenia_telekom,L3,gold,,komunikat DOJ 2025-07-15,,2025-07-15,
+J.P. Morgan,ransom_cartel_jpmorgan,ransom_cartel,L3,gold,,komunikat DOJ 2024-08-12,,2024-08-12,
+lansky,ransom_cartel_jpmorgan,ransom_cartel,L3,gold,,komunikat DOJ 2024-08-12,,2024-08-12,
+fubar,darkode_fubar,darkode,L3,gold,,komunikat DOJ 2023-11-15,,2023-11-15,
+BadB,carderplanet_badb,carderplanet,L3,gold,,komunikaty DOJ 2010-2015,,2010-2015,
+Boa,carderplanet_boa,carderplanet,L3,gold,,komunikaty DOJ 2010-2015,,2010-2015,
+Track2,carderplanet_track2,carderplanet,L3,gold,,komunikaty DOJ 2010-2015,,2010-2015,
+Kilobit,carderplanet_kilobit,carderplanet,L3,gold,,komunikaty DOJ 2010-2015,,2010-2015,
+Bad Man,carderplanet_bad_man,carderplanet,L3,gold,,komunikaty DOJ 2010-2015,,2010-2015,
+Fairbusinessman,carderplanet_fairbusinessman,carderplanet,L3,gold,,komunikaty DOJ 2010-2015,,2010-2015,
+SirCharlie57,carderplanet_sircharlie57,carderplanet,L3,gold,,komunikaty DOJ 2010-2015,,2010-2015,
+flint,karty_flint,karty_flint,L3,gold,,komunikat DOJ 2024-01-17,,2024-01-17,
+flint24,karty_flint,karty_flint,L3,gold,,komunikat DOJ 2024-01-17,,2024-01-17,
+Key,karty_key_key,karty_key,L3,gold,,komunikat DOJ 2024-01-17,,2024-01-17,
+Gribodemon,spyeye_gribodemon,spyeye,L3,gold,,komunikat DOJ 2014-01-28,,2014-01-28,
+Bx1,spyeye_bx1,spyeye,L3,gold,,komunikat DOJ 2014-01-28,,2014-01-28,
+LockBitSupp,lockbit_lockbitsupp,lockbit,L3,gold,,komunikat DOJ 2024-12-20,,2024-05/2024-12,
+putinkrab,lockbit_lockbitsupp,lockbit,L3,gold,,komunikat DOJ 2024-12-20,,2024-05/2024-12,
+Bentley,ws_bentley,conti_trickbot,L3,gold,,komunikat DOJ 2023-09-07,,2023-09-07,
+Buza,ws_buza,conti_trickbot,L3,gold,,komunikat DOJ 2023-09-07,,2023-09-07,
+Mango,ws_mango,conti_trickbot,L3,gold,,komunikat DOJ 2023-09-07,,2023-09-07,
+Defender,ws_defender,conti_trickbot,L3,gold,,komunikat DOJ 2023-09-07,,2023-09-07,
+Grad,ws_grad,conti_trickbot,L3,gold,,komunikat DOJ 2023-09-07,,2023-09-07,
+Staff,ws_grad,conti_trickbot,L3,gold,,komunikat DOJ 2023-09-07,,2023-09-07,
+Begemot,ws_begemot,conti_trickbot,L3,gold,,komunikat DOJ 2023-09-07,,2023-09-07,
+Zulas,ws_begemot,conti_trickbot,L3,gold,,komunikat DOJ 2023-09-07,,2023-09-07,
+Baget,ws_baget,conti_trickbot,L3,gold,,komunikat DOJ 2023-09-07,,2023-09-07,
+Globus,ws_globus,conti_trickbot,L3,gold,,komunikat DOJ 2023-09-07,,2023-09-07,
+Maxfax,ws_maxfax,conti_trickbot,L3,gold,,komunikat DOJ 2023-09-07,,2023-09-07,
+Maxhax,ws_maxfax,conti_trickbot,L3,gold,,komunikat DOJ 2023-09-07,,2023-09-07,
+Kagas,ws_maxfax,conti_trickbot,L3,gold,,komunikat DOJ 2023-09-07,,2023-09-07,
+Popopret,therealdeal_popopret,therealdeal,L3,gold,,komunikat DOJ 2022-10-26,,2022-10-26,
+Bestbuy,therealdeal_popopret,therealdeal,L3,gold,,komunikat DOJ 2022-10-26,,2022-10-26,
+TheRealDeal,therealdeal_popopret,therealdeal,L3,gold,,komunikat DOJ 2022-10-26,,2022-10-26,
+Spdrman,therealdeal_spdrman,therealdeal,L3,gold,,komunikat DOJ 2022-10-26,,2022-10-26,
+UserL0ser,therealdeal_popopret,therealdeal,L3,gold,,komunikat DOJ 2022-10-26,,2022-10-26,
+Alipako,botnet_alipako,botnet_alipako,L3,gold,,komunikat DOJ 2024-04-16,,2024-04-16,
+Uptime,botnet_alipako,botnet_alipako,L3,gold,,komunikat DOJ 2024-04-16,,2024-04-16,
+Alipatime,botnet_alipako,botnet_alipako,L3,gold,,komunikat DOJ 2024-04-16,,2024-04-16,
+Clay Barton,danabot_jimmbee,danabot,L3,gold,,akt 2:22-cr-00429 (C.D.Cal.),1,2025-05-22,
+Monster,danabot_jimmbee,danabot,L3,gold,,akt 2:22-cr-00429 (C.D.Cal.),1,2025-05-22,
+Grandmaster,danabot_onix,danabot,L3,gold,Exploit,skarga 2:22-mj-00829 (C.D.Cal.),7 i 20,2025-05-22,nazwa kont Jabber wsparcia podanych w watku na Exploit
+O*nix,danabot_onix,danabot,L3,gold,Exploit,skarga 2:22-mj-00829 (C.D.Cal.),7 i 20,2025-05-22,
+Onx,danabot_onix,danabot,L3,gold,,skarga 2:22-mj-00829 (C.D.Cal.),7 i 28,2025-05-22,nazwa uzytkownika komputera
+EoGeneo,danabot_onix,danabot,L3,gold,inne forum,skarga 2:22-mj-00829 (C.D.Cal.),21-22,2025-05-22,forum nienazwane; powiazanie przez numer ICQ
+MafiozI,danabot_onix,danabot,L3,gold,inne forum,skarga 2:22-mj-00829 (C.D.Cal.),21,2025-05-22,forum nienazwane; pisownia z s. 21
+MaffiozI,danabot_onix,danabot,L3,gold,inne forum,skarga 2:22-mj-00829 (C.D.Cal.),22,2025-05-22,forum nienazwane; pisownia z s. 22
+Linup,danabot_linup,danabot,L3,gold,,akt 2:22-cr-00429 (C.D.Cal.),2 i 8,2025-05-22,zadania techniczne dla administratora
+Flawless,danabot_flawless,danabot,L2,gold,,akt 2:22-cr-00429 (C.D.Cal.),1,2025-05-22,na liscie kontaktow administratora bez domeny (skarga s. 29)
+Dancho,danabot_flawless,danabot,L2,gold,,akt 2:22-cr-00429 (C.D.Cal.),1,2025-05-22,
+Pin_Plus,danabot_pin_plus,danabot,L2,gold,Exploit,akt 2:22-cr-00429 (C.D.Cal.),1,2025-05-22,komentarz na Exploit 2022-03-26 (akt s. 22); podkreslnik widoczny na obrazie strony
+Pin,danabot_pin_plus,danabot,L2,gold,Exploit,akt 2:22-cr-00429 (C.D.Cal.),1,2025-05-22,komentarz na Exploit 2022-03-26 (akt s. 22)
+Ahost,danabot_ahost,danabot,L2,gold,,akt 2:22-cr-00429 (C.D.Cal.),1,2025-05-22,
+RaZZputin,danabot_razzputin,danabot,L2,gold,Exploit,akt 2:22-cr-00429 (C.D.Cal.),1,2025-05-22,subskrypcja kupiona przez Exploit 2018-10 (akt s. 14)
+bank666,danabot_razzputin,danabot,L2,gold,Exploit,akt 2:22-cr-00429 (C.D.Cal.),1,2025-05-22,subskrypcja kupiona przez Exploit 2018-10 (akt s. 14)
+kgb666,danabot_razzputin,danabot,L2,gold,Exploit,akt 2:22-cr-00429 (C.D.Cal.),1,2025-05-22,subskrypcja kupiona przez Exploit 2018-10 (akt s. 14)
+daveedo,danabot_daveedo,danabot,L2,gold,crdclub.cc,akt 2:22-cr-00429 (C.D.Cal.),1,2025-05-22,wyszukiwanie na crdclub.cc 2019-05-18 (akt s. 18)
+audrops,danabot_daveedo,danabot,L2,gold,crdclub.cc,akt 2:22-cr-00429 (C.D.Cal.),1,2025-05-22,wyszukiwanie na crdclub.cc 2019-05-18 (akt s. 18)
+sostransfer,danabot_daveedo,danabot,L2,gold,crdclub.cc,akt 2:22-cr-00429 (C.D.Cal.),1,2025-05-22,wyszukiwanie na crdclub.cc 2019-05-18 (akt s. 18)
+Ronald 22,danabot_daveedo,danabot,L2,gold,crdclub.cc,akt 2:22-cr-00429 (C.D.Cal.),1,2025-05-22,wyszukiwanie na crdclub.cc 2019-05-18 (akt s. 18)
+Ronshop,danabot_daveedo,danabot,L2,gold,crdclub.cc,akt 2:22-cr-00429 (C.D.Cal.),1,2025-05-22,wyszukiwanie na crdclub.cc 2019-05-18 (akt s. 18)
+Krad,danabot_krad,danabot,L2,gold,,akt 2:22-cr-00429 (C.D.Cal.),1,2025-05-22,
+Bshayne,danabot_bshayne,danabot,L2,gold,,akt 2:22-cr-00429 (C.D.Cal.),1,2025-05-22,
+Moddixpb,danabot_bshayne,danabot,L2,gold,,akt 2:22-cr-00429 (C.D.Cal.),1,2025-05-22,
+BarboSpidor,danabot_bshayne,danabot,L2,gold,,akt 2:22-cr-00429 (C.D.Cal.),1,2025-05-22,
+Format,danabot_format,danabot,L2,gold,Exploit,akt 2:22-cr-00429 (C.D.Cal.),2,2025-05-22,post na Exploit 2020-03-30 (akt s. 21)
+Goldcoin,danabot_goldcoin,danabot,L2,gold,,akt 2:22-cr-00429 (C.D.Cal.),2,2025-05-22,
+Matrix8,danabot_matrix8,danabot,L2,gold,,akt 2:22-cr-00429 (C.D.Cal.),2,2025-05-22,
+HirO,danabot_hiro,danabot,L2,gold,,akt 2:22-cr-00429 (C.D.Cal.),2,2025-05-22,ostatni znak O lub 0 (skan)
+Chopin,danabot_chopin,danabot,L2,gold,exploit.im (Jabber),akt 2:22-cr-00429 (C.D.Cal.),2,2025-05-22,afiliant nr 14 (skarga s. 28-29)
+Benzz,danabot_benzz,danabot,L2,gold,exploit.im (Jabber),akt 2:22-cr-00429 (C.D.Cal.),2,2025-05-22,skarga s. 29
+diveragent,danabot_diveragent,danabot,L2,gold,exploit.im (Jabber),skarga 2:22-mj-00829 (C.D.Cal.),29,2025-05-22,afiliant wg danych z serwerow (nieoskarzony)
+Khano,ws_mango,trickbot,L3,gold,,akt N.D.Ohio 2023 (TrickBot) par. 58,12,2023-09-07,
+bomba777,ws_mango,trickbot,L3,gold,,akt N.D.Ohio 2023 (TrickBot) par. 58,12,2023-09-07,
+Volhvb,ws_bentley,trickbot,L3,gold,,akt N.D.Ohio 2023 (TrickBot) par. 60,13,2023-09-07,
+fonin,ws_buza,trickbot,L3,gold,,akt N.D.Ohio 2023 (TrickBot) par. 64,14,2023-09-07,
+binman,ws_buza,trickbot,L3,gold,,akt N.D.Ohio 2023 (TrickBot) par. 64,14,2023-09-07,
+ffx,ws_ffx,trickbot,L3,gold,,akt N.D.Ohio 2023 (TrickBot) par. 67,14,2023-09-07,wspolspiskowiec nieoskarzony w tym akcie
+tunri,ws_ffx,trickbot,L3,gold,,akt N.D.Ohio 2023 (TrickBot) par. 67,14,2023-09-07,wspolspiskowiec nieoskarzony w tym akcie
+dif,ws_defender,trickbot,L3,gold,,akt N.D.Ohio 2023 (TrickBot) par. 59,12,2023-09-07,pospolite slowo - duze ryzyko falszywych dopasowan; potwierdza OFAC 2023-09-07
+def,ws_defender,trickbot,L3,gold,,akt N.D.Ohio 2023 (TrickBot) par. 59,12,2023-09-07,pospolite slowo - duze ryzyko falszywych dopasowan
+max,ws_max,trickbot,L3,gold,,akt N.D.Ohio 2023 (TrickBot) par. 68,15,2023-09-07,pospolite slowo - duze ryzyko falszywych dopasowan
+Crypt,ws_bentley,trickbot,L3,gold,,komunikat OFAC 2023-09-07 (jy1714),,2023-09-07,pospolite slowo - duze ryzyko falszywych dopasowan
+Super Misha,ws_mango,trickbot,L3,gold,,komunikat OFAC 2023-09-07 (jy1714),,2023-09-07,pominiete aliasy w formie imienia i nazwiska
+Misha Krutysha,ws_mango,trickbot,L3,gold,,komunikat OFAC 2023-09-07 (jy1714),,2023-09-07,
+Ben,ws_ben,trickbot,L3,gold,,komunikat OFAC 2023-02-09 (jy1256),,2023-02-09,pospolite slowo - duze ryzyko falszywych dopasowan
+Bentley,ws_ben,trickbot,L3,gold,,komunikat OFAC 2023-02-09 (jy1256),,2023-02-09,ten sam pseudonim OFAC 2023-09-07 i akty DOJ przypisuja innej osobie (ws_bentley)
+Tropa,ws_tropa,trickbot,L3,gold,,komunikat OFAC 2023-02-09 (jy1256),,2023-02-09,
+Iseldor,ws_iseldor,trickbot,L3,gold,,komunikat OFAC 2023-02-09 (jy1256),,2023-02-09,
+Mushroom,ws_mushroom,trickbot,L3,gold,,komunikat OFAC 2023-02-09 (jy1256),,2023-02-09,wezel grafu Conti
+Strix,ws_strix,trickbot,L3,gold,,komunikat OFAC 2023-02-09 (jy1256),,2023-02-09,wezel grafu Conti
+Weldon,ws_mentos,trickbot,L3,gold,,komunikat OFAC 2023-09-07 (jy1714),,2023-09-07,alias w wycieku Conti (nie wezel)
+Mentos,ws_mentos,trickbot,L3,gold,,komunikat OFAC 2023-09-07 (jy1714),,2023-09-07,wezel grafu Conti
+Vasm,ws_mentos,trickbot,L3,gold,,komunikat OFAC 2023-09-07 (jy1714),,2023-09-07,alias w wycieku Conti (nie wezel)
+Naned,ws_naned,trickbot,L3,gold,,komunikat OFAC 2023-09-07 (jy1714),,2023-09-07,wezel grafu Conti
+Bullet,ws_bullet,trickbot,L3,gold,,komunikat OFAC 2023-09-07 (jy1714),,2023-09-07,wezel grafu Conti
+Green,ws_green,trickbot,L3,gold,,komunikat OFAC 2023-09-07 (jy1714),,2023-09-07,wezel grafu Conti; pospolite slowo
+Rocco,ws_green,trickbot,L3,gold,,komunikat OFAC 2023-09-07 (jy1714),,2023-09-07,alias w wycieku Conti (nie wezel)
