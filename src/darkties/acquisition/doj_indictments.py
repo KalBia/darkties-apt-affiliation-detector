@@ -8,20 +8,9 @@ Manifest: columns case, file, source_url, wayback_timestamp, sha256 (generated f
 data/doj_indictments/MANIFEST.csv). Files go to <dir>/<case>/<file>, read-only; sha256 must match the manifest (exit 1
 on a mismatch). The PDFs are untrusted - the script neither runs nor parses anything in them.
 """
-import csv, hashlib, os, stat, sys, time, urllib.request
+import csv, hashlib, os, stat, sys
 
-UA = {"User-Agent": "research-client"}
-
-
-def http(url, timeout=300):
-    for attempt in range(4):
-        try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
-                return r.read()
-        except Exception as e:
-            print(f"   error ({attempt + 1}/4): {e}", flush=True)
-            time.sleep(10 * (attempt + 1))
-    raise RuntimeError(f"could not download {url}")
+from darkties.common.download import fetch
 
 
 def main():
@@ -36,7 +25,7 @@ def main():
         else:
             url = f"https://web.archive.org/web/{r['wayback_timestamp']}id_/{r['source_url']}"
             print(f"== {r['case']}/{r['file']} <- {url}", flush=True)
-            data = http(url)
+            data = fetch(url)
             with open(local, "wb") as f:
                 f.write(data)
             os.chmod(local, stat.S_IREAD)

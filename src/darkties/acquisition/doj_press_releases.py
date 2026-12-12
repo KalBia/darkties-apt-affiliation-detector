@@ -4,6 +4,8 @@ Writes: doj_raw.json (all releases), doj_candidates.json and doj_candidates.md (
 import json, os, re, sys, time, urllib.parse, urllib.request
 from html import unescape
 
+from darkties.common.download import USER_AGENT
+
 OUT = sys.argv[1]
 os.makedirs(OUT, exist_ok=True)  # 2026-11-22: the missing step was found by the reproduction test on an empty dir
 KEYWORDS = ["hack", "ransomware", "malware", "cybercriminal", "botnet", "dark web", "darknet", "carding",
@@ -29,7 +31,7 @@ STATE_RE = re.compile(r"\b(GRU|FSB|SVR|Ministry of State Security|MSS|People's L
 
 def fetch(kw, page):
     url = API + urllib.parse.urlencode({"parameters[title]": kw, "pagesize": PAGESIZE, "page": page})
-    req = urllib.request.Request(url, headers={"User-Agent": "research-client"})
+    req = urllib.request.Request(url, headers=USER_AGENT)
     for attempt in range(3):
         try:
             with urllib.request.urlopen(req, timeout=90) as r:

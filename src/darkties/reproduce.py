@@ -40,7 +40,9 @@ checksum (label lock, expected/derived.json → labels_lock_sha256; protocol §1
 Each step is run as `python -I -X utf8 -m darkties.<package>.<module> ...` (tests: `python -I -X utf8 -m pytest
 tests/<file>`) with the interpreter of the project environment (isolated mode: downloaded data cannot shadow modules).
 """
-import argparse, csv, hashlib, json, os, re, sqlite3, subprocess, sys, time, tomllib
+import argparse, csv, json, os, re, sqlite3, subprocess, sys, time, tomllib
+
+from darkties.common.io import sha256_file
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))  # src/darkties -> repo
 EXP = os.path.join(ROOT, "expected")
@@ -92,6 +94,7 @@ def plan(D):
     # (--jobs N); every script seeds its own random generator, so the order does not change any result
     add = lambda grp, name, cmd, needs=(), out=None, batch=None: st.append((grp, name, cmd, list(needs), out, batch))
     # test (no data needed): unit tests of the evaluation tools on synthetic data with known answers
+    add("test", "tests_common", pytest_step("test_common.py"), batch="tests")
     add("test", "tests_ranking_metrics", pytest_step("test_metrics.py"), batch="tests")
     add("test", "tests_folds_runner", pytest_step("test_folds_runner.py"), batch="tests")
     add("test", "tests_quotes", pytest_step("test_quote_graph.py"), batch="tests")
@@ -266,14 +269,6 @@ E2B_VARIANTS = ("group_id", "attck", "broad", "a63_group", "a63_group_broad", "a
                 "a63_class_with_c")
 
 
-def sha(p):
-    h = hashlib.sha256()
-    with open(p, "rb") as f:
-        for b in iter(lambda: f.read(1 << 20), b""):
-            h.update(b)
-    return h.hexdigest()
-
-
 def verify(D):
     bad, warn = 0, 0
 
@@ -287,13 +282,13 @@ def verify(D):
                       ("conti.csv", lambda r: os.path.join(D, "conti", "raw", r["file"])),
                       ("doj_indictments.csv", lambda r: os.path.join(D, "doj_indictments", r["case"], r["file"]))):
         rows = list(csv.DictReader(open(os.path.join(EXP, name), encoding="utf-8")))
-        ok = sum(1 for r in rows if os.path.exists(sub(r)) and sha(sub(r)) == r["sha256"])
+        ok = sum(1 for r in rows if os.path.exists(sub(r)) and sha256_file(sub(r)) == r["sha256"])
         chk(ok == len(rows), f"raw files {name}: {ok}/{len(rows)} sha256 match")
     ofac_man = os.path.join(EXP, "ofac.csv")  # live list (no archived copy): a different download is only a warning
     if os.path.exists(ofac_man):
         rows = list(csv.DictReader(open(ofac_man, encoding="utf-8")))
         sub = lambda r: os.path.join(D, "ofac", "raw", r["file"])
-        ok = sum(1 for r in rows if os.path.exists(sub(r)) and sha(sub(r)) == r["sha256"])
+        ok = sum(1 for r in rows if os.path.exists(sub(r)) and sha256_file(sub(r)) == r["sha256"])
         chk(ok == len(rows), f"raw files ofac.csv: {ok}/{len(rows)} sha256 match"
             + ("" if ok == len(rows) else " (allowed: the OFAC list changes over time; ours is from 2026-12-06)"), False)
     exp = json.load(open(os.path.join(EXP, "derived.json"), encoding="utf-8"))
@@ -304,7 +299,7 @@ def verify(D):
         if not os.path.isdir(folder):
             continue
         wrong = [n for n, h in sorted(lock.items())
-                 if not os.path.exists(os.path.join(folder, n)) or sha(os.path.join(folder, n)) != h]
+                 if not os.path.exists(os.path.join(folder, n)) or sha256_file(os.path.join(folder, n)) != h]
         chk(not wrong, f"label lock {where}: {len(lock) - len(wrong)}/{len(lock)} tables match"
             + (f"; differ/missing: {wrong}" if wrong else ""))
     if os.path.isdir(INPUTS):
@@ -315,7 +310,7 @@ def verify(D):
     folder_g = os.path.join(D, "azsecure", "graphs")
     if graphs and os.path.isdir(folder_g):
         wrong = [n for n, h in sorted(graphs.items())
-                 if not os.path.exists(os.path.join(folder_g, n)) or sha(os.path.join(folder_g, n)) != h]
+                 if not os.path.exists(os.path.join(folder_g, n)) or sha256_file(os.path.join(folder_g, n)) != h]
         chk(not wrong, f"reply/quote graphs: {len(graphs) - len(wrong)}/{len(graphs)} sha256 match"
             + (f"; differ: {wrong}" if wrong else ""))
     db = os.path.join(D, "azsecure", "azsecure.sqlite")
@@ -340,7 +335,7 @@ def verify(D):
             chk(False, f"{os.path.relpath(path, D)} exists but derived.json has no '{key}'", False)
             continue
         if exp.get(key) and os.path.exists(path):
-            same = sha(path) == exp[key]
+            same = sha256_file(path) == exp[key]
             chk(same, f"{os.path.relpath(path, D)} sha256 {'matches' if same else 'differs'}"
                 + ("" if hard or same else " (allowed: DOJ API / OFAC list content changes over time; other library "
                                             "versions)"), hard)

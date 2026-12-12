@@ -52,6 +52,8 @@ import numpy as np
 from scipy.sparse.csgraph import connected_components
 from scipy.stats import rankdata
 
+from darkties.common.io import fail
+from darkties.common.stats import holm
 from darkties.evaluation.metrics import match, balance
 from darkties.ranking.baselines import METHODS, read_folds, rank, load_graphs, fold_seed
 
@@ -59,11 +61,6 @@ SEED = 2026
 NPERM = 10000
 SCHEMES = ["loo", "block", "curve", "evidence", "document"]
 WITH_TEST = ("loo", "block", "evidence", "document")
-
-
-def fail(msg):
-    print("ERROR:", msg, file=sys.stderr)
-    sys.exit(2)
 
 
 def read_ranking(path):
@@ -209,16 +206,6 @@ def evaluation_noise(rows, folds, metrics, f, nperm, seed):
             entry.update(conditional_test(rest, folds, [m], nperm, seed)[m])
         out[m] = entry
     return out
-
-
-def holm(p):
-    p = np.asarray(p, float)
-    order = np.argsort(p)
-    adj, run = np.empty(len(p)), 0.0
-    for i, j in enumerate(order):
-        run = max(run, (len(p) - i) * p[j])
-        adj[j] = min(run, 1.0)
-    return adj.tolist()
 
 
 def comparisons(method_blocks, nperm, seed):

@@ -9,7 +9,9 @@ Layout: <dir>/raw/<dataset>/<file> (read-only) + <dir>/MANIFEST.csv.
 Safety: the files are untrusted - nothing in them is executed; a ZIP is only tested (zipfile.testzip) and listed
 (names, sizes), never extracted.
 """
-import csv, datetime, hashlib, json, os, stat, sys, time, urllib.parse, urllib.request, zipfile
+import csv, datetime, hashlib, json, os, stat, sys, time, urllib.parse, zipfile
+
+from darkties.common.download import fetch
 
 BASE = "https://dibbs.ai.arizona.edu/dibbs/"
 DATASETS = {  # directory on the AZSecure server -> description
@@ -18,20 +20,13 @@ DATASETS = {  # directory on the AZSecure server -> description
     "hackhoundforum": "HackHound (EN)", "crackingfireforum": "CrackingFire (EN)", "garage4hackers": "Garage4Hackers (EN)",
     "darknetforums": "Dark Net Forums 2019 (EN/RU)",
 }
-UA = {"User-Agent": "research-client"}
 FIELDS = ["dataset", "file", "source_url", "wayback_timestamp", "downloaded_utc", "size_bytes", "sha256", "zip_ok",
           "contents"]
 
 
-def http(url, timeout=600):
-    for attempt in range(4):
-        try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
-                return r.read()
-        except Exception as e:
-            print(f"   error ({attempt + 1}/4): {e}", flush=True)
-            time.sleep(15 * (attempt + 1))
-    raise RuntimeError(f"could not download {url}")
+def http(url):
+    """Wayback Machine: large archives (long timeout) and a server that throttles (longer back-off)."""
+    return fetch(url, timeout=600, backoff=15)
 
 
 def captures(dataset):

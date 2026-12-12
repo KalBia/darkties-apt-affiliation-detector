@@ -64,6 +64,8 @@ Usage:
 import argparse, csv, hashlib, itertools, json, math, os, re, sys
 import numpy as np
 
+from darkties.common.io import fail, sha256_file
+
 SEED = 2026
 VERDICTS = {"credible", "possible", "excluded"}
 CATEGORIES = {"apt", "collaboration", "outside"}
@@ -77,19 +79,6 @@ CLASS_UNIT = "class"
 
 class ValidationError(ValueError):
     pass
-
-
-def fail(msg):
-    print("ERROR:", msg, file=sys.stderr)
-    sys.exit(2)
-
-
-def sha256(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for b in iter(lambda: f.read(1 << 20), b""):
-            h.update(b)
-    return h.hexdigest()
 
 
 def read_csv(path, required):
@@ -372,7 +361,7 @@ def main(argv=None):
         for s in a.population:
             for w in read_csv(s, ["persona"]):
                 population.setdefault(forum_of(w["persona"]), set()).add(w["persona"])
-        inputs = {os.path.basename(x): sha256(x) for x in [a.labels, a.groups, a.matches] + a.population}
+        inputs = {os.path.basename(x): sha256_file(x) for x in [a.labels, a.groups, a.matches] + a.population}
         for s in a.population_graph:
             if "=" not in s:
                 raise ValidationError(f"--population-graph {s!r}: expected forum=path")
@@ -381,7 +370,7 @@ def main(argv=None):
             for w in read_csv(sc, ["source", "target"]):
                 zb.add(f"{forum}:{w['source']}")
                 zb.add(f"{forum}:{w['target']}")
-            inputs[os.path.basename(sc)] = sha256(sc)
+            inputs[os.path.basename(sc)] = sha256_file(sc)
 
         labelled = {}  # forum → labelled personas (credible + possible)
         for p, o in persona_verdict.items():
@@ -457,10 +446,10 @@ def main(argv=None):
                     "evidence": "|".join(sorted(v["evidence"])), "documents": "|".join(sorted(v["documents"]))}
                    for b, v in sorted(blocks.items()) for p in sorted(v["personas"])])
         for f in ["folds.csv", "population.csv", "blocks.csv"] + (["folds_null.csv"] if null else []):
-            units[name].setdefault("sha256", {})[f] = sha256(os.path.join(d, f))
+            units[name].setdefault("sha256", {})[f] = sha256_file(os.path.join(d, f))
     manifest = {"parameters": {k: v for k, v in vars(a).items() if k not in ("out",)},
                 "inputs_sha256": inputs,
-                "script_sha256": sha256(os.path.abspath(__file__)),
+                "script_sha256": sha256_file(os.path.abspath(__file__)),
                 "units": units, "rejected": rejected}
     with open(os.path.join(a.out, "manifest.json"), "w", encoding="utf-8") as f:
         json.dump(manifest, f, ensure_ascii=False, indent=1, sort_keys=True)

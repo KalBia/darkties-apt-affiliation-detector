@@ -26,13 +26,10 @@ import numpy as np
 from scipy import sparse
 from scipy.sparse.csgraph import dijkstra
 
+from darkties.common.io import fail
+
 METHODS = ["random", "degree", "shortest", "common", "ppr0.5", "ppr0.85", "ppr0.85_deg"]
 SEED = 2026
-
-
-def fail(msg):
-    print("ERROR:", msg, file=sys.stderr)
-    sys.exit(2)
 
 
 class Graph:

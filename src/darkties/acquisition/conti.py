@@ -12,7 +12,9 @@ logs (the paper does not use them for the graph), internal documents of the grou
 Layout: <dir>/raw/<file> (read-only) + <dir>/MANIFEST.csv (sha256).
 Safety: the files are untrusted - the script neither runs nor parses anything in them.
 """
-import csv, datetime, hashlib, os, stat, sys, time, urllib.parse, urllib.request
+import csv, datetime, hashlib, os, stat, sys, urllib.parse
+
+from darkties.common.download import fetch
 
 REPO = "dalyapraz/conti-org-analysis"
 COMMIT = "73222516ebf963fcca6fb0dc7e452fc8ebf0967f"  # main of 2026-07-06 (checked via the GitHub API 2026-11-20)
@@ -24,19 +26,7 @@ FILES = [  # path in the repository -> local name
     ("data/logs/jabber_logs.json", "jabber_logs.json"),
     ("data/logs/chat_logs.json", "chat_logs.json"),
 ]
-UA = {"User-Agent": "research-client"}
 FIELDS = ["file", "source_url", "commit", "downloaded_utc", "size_bytes", "sha256"]
-
-
-def http(url, timeout=600):
-    for attempt in range(4):
-        try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
-                return r.read()
-        except Exception as e:
-            print(f"   error ({attempt + 1}/4): {e}", flush=True)
-            time.sleep(10 * (attempt + 1))
-    raise RuntimeError(f"could not download {url}")
 
 
 def main():
@@ -52,7 +42,7 @@ def main():
             data = open(local, "rb").read()
         else:
             print(f"== {name} <- {url}", flush=True)
-            data = http(url)
+            data = fetch(url, timeout=600)  # the chat logs are tens of MB
             if data[:15].lower().startswith(b"<!doctype html"):
                 raise RuntimeError(f"{name}: the server returned an HTML page instead of the file")
             with open(local, "wb") as f:

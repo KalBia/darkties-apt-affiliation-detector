@@ -79,6 +79,7 @@ Times of the simulation runs are per run, with up to 8 runs in parallel; a run a
 
 | Group | Step | Script | Output in `data/` | Approx. time |
 |---|---|---|---|---|
+| test | unit tests of the shared helpers (Holm, checksums, download retries without network) | `tests/test_common.py` | — (pytest summary) | < 1 s |
 | test | unit tests of the metrics, folds and runner (synthetic data, no download) | `tests/test_metrics.py`, `tests/test_folds_runner.py` | — (pytest summary) | ~10 s + ~5 s |
 | test | unit tests of the quote parser, L1 linking, contact search and time-window graphs (part 3) | `tests/test_quote_graph.py`, `tests/test_account_linking.py`, `tests/test_profile_contacts.py`, `tests/test_contact_search.py`, `tests/test_time_windows.py` | — | seconds each |
 | download | DOJ press releases | `src/darkties/acquisition/doj_press_releases.py` | `doj_2026-11-17/` | ~2 min |

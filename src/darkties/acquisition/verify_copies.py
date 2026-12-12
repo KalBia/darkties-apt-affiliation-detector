@@ -9,15 +9,9 @@ Exit code 0 = everything matches; 1 = differences (printed).
 Manifests: azsecure/MANIFEST.csv (columns dataset, file, sha256 -> raw/<dataset>/<file>),
            doj_indictments/MANIFEST.csv (columns case, file, sha256 -> <case>/<file>).
 """
-import csv, hashlib, os, sys
+import csv, os, sys
 
-
-def sha(p):
-    h = hashlib.sha256()
-    with open(p, "rb") as f:
-        for block in iter(lambda: f.read(1 << 20), b""):
-            h.update(block)
-    return h.hexdigest()
+from darkties.common.io import sha256_file
 
 
 def tree(root):
@@ -38,7 +32,7 @@ for k in sorted(set(B) - set(A)):
     errors.append(f"extra in the copy: {k}")
 same = 0
 for k in sorted(set(A) & set(B)):
-    if sha(A[k]) != sha(B[k]):
+    if sha256_file(A[k]) != sha256_file(B[k]):
         errors.append(f"different content: {k}")
     else:
         same += 1
@@ -55,7 +49,7 @@ for man, key, path in (("azsecure/MANIFEST.csv", "dataset", "azsecure/raw/{}/{}"
         p = os.path.join(dst, path.format(r[key], r["file"]))
         if not os.path.exists(p):
             errors.append(f"{man}: missing file {p}")
-        elif sha(p) != r["sha256"]:
+        elif sha256_file(p) != r["sha256"]:
             errors.append(f"{man}: sha256 mismatch {p}")
         else:
             n += 1

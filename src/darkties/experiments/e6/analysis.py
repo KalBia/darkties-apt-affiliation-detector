@@ -21,6 +21,8 @@ from collections import defaultdict
 import numpy as np
 from scipy.stats import spearmanr
 
+from darkties.common.stats import holm
+
 NPERM, SEED = 20000, 2026
 PPR_METHODS = ["ppr_0.5", "ppr_0.85_by_degree"]
 BASE = "shortest_path"
@@ -35,18 +37,6 @@ def perm_test(d, rng):
     obs = abs(d.mean())
     signs = rng.choice([-1.0, 1.0], size=(NPERM, len(d)))
     return (1 + int((np.abs((signs * d).mean(axis=1)) >= obs - 1e-15).sum())) / (NPERM + 1)
-
-
-def holm(p):
-    p = np.asarray(p)
-    order = np.argsort(p)
-    m = len(p)
-    adj = np.empty(m)
-    run = 0.0
-    for i, j in enumerate(order):
-        run = max(run, (m - i) * p[j])
-        adj[j] = min(run, 1.0)
-    return adj
 
 
 def main():

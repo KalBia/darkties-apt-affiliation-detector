@@ -19,7 +19,8 @@ import csv, os, sys
 from collections import defaultdict
 import numpy as np
 
-from darkties.experiments.e6.analysis import perm_test, holm, SEED
+from darkties.common.stats import holm
+from darkties.experiments.e6.analysis import perm_test, SEED
 
 PPR, BASE = "ppr_0.5", "shortest_path"
 

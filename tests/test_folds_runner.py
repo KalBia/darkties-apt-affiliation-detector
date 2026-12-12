@@ -3,11 +3,12 @@
     uv run pytest tests/test_folds_runner.py
 The world, its folds (p/) and the reference rankings (r/) are built once per module (fixtures `world`, `rankings`).
 """
-import csv, hashlib, json, math, os, shutil
+import csv, json, math, os, shutil
 import networkx as nx
 import numpy as np
 import pytest
 
+from darkties.common.io import sha256_file as sha
 from darkties.evaluation import folds as BF
 from darkties.ranking import baselines as BR
 from darkties.evaluation import runner as EF
@@ -27,10 +28,6 @@ def write(sc, fields, rows):
 
 def read(sc):
     return list(csv.DictReader(open(sc, encoding="utf-8")))
-
-
-def sha(sc):
-    return hashlib.sha256(open(sc, "rb").read()).hexdigest()
 
 
 def build_world(d):

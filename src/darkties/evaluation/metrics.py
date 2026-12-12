@@ -68,9 +68,11 @@ Usage:
 
 Output: JSON (aggregates only, no persona names) + a table on screen. Exit code 2 on an input error.
 """
-import argparse, csv, json, math, sys
+import argparse, csv, json, math
 import numpy as np
 from scipy.stats import hypergeom
+
+from darkties.common.io import fail
 
 SEED = 2026
 K_DEFAULT = (10, 50, 200)   # DP 4.2.2
@@ -245,11 +247,6 @@ def evaluate_matched(score, sets, nperm=NPERM_DEFAULT, seed=SEED):
 
 
 # ---------- command line ----------
-
-def fail(msg):
-    print("ERROR:", msg, file=sys.stderr)
-    sys.exit(2)
-
 
 def read_csv(path, required):
     with open(path, encoding="utf-8-sig", newline="") as f:

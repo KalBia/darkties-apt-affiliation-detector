@@ -23,7 +23,8 @@ from collections import defaultdict
 import numpy as np
 from scipy.stats import spearmanr
 
-from darkties.experiments.e6.analysis import perm_test, holm, SEED
+from darkties.common.stats import holm
+from darkties.experiments.e6.analysis import perm_test, SEED
 
 METHODS = ["ppr_0.5", "ppr_0.85_by_degree", "shortest_path", "degree"]
 SEED_SETS = [("whole", "rand5"), ("whole", "doj_role4"), ("whole", "doj10"), ("rand30", "rand5")]
