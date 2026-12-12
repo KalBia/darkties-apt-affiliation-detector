@@ -2,7 +2,7 @@
 
 *Status: exploratory feasibility work before implementation (not results for H1–H5). Part 1:
 [`feasibility_tests_2026-11.md`](feasibility_tests_2026-11.md). Protocol draft: [`evaluation_protocol.md`](evaluation_protocol.md).
-Reproduction: [`reproduction.md`](reproduction.md) — every number below is produced by a step of `scripts/reproduce.py`
+Reproduction: [`reproduction.md`](reproduction.md) — every number below is produced by a step of `src/darkties/reproduce.py`
 (step names in brackets, e.g. `[e6_robustness]`).*
 
 ## Summary
@@ -10,7 +10,7 @@ Reproduction: [`reproduction.md`](reproduction.md) — every number below is pro
 1. **Labels are stored as three linked tables** (groups, actors, aliases) with validation, and now include the U.S.
    Treasury (OFAC) sanctions against TrickBot members: 214 pseudonyms, 164 actors (69 from the hand-made table plus the
    automatically added Infraud and GozNym seeds, one actor each), 19 groups (part 1, §3).
-2. **One evaluation module for all experiments** (`evaluate_ranking.py`): top-k precision, AP, nDCG and AUC, with ties
+2. **One evaluation module for all experiments** (`src/darkties/evaluation/metrics.py`): top-k precision, AP, nDCG and AUC, with ties
    handled as the average over all orderings (McSherry & Najork 2008), label-permutation tests, worst-case label noise
    and matched non-affiliated personas (Stuart 2010) — the outcomes named for H1 in the proposal.
 3. **E6 is robust to one of its two unsourced assumptions, not to the other.** Role-dependent visibility of ties does
@@ -40,7 +40,7 @@ or group type, and it had no validation: a real name once slipped into a free-te
 - `inputs/labels_groups.csv`: group id, name, type (`financial` / `state` / `mixed`), ATT&CK id.
 - `inputs/labels_actors.csv`: one row per person, **no real names**.
 - `inputs/labels_aliases.csv`: alias, actor, group, level, tier, channel, document, page, public date.
-- `scripts/build_seeds.py` validates columns, allowed values, links between the tables and duplicates. It optionally
+- `src/darkties/labels/seeds.py` validates columns, allowed values, links between the tables and duplicates. It optionally
   checks against a local list of names that must not appear in descriptive columns; that list is never in the
   repository. It writes the flat seed list used by the analyses `[seeds]`.
 
@@ -50,7 +50,7 @@ is an argument for the team's open definition of "APT". One alias ("Bentley") is
 persons** in the two releases. A pseudonym therefore does not identify a person, and the fold generator (§6) has to
 handle such cases.
 
-## 2. One evaluation module (`scripts/evaluate_ranking.py`)
+## 2. One evaluation module (`src/darkties/evaluation/metrics.py`)
 
 **Why.** E2b, E3, E4a, E4b, E5 and E6 all score a ranking of personas against labels. Before this step, every script
 computed its own metrics. One module gives one definition of each metric. It is also the interface for the other two
@@ -81,7 +81,7 @@ work packages: a pipeline only has to write `persona,score`, one row per persona
 - **Caveat:** unlabelled personas are treated as negatives although some may be affiliated, so AUC and PR values are
   underestimates (Jain, White & Radivojac, AAAI 2017). We report them uncorrected, as conservative values.
 
-**How it was tested** (`scripts/test_evaluate_ranking.py`, `[tests_ranking_metrics]`, ~10 s):
+**How it was tested** (`tests/test_metrics.py`, `[tests_ranking_metrics]`, ~10 s):
 - AP without ties, and nDCG and AUC with ties, equal scikit-learn 1.6.1 to 1e-12;
 - every metric with ties equals the average over a full enumeration of orderings;
 - worst-case noise equals the brute-force minimum (1,500 cases);
@@ -98,7 +98,7 @@ work packages: a pipeline only has to write `persona,score`, one row per persona
 
 A conclusion that depends on an arbitrary choice must be shown under alternatives.
 
-**Design** (`scripts/e6_conti_injection.py`, arguments 7–8; default run unchanged — identical rows to part 1).
+**Design** (`src/darkties/experiments/e6/injection.py`, arguments 7–8; default run unchanged — identical rows to part 1).
 - **Activity mapping (`activity`).** The i-th most connected Conti member goes to a random persona of the i-th degree
   quantile of the forum, so group hubs land on forum hubs. This is the extreme case of full rank agreement — an upper
   bound on the effect, not a realistic value.
@@ -106,17 +106,17 @@ A conclusion that depends on an arbitrary choice must be shown under alternative
   Conti graph (rp: ties of central members visible more often) or 1/w (rm: less often). c is found by bisection, so that
   the mean visibility equals q. The expected number of visible ties therefore stays the same as in the base run.
 - **Runs:** 100 repetitions per configuration, RuTor and AntiChat.
-- **Analysis** (`scripts/e6_robustness.py`), with four questions fixed before looking at the results:
+- **Analysis** (`src/darkties/experiments/e6/robustness.py`), with four questions fixed before looking at the results:
   - W1: level relative to the base run;
   - W2: paired PPR vs shortest path, Holm over the 384 tests of the family;
   - W3: degree artefact;
   - W4: seed centrality.
 
-**Commands** (example; all in `reproduce.py`):
+**Commands** (example; all in `src/darkties/reproduce.py`):
 ```
-python -I -X utf8 scripts/e6_conti_injection.py <data>/azsecure/graphs/rutor_eve_b.csv <data>/conti/conti_edges.csv <data>/seeds/seeds_v0.csv <data>/seeds/conti_roles_doj.txt <data>/conti/e6_rutor_activity.csv 100 activity
-python -I -X utf8 scripts/e6_conti_injection.py <same inputs> <data>/conti/e6_rutor_role.csv 100 random rp0.5,rp0.2,rp0.1,rm0.5,rm0.2,rm0.1
-python -I -X utf8 scripts/e6_robustness.py <data>/conti/e6_robustness.txt --base <data>/conti/e6_rutor.csv <data>/conti/e6_antichat.csv --variants <the four variant files>
+uv run python -I -X utf8 -m darkties.experiments.e6.injection <data>/azsecure/graphs/rutor_eve_b.csv <data>/conti/conti_edges.csv <data>/seeds/seeds_v0.csv <data>/seeds/conti_roles_doj.txt <data>/conti/e6_rutor_activity.csv 100 activity
+uv run python -I -X utf8 -m darkties.experiments.e6.injection <same inputs> <data>/conti/e6_rutor_role.csv 100 random rp0.5,rp0.2,rp0.1,rm0.5,rm0.2,rm0.1
+uv run python -I -X utf8 -m darkties.experiments.e6.robustness <data>/conti/e6_robustness.txt --base <data>/conti/e6_rutor.csv <data>/conti/e6_antichat.csv --variants <the four variant files>
 ```
 
 **Results** (top-50 precision of PPR α = 0.5; from `e6_robustness.txt`):
@@ -145,7 +145,7 @@ python -I -X utf8 scripts/e6_robustness.py <data>/conti/e6_robustness.txt --base
 assumed to be incorrect". The proposal gives no fraction, and §2 covers only the evaluation side. Wrong labels also
 enter as **seeds**, for example when a handle is reused by a different person (proposal §4.1).
 
-**Design** (`scripts/e6_seed_noise.py`, analysis `scripts/e6_noise_analysis.py`).
+**Design** (`src/darkties/experiments/e6/seed_noise.py`, analysis `src/darkties/experiments/e6/seed_noise_analysis.py`).
 - **Noise model** after Huang, Li, Candan & Sapino (ASONAM 2014): a seed set with a share of wrong seeds; they use
   0/10/20%.
 - **Levels used here:** f = 0.1 / 0.2 / 0.4, with r = ceil(f·k) wrong seeds. With 4–5 seeds one wrong seed is already
@@ -160,8 +160,8 @@ enter as **seeds**, for example when a handle is reused by a different person (p
 
 **Commands:**
 ```
-python -I -X utf8 scripts/e6_seed_noise.py <data>/azsecure/graphs/rutor_eve_b.csv <data>/conti/conti_edges.csv <data>/seeds/seeds_v0.csv <data>/seeds/conti_roles_doj.txt <data>/conti/e6_noise_rutor_random.csv 100 random
-python -I -X utf8 scripts/e6_noise_analysis.py <data>/conti/e6_noise_analysis.txt <the four e6_noise_*.csv files>
+uv run python -I -X utf8 -m darkties.experiments.e6.seed_noise <data>/azsecure/graphs/rutor_eve_b.csv <data>/conti/conti_edges.csv <data>/seeds/seeds_v0.csv <data>/seeds/conti_roles_doj.txt <data>/conti/e6_noise_rutor_random.csv 100 random
+uv run python -I -X utf8 -m darkties.experiments.e6.seed_noise_analysis <data>/conti/e6_noise_analysis.txt <the four e6_noise_*.csv files>
 ```
 
 **Results** (top-50 precision of PPR α = 0.5, no noise → worse variant; from `e6_noise_analysis.txt`):
@@ -226,10 +226,10 @@ With a handful of positives, a fixed split leaves almost nothing to test.
 ## 7. Fold generator, reference rankings, runner
 
 ```
-labels ─► scripts/build_folds.py ─► folds/ ─► method (scripts/baseline_rankings.py or a team pipeline) ─► rankings/ ─► scripts/evaluate_folds.py ─► result
+labels ─► src/darkties/evaluation/folds.py ─► folds/ ─► method (src/darkties/ranking/baselines.py or a team pipeline) ─► rankings/ ─► src/darkties/evaluation/runner.py ─► result
 ```
 
-**Fold generator** (`build_folds.py`).
+**Fold generator** (`src/darkties/evaluation/folds.py`).
 - **Inputs:** the seed list, the group table, a match file `nick,persona,verdict` (result of the metadata review: credible
   / possible / excluded) and the forum population (nodes of the reply graph; labelled personas without an edge are added).
 - **Rules:**
@@ -247,12 +247,12 @@ labels ─► scripts/build_folds.py ─► folds/ ─► method (scripts/baseli
 - **Safeguards:** validation before writing (no block both seed and test in a fold; every block tested exactly once in
   loo); deterministic for a given seed; a manifest with the SHA-256 of all inputs.
 
-**Reference rankings** (`baseline_rankings.py`): random, degree, shortest path, common neighbours, PPR α = 0.5 / 0.85,
+**Reference rankings** (`src/darkties/ranking/baselines.py`): random, degree, shortest path, common neighbours, PPR α = 0.5 / 0.85,
 PPR/degree — the methods of E6 (part 1) and of the proposal's E4a. PPR is computed by power iteration on a sparse matrix
 (6 ms per fold on AntiChat, 27,869 personas) and equals `networkx.pagerank` to 1e-9. The method receives **only the
 seeds** of a fold.
 
-**Runner** (`evaluate_folds.py`).
+**Runner** (`src/darkties/evaluation/runner.py`).
 - **Per test persona in its fold:** R@k with ties as an expectation, AUC against the other eligible personas, and
   R at a fixed number of false positives (descriptive, for H3's "matched false-positive budgets").
 - **Aggregation:** persona → actor → unit → overall, equal weights *[proposal]*.
@@ -266,7 +266,7 @@ seeds** of a fold.
   - strata: tier, seed centrality tertile, direct tie to a seed.
 - A missing ranking file for any fold is an error, so a method cannot skip hard folds.
 
-**How it was tested** (`scripts/test_folds.py`, `[tests_folds_runner]`, a few seconds). A synthetic forum with planted
+**How it was tested** (`tests/test_folds_runner.py`, `[tests_folds_runner]`, a few seconds). A synthetic forum with planted
 cases of known outcome:
 - a shared nick merging two actors;
 - an ambiguous block across groups;
@@ -277,7 +277,7 @@ cases of known outcome:
 
 Checks:
 - PPR equals networkx; shortest path and common neighbours equal explicit enumeration;
-- R@k equals P@k·k of `evaluate_ranking.py`, and AUC is identical, on a fold with one test persona;
+- R@k equals P@k·k of `src/darkties/evaluation/metrics.py`, and AUC is identical, on a fold with one test persona;
 - the Monte Carlo p of the paired comparison agrees with the exact p from all 2⁶ sign patterns;
 - the "oracle" ranking gives R@k = 1;
 - evaluation with rankings computed in memory equals evaluation from files (the E6 route = the E2b route);
@@ -306,7 +306,7 @@ protocol-level form of part 1's finding that labels are the blocker.
 detect the held-out actor? Part 1 used fixed seeds and scored all 301 members. Here the route is exactly the E2b one,
 and the other Conti members stay in the population as **unlabelled** personas, as they would in reality.
 
-**Design** (`scripts/e6_protocol.py`).
+**Design** (`src/darkties/experiments/e6/protocol.py`).
 - **Injection:** the functions of part 1 and §3 (mapping random / activity; q = 1.0 / 0.5 / 0.2; whole group or 30
   random members).
 - **Labels:** the pseudonyms of the ATT&CK group G0102 (Conti + TrickBot) that are nodes of the Conti graph — 19
@@ -317,8 +317,8 @@ and the other Conti members stay in the population as **unlabelled** personas, a
 
 **Command** (one forum × one mapping):
 ```
-python -I -X utf8 scripts/e6_protocol.py <data>/azsecure/graphs/rutor_eve_b.csv rutor <data>/conti/conti_edges.csv <data>/seeds/seeds_v0.csv <data>/seeds/labels_groups.csv <data>/conti/e6p_rutor_random.csv 100 random q1.0,q0.5,q0.2 whole,rand30 2000 0
-python -I -X utf8 scripts/e6_protocol_summarize.py <data>/conti/e6p_summary.txt <the four e6p_*.csv files>
+uv run python -I -X utf8 -m darkties.experiments.e6.protocol <data>/azsecure/graphs/rutor_eve_b.csv rutor <data>/conti/conti_edges.csv <data>/seeds/seeds_v0.csv <data>/seeds/labels_groups.csv <data>/conti/e6p_rutor_random.csv 100 random q1.0,q0.5,q0.2 whole,rand30 2000 0
+uv run python -I -X utf8 -m darkties.experiments.e6.protocol_summary <data>/conti/e6p_summary.txt <the four e6p_*.csv files>
 ```
 
 **Results** (PPR α = 0.5; `e6p_summary.txt`, section "SUMMARY TABLE"; ranges over the two forums and two
@@ -364,8 +364,8 @@ mappings):
   script, and checksums added by hand were overwritten. `verify` skipped missing keys without a warning. The export
   now computes all of them, and `verify` warns when a result file exists but has no expected checksum (tested by
   removing one key). After regeneration all checksums equal the ones recorded earlier, so the files did not change.
-- **Unit tests are a step group** (`test`) of `reproduce.py`, run first; they need no data. `scikit-learn` was added to
-  `requirements.txt`, used only by the metric tests.
+- **Unit tests are a step group** (`test`) of `src/darkties/reproduce.py`, run first; they need no data. `scikit-learn` was added to
+  the dependencies (now the `dev` group of `pyproject.toml`), used only by the metric tests.
 - **`--jobs N`** runs the independent simulation runs in parallel. Run one after another, a full reproduction would
   take an estimated 4–5 hours (sum of the single-run times; not measured end to end); with `--jobs 8` it took ~77 min.
   The results do not depend on the order, because every script seeds its own generator. Failures in parallel mode

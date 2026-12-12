@@ -1,0 +1,31 @@
+[project]
+name = "darkties"
+version = "0.1.0"
+description = "Ranking underground-forum personas by likelihood of affiliation with known APT groups"
+readme = "README.md"
+requires-python = ">=3.12"
+# exact pins: checksums of derived files (expected/derived.json) depend on the library versions;
+# darkties.reproduce compares the installed versions with these
+dependencies = [
+    "networkx==3.4.2",
+    "numpy==2.1.2",
+    "scipy==1.15.1",
+]
+
+[dependency-groups]
+# scikit-learn: independent implementation of the ranking metrics, used only by tests/test_metrics.py
+dev = ["scikit-learn==1.6.1", "pytest>=8.0", "ruff>=0.5"]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.14"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

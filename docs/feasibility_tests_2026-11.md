@@ -1,7 +1,7 @@
 # DarkTies — feasibility tests, November 2026: what we did and why
 
 *Status: exploratory feasibility work before implementation (not results for H1–H5). Reproduction:
-[`docs/reproduction.md`](reproduction.md). Scripts: [`scripts/`](../scripts/). Continued in
+[`docs/reproduction.md`](reproduction.md). Code: [`src/darkties/`](../src/darkties/). Continued in
 [`feasibility_tests_2026-11_part2.md`](feasibility_tests_2026-11_part2.md) (evaluation tooling, robustness of E6, wrong
 seeds, the evaluation protocol, E6 through the protocol); this part is kept as the record of 2026-11-17 … 22.*
 

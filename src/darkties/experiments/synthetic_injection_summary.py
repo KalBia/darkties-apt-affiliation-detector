@@ -1,0 +1,34 @@
+"""Summary of the W1.3/W1.4 results (from darkties.experiments.synthetic_injection) + internal check of the random ranking.
+
+Usage:
+    python -I -X utf8 -m darkties.experiments.synthetic_injection_summary data/azsecure/w13_damagelab.csv [data/azsecure/w13_rutor.csv ...]
+
+For every (s, g/s, k, method): mean precision in the top-10 and AUC with a 95% interval (mean ± 1.96·sd/√n) and power =
+share of repetitions with p < 0.05 (hypergeometric test for the top-10). Check: the method "random" must have AUC ≈ 0.5
+(the interval contains 0.5) and power <= ~0.05 + noise; otherwise prints a WARNING.
+"""
+import csv, math, sys
+from collections import defaultdict
+
+for path in sys.argv[1:]:
+    groups = defaultdict(list)
+    for r in csv.DictReader(open(path, encoding="utf-8")):
+        groups[(int(r["s"]), int(r["g_per_member"]), int(r["k"]), r["method"])].append(r)
+    print(f"\n######## {path}")
+    print("s  g/s  k  method            P@10 (95% CI)        AUC (95% CI)         power P@10  n")
+    warnings = []
+    for (s, g, k, met), rows in sorted(groups.items()):
+        n = len(rows)
+
+        def mean_ci(col):
+            xs = [float(x[col]) for x in rows]
+            m = sum(xs) / n
+            sd = math.sqrt(sum((x - m) ** 2 for x in xs) / (n - 1)) if n > 1 else 0
+            return m, 1.96 * sd / math.sqrt(n)
+        p10, e10 = mean_ci("p10")
+        auc, ea = mean_ci("auc")
+        power = sum(float(x["pval10"]) < 0.05 for x in rows) / n
+        print(f"{s:<3}{g:<5}{k:<3}{met:<17} {p10:.3f} ±{e10:.3f}      {auc:.3f} ±{ea:.3f}      {power:.2f}       {n}")
+        if met == "random" and (abs(auc - 0.5) > max(ea, 0.02) or power > 0.12):
+            warnings.append(f"s={s} g/s={g} k={k}: AUC {auc:.3f}, power {power:.2f}")
+    print("CHECK of the random ranking:", "OK" if not warnings else "WARNING " + "; ".join(warnings))

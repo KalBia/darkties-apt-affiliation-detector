@@ -76,8 +76,9 @@ pipeline with the same tools (data stays outside this repository): [`docs/reprod
 
 ```
 ├── README.md                        ← this file
-├── requirements.txt                 ← Python dependencies (tested versions)
+├── pyproject.toml, uv.lock          ← package definition and exact dependency versions (`uv sync`)
 ├── inputs/                          ← hand-made inputs (label tables: groups, actors, aliases; candidate lists; match file)
+├── expected/                        ← published checksums and key numbers used by the verify step
 ├── docs/
 │   ├── design_proposal.pdf          ← full design proposal (problem, hypotheses, experiments)
 │   ├── literature_review.md         ← annotated literature table aligned with the proposal
@@ -85,12 +86,19 @@ pipeline with the same tools (data stays outside this repository): [`docs/reprod
 │   ├── feasibility_tests_2026-11_part2.md ← part 2: evaluation tooling, E6 robustness, protocol, E6 via protocol
 │   ├── evaluation_protocol.md       ← evaluation protocol v0 (draft, not frozen)
 │   └── reproduction.md              ← how to re-create the data, re-run every analysis, evaluate a pipeline
-└── scripts/
-    ├── reproduce.py                 ← reproduction driver (test → download → build → analyze → verify)
-    ├── expected/                    ← published checksums and key numbers used by the verify step
-    ├── evaluate_ranking.py, build_folds.py, baseline_rankings.py, evaluate_folds.py ← evaluation tools
-    ├── test_*.py                    ← unit tests of the evaluation tools (synthetic data)
-    └── *.py                         ← data acquisition and analysis scripts (W1.1–W1.4, E6)
+├── src/darkties/                     ← the Python package
+│   ├── reproduce.py                 ← reproduction driver (test → download → build → analyze → verify)
+│   ├── acquisition/                 ← downloads: AZSecure (Wayback), Conti leak, DOJ releases and indictments, OFAC
+│   ├── corpus/                      ← SQLite corpus of the forum dumps, date normalisation
+│   ├── labels/                      ← seed list, seed matching, L1 account linking, contact identifiers
+│   ├── graphs/                      ← reply and quote graphs, time windows, Conti graph
+│   ├── ranking/                     ← reference ranking methods (baselines)
+│   ├── evaluation/                  ← metrics, fold generator, fold runner (evaluation protocol)
+│   └── experiments/                 ← W1.3/W1.4 synthetic injection, quote-graph impact, E6 (e6/)
+└── tests/                           ← unit tests on synthetic data
 ```
+
+Setup: `uv sync` (installs the package and the pinned dependencies into `.venv/`); every module runs as
+`uv run python -I -X utf8 -m darkties.<package>.<module> …` — see [`docs/reproduction.md`](docs/reproduction.md).
 
 No forum posts or chat contents are stored in this repository (see `.gitignore`); downloaded data stays outside it.

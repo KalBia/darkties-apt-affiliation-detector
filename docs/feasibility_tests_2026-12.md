@@ -4,16 +4,16 @@
 [`feasibility_tests_2026-11.md`](feasibility_tests_2026-11.md); part 2:
 [`feasibility_tests_2026-11_part2.md`](feasibility_tests_2026-11_part2.md). Protocol draft (now v0.1):
 [`evaluation_protocol.md`](evaluation_protocol.md). Reproduction: [`reproduction.md`](reproduction.md) — every number
-below is produced by a step of `scripts/reproduce.py` (step names in brackets). No forum or chat content is stored in
+below is produced by a step of `src/darkties/reproduce.py` (step names in brackets). No forum or chat content is stored in
 this repository or printed by the scripts: only handles, identifiers, dates and counts.*
 
 *Update 2026-12-10: §1–§3 describe the labels of 2026-12-09 (214 seed aliases). New public sources then added one
-group and six aliases (§11); `reproduce.py` runs on the current labels, so it gives the numbers of §11 (e.g. 369
+group and six aliases (§11); `src/darkties/reproduce.py` runs on the current labels, so it gives the numbers of §11 (e.g. 369
 instead of 262 L1 pairs). The earlier pairs are all still there; only the new aliases add pairs.*
 
 ## Summary
 
-1. **An L1 account-linking module** (`l1_linking.py`) replaces exact handle matching: transliteration, homoglyphs,
+1. **An L1 account-linking module** (`src/darkties/labels/account_linking.py`) replaces exact handle matching: transliteration, homoglyphs,
    leetspeak, stripped digits, edit distance 1 and decoded profile slugs, each pair with the rarity of the handle
    (Perito et al., PETS 2011) and a custody-period filter. 214 seed aliases → 262 candidate pairs; 85 aliases have a
    candidate (W1.1: 51), with full regression against W1.1 (78/78 pairs).
@@ -118,7 +118,7 @@ pp. 21–22) itself links two personas to the administrator through a shared ICQ
   identifiers: 0.
 - Limits: AZSecure ends in 2018, most identifiers are later (DanaBot 2018+, OFAC 2023+), and the forum where the
   DanaBot identifiers were used (Exploit) is not in AZSecure. The OFAC list is downloaded live and changes over time;
-  our copy is from 2026-12-06 (`scripts/expected/ofac.csv`), and a later download is reported as a warning.
+  our copy is from 2026-12-06 (`expected/ofac.csv`), and a later download is reported as a warning.
 
 ## 5. Quote graph (A7) `[tests_quotes, a7_quote_structure, a7_quotes, a7_impact, e6_*_ab, e6_ab_comparison]`
 
@@ -158,17 +158,17 @@ On today's seeds the slug handling adds no new pair; it matters for corpora with
 
 ## 7. Time-window graphs `[tests_graph_windows, graph_windows_regression]`
 
-E3 (temporal holdout) and E5 (cross-forum) need graphs restricted to a period. `graphs_window.py` builds (b), (a) and (ab)
+E3 (temporal holdout) and E5 (cross-forum) need graphs restricted to a period. `src/darkties/graphs/time_windows.py` builds (b), (a) and (ab)
 for any window [from, to] (ISO prefixes, both ends inclusive). An edge is an event dated by the replying or quoting
 post; the thread starter is taken from the whole history, so a reply inside the window to an older thread counts.
 Posts without a date are left out when a window is set and counted in the report (AntiChat 3,674, CrackingFire 786,
 RuTor 3; all other forums are fully dated). Without a window the tool reproduces all 34 full graph files of
-`w12_graph.py` and `a7_quotes.py` byte for byte (checked on the data by `graph_windows_regression`).
+`src/darkties/graphs/reply_graph.py` and `src/darkties/graphs/quote_graph.py` byte for byte (checked on the data by `graph_windows_regression`).
 
 ## 8. Label lock and graph checksums `[verify]`
 
 Week 2 of the team plan asks for the final corpus and label tables locked by checksums. Implemented in the existing
-verification: `scripts/expected/derived.json` holds `labels_lock_sha256` for all 9 hand-made inputs and
+verification: `expected/derived.json` holds `labels_lock_sha256` for all 9 hand-made inputs and
 `graphs_sha256` for the 34 graph files of AZSecure; `verify` **fails** if a file in `inputs/` or in the data directory
 differs, if `inputs/` contains an unlocked file, or if a graph differs. Changing a label therefore means re-locking in
 the same commit (after v1: plus an entry in the deviation log, protocol §13). The corpus itself was already locked
@@ -196,7 +196,7 @@ checked as warnings, as before.
 ## 11. New label sources (A6.5, 2026-12-10) `[l1_linking, e2b_units_a63_*]`
 
 Before treating AZSecure as unusable for E2b we looked for labels that point at its forums. The two search scripts
-of this step are not yet part of `reproduce.py`; their consequences for the labels are (the steps in brackets).
+of this step are not yet part of `src/darkties/reproduce.py`; their consequences for the labels are (the steps in brackets).
 
 **DOJ press releases, full text.** The justice.gov API filters by title only (topic, component and body parameters
 are ignored; checked 2026-12-10) and returns at most 50 results per page. To the pool of part 1 (2,542 releases, 15
@@ -221,7 +221,7 @@ category `collaboration` (counted as L2, protocol §3.1); a provider with no suc
 (as the VPN service of §4). Added: 1 group, 2 actors (the two ZServers entries of the list), 6 aliases, and one
 credible match in `inputs/persona_matches.csv`.
 
-**Effect** (current numbers of `reproduce.py`):
+**Effect** (current numbers of `src/darkties/reproduce.py`):
 - seeds 214 → 220; L1: **369 pairs, 89 of 220 aliases with a candidate**. The 262 pairs of §1 are unchanged; all 107
   new pairs come from four new aliases, 97 of them from ALEX560560, which after stripping its digits becomes the
   common name "alex" (all weak);
