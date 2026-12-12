@@ -79,7 +79,7 @@ TrickBot/Conti indictments).
 **Update (2026-11-27): seed list extended to 195.** After reading the DanaBot indictment (C.D. Cal. 2:22-cr-00429) and
 the FBI complaint against its administrator (2:22-mj-00829), and the TrickBot indictment (N.D. Ohio, 2023), we added 33
 DanaBot pseudonyms and 7 TrickBot monikers to the hand-made labels, now stored as three linked tables (groups, actors,
-aliases — `inputs/etykiety_*.csv`, see `docs/reproduction.md` §3). Unlike the TrickBot/Conti documents, which
+aliases — `inputs/labels_*.csv`, see `docs/reproduction.md` §3). Unlike the TrickBot/Conti documents, which
 name no forum, the DanaBot documents name the forum: dated posts by the group on **Exploit** (2015–2022), the
 administrator's forum handles, and affiliates with Jabber accounts on the forum's server. Exploit is in neither of our
 corpora. W1.1 on the extended list: 45 of 195 seeds match an author name in AZSecure (8 new, all DanaBot). On
@@ -87,8 +87,8 @@ corpora. W1.1 on the extended list: 45 of 195 seeds match an author name in AZSe
 W1.1: 51 of 214, the new matches are common words or single posts). Six of them are nodes of the Conti communication
 graph that had no official label before; both releases state that members of the group are associated with Russian
 intelligence services, which matters for the definition of "APT" (decision 1 in §8). The numbers
-above refer to the 155-seed version (seed-list checksum `4062b422b111`, reproducible from `inputs/ziarna_reczne.csv`
-in the git history, commit `5e2b8aa`). The Conti seeds are unchanged, so the E6 results below are not affected.
+above refer to the 155-seed version (seed-list checksum `4062b422b111`, reproducible from the hand-made seed list
+of commit `5e2b8aa` in the git history). The Conti seeds are unchanged, so the E6 results below are not affected.
 
 **Consequence.** The decisive open question is the definition of "APT" (team decision): if financially motivated
 groups count, gold labels exist; if only state-sponsored groups count, the forum-based positive class is close to empty.

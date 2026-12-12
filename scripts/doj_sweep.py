@@ -1,11 +1,11 @@
-"""Przegląd komunikatów DOJ (oficjalne API) pod kątem nicków forumowych.
-Użycie: python -I -X utf8 doj_sweep.py <katalog_wyjsciowy>
-Zapisuje: doj_raw.json (wszystkie komunikaty), doj_kandydaci.json i doj_kandydaci.md (z forum + pseudonimem)."""
+"""Sweep of DOJ press releases (official API) for forum nicknames.
+Usage: python -I -X utf8 doj_sweep.py <output_dir>
+Writes: doj_raw.json (all releases), doj_candidates.json and doj_candidates.md (with a forum + a pseudonym)."""
 import json, os, re, sys, time, urllib.parse, urllib.request
 from html import unescape
 
 OUT = sys.argv[1]
-os.makedirs(OUT, exist_ok=True)  # 2026-11-22: brak tego kroku wykrył test odtworzenia na czystym katalogu
+os.makedirs(OUT, exist_ok=True)  # 2026-11-22: the missing step was found by the reproduction test on an empty dir
 KEYWORDS = ["hack", "ransomware", "malware", "cybercriminal", "botnet", "dark web", "darknet", "carding",
             "forum", "cyber", "computer intrusion", "stolen data", "credentials", "marketplace", "access broker"]
 API = "https://www.justice.gov/api/v1/press_releases.json?"
@@ -35,7 +35,7 @@ def fetch(kw, page):
             with urllib.request.urlopen(req, timeout=90) as r:
                 return json.load(r)
         except Exception as e:
-            print(f"  błąd {kw} s.{page}: {e}; ponawiam", flush=True)
+            print(f"  error {kw} page {page}: {e}; retrying", flush=True)
             time.sleep(10)
     return {"results": [], "metadata": {"resultset": {"count": "0"}}}
 
@@ -52,7 +52,7 @@ for kw in KEYWORDS:
         if page * PAGESIZE >= total or not d.get("results"):
             break
         time.sleep(1.5)
-    print(f"{kw!r}: {total} (razem unikalnych: {len(releases)})", flush=True)
+    print(f"{kw!r}: {total} (unique so far: {len(releases)})", flush=True)
     time.sleep(1.5)
 
 with open(f"{OUT}/doj_raw.json", "w", encoding="utf-8") as f:
@@ -77,11 +77,11 @@ for p in releases.values():
                   "aliases": aliases, "state_markers": state, "snippets": snippets})
 
 cands.sort(key=lambda c: c["date"])
-with open(f"{OUT}/doj_kandydaci.json", "w", encoding="utf-8") as f:
+with open(f"{OUT}/doj_candidates.json", "w", encoding="utf-8") as f:
     json.dump(cands, f, ensure_ascii=False, indent=1)
-with open(f"{OUT}/doj_kandydaci.md", "w", encoding="utf-8") as f:
+with open(f"{OUT}/doj_candidates.md", "w", encoding="utf-8") as f:
     for c in cands:
-        f.write(f"## {c['date']} | {c['title']}\n{c['url']}\n- fora: {', '.join(c['forums'])}\n"
-                f"- pseudonimy: {', '.join(c['aliases'])}\n- znaczniki państwowe: {', '.join(c['state_markers']) or '—'}\n\n")
-print(f"\nKomunikatów: {len(releases)}; kandydatów (forum + pseudonim): {len(cands)}")
-print(f"z markerami państwowymi: {sum(1 for c in cands if c['state_markers'])}")
+        f.write(f"## {c['date']} | {c['title']}\n{c['url']}\n- forums: {', '.join(c['forums'])}\n"
+                f"- pseudonyms: {', '.join(c['aliases'])}\n- state markers: {', '.join(c['state_markers']) or '—'}\n\n")
+print(f"\nReleases: {len(releases)}; candidates (forum + pseudonym): {len(cands)}")
+print(f"with state markers: {sum(1 for c in cands if c['state_markers'])}")

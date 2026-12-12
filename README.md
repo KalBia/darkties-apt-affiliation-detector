@@ -88,7 +88,7 @@ pipeline with the same tools (data stays outside this repository): [`docs/reprod
 └── scripts/
     ├── reproduce.py                 ← reproduction driver (test → download → build → analyze → verify)
     ├── expected/                    ← published checksums and key numbers used by the verify step
-    ├── ocena_rankingu.py, podzialy_buduj.py, rankingi_bazowe.py, ocena_podzialow.py ← evaluation tools
+    ├── evaluate_ranking.py, build_folds.py, baseline_rankings.py, evaluate_folds.py ← evaluation tools
     ├── test_*.py                    ← unit tests of the evaluation tools (synthetic data)
     └── *.py                         ← data acquisition and analysis scripts (W1.1–W1.4, E6)
 ```

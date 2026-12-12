@@ -14,8 +14,8 @@ a few hand-made input lists** (`inputs/`) — no forum posts and no leaked chats
 The data includes underground-forum posts, leaked criminal chats (with victims' information) and indictments with
 names. Please follow the team's rules:
 
-- Keep the data directory **outside version control**. `dane/` and `data/` are git-ignored; never `git add -f` them.
-- Prefer an **encrypted container** (we use a VeraCrypt file container mounted as a drive, with `dane/` pointing into
+- Keep the data directory **outside version control**. `data/` is git-ignored; never `git add -f` it.
+- Prefer an **encrypted container** (we use a VeraCrypt file container mounted as a drive, with `data/` pointing into
   it). Unmount it when not working.
 - Downloaded archives and documents are made read-only by the download scripts. **Never execute anything from the data** and do not open the
   dumps in tools that run macros or scripts. The scripts run Python in isolated mode (`-I`) so that a downloaded
@@ -35,27 +35,27 @@ names. Please follow the team's rules:
 ## 3. Hand-made inputs (`inputs/`)
 
 Nine small files were prepared by hand during the work and are versioned in `inputs/`; the step `inputs` of
-`reproduce.py` copies them into `dane/ziarna/` (an existing file there is never overwritten — a differing one stops the
+`reproduce.py` copies them into `data/seeds/` (an existing file there is never overwritten — a differing one stops the
 run with a warning). **All nine are locked by checksum** (`scripts/expected/derived.json` → `labels_lock_sha256`,
 protocol §3.5): `verify` fails if any of them differs, in `inputs/` or in the data directory, or if `inputs/` holds a
 file that is not locked. Changing a label means re-locking in the same commit.
 
 The labels are stored as three linked tables (since 2026-11-27; before that one flat list), so that aliases of the same
-person, the forum where an alias is documented and the exact source page can be used by scripts. `ziarna_buduj.py`
+person, the forum where an alias is documented and the exact source page can be used by scripts. `build_seeds.py`
 validates them (columns, allowed values, links between the tables, duplicates) and writes the flat seed list
-`ziarna_v0.csv` used by the analyses. No real names are stored — persons are identified by an `aktor_id` and a pseudonym.
+`seeds_v0.csv` used by the analyses. No real names are stored — persons are identified by an `actor_id` and a pseudonym.
 
 | File | Content | How it was made |
 |---|---|---|
-| `etykiety_grupy.csv` | 19 groups: id, name, type (`finansowa` / `panstwowa` / `mieszana`), category for the positive class (`apt` / `wspolpraca` = L2 / `poza` = not a positive; decision 7, protocol §3.1), MITRE ATT&CK id, notes | from the same sources as the aliases |
-| `etykiety_aktorzy.csv` | 69 actors (persons): id, role, document that links the aliases of one person | DOJ press releases, indictments, the FBI complaint in the DanaBot case, U.S. Treasury (OFAC) sanctions releases of 2023-02-09 and 2023-09-07 |
-| `etykiety_aliasy.csv` | 119 aliases: alias, actor, group, affiliation level, tier, channel (forum), document, page, public date, notes | read by hand in the same documents; the Infraud and GozNym seeds are added automatically later by `ziarna_buduj.py` (214 seeds in total) |
-| `conti_role_doj.txt` | the 4 personas whose roles are named in the DOJ TrickBot/Conti release of 2023-09-07 | from that release |
-| `kandydaci_b0.txt` | 17 `NICK@forum` candidates selected for the metadata review (W1.1) | chosen by hand from the W1.1 string matches |
-| `kandydaci_w12.txt` | 8 `NICK@forum` candidates reported in the graph statistics (W1.2) | subset of the above |
-| `dopasowania_person.csv` | 16 rows `nick,persona,ocena,aktor_id,uwagi`: outcome of the metadata reviews as input to the fold generator (6 `wiarygodne` = credible, 8 `mozliwe` = possible, 2 `wykluczone` = excluded) | from the reviews in part 1 §3 and part 3 §2, including the DanaBot candidate of part 2 §8 |
-| `l1_ograniczenia.csv` | 2 custody periods `aktor_id,od,do,zrodlo` (when an actor could not have posted) | DOJ press releases (part 3 §1) |
-| `kontakty_reczne.csv` | 16 contact identifiers of DanaBot actors (ICQ, Jabber, e-mail) | read by hand in the DanaBot complaint, each checked on the page image (part 3 §4) |
+| `labels_groups.csv` | 20 groups: id, name, type (`financial` / `state` / `mixed`), category for the positive class (`apt` / `collaboration` = L2 / `outside` = not a positive; decision 7, protocol §3.1), MITRE ATT&CK id, notes | from the same sources as the aliases |
+| `labels_actors.csv` | 71 actors (persons): id, role, document that links the aliases of one person | DOJ press releases, indictments, the FBI complaint in the DanaBot case, U.S. Treasury (OFAC) sanctions releases of 2023-02-09, 2023-09-07 and 2025-02-11 with the OFAC sanctions list (part 3 §11) |
+| `labels_aliases.csv` | 125 aliases: alias, actor, group, affiliation level, tier, channel (forum), document, page, public date, notes | read by hand in the same documents; the Infraud and GozNym seeds are added automatically later by `build_seeds.py` (220 seeds in total) |
+| `conti_roles_doj.txt` | the 4 personas whose roles are named in the DOJ TrickBot/Conti release of 2023-09-07 | from that release |
+| `candidates_b0.txt` | 17 `NICK@forum` candidates selected for the metadata review (W1.1) | chosen by hand from the W1.1 string matches |
+| `candidates_w12.txt` | 8 `NICK@forum` candidates reported in the graph statistics (W1.2) | subset of the above |
+| `persona_matches.csv` | 17 rows `nick,persona,verdict,actor_id,notes`: outcome of the metadata reviews as input to the fold generator (7 `credible`, 8 `possible`, 2 `excluded`) | from the reviews in part 1 §3 and part 3 §2 and §11, including the DanaBot candidate of part 2 §8 |
+| `l1_constraints.csv` | 2 custody periods `actor_id,from,to,source` (when an actor could not have posted) | DOJ press releases (part 3 §1) |
+| `manual_contacts.csv` | 16 contact identifiers of DanaBot actors (ICQ, Jabber, e-mail) | read by hand in the DanaBot complaint, each checked on the page image (part 3 §4) |
 
 The candidate lists and the match file are working artefacts (string matches and our ratings, not confirmed
 identities), not attributions. The contact identifiers are copied from a public court document.
@@ -63,7 +63,7 @@ identities), not attributions. The contact identifiers are copied from a public 
 ## 4. One command
 
 ```
-python scripts/reproduce.py --data-dir dane
+python scripts/reproduce.py --data-dir data
 ```
 
 This runs five step groups (`test`, `download`, `build`, `analyze`, `verify`) and stops at the first failing step. Times
@@ -72,39 +72,39 @@ CPU, data on an encrypted volume; AZSecure archives copied in beforehand, so the
 Times of the simulation runs are per run, with up to 8 runs in parallel; a run alone is faster (E6 base runs alone:
 ~10 min / ~33 min, measured 2026-11-22):
 
-| Group | Step | Script | Output in `dane/` | Approx. time |
+| Group | Step | Script | Output in `data/` | Approx. time |
 |---|---|---|---|---|
-| test | unit tests of the metrics, folds and runner (synthetic data, no download) | `test_ocena_rankingu.py`, `test_podzialy.py` | — (prints `WSZYSTKO OK` = all OK) | ~10 s + ~5 s |
-| test | unit tests of the quote parser, L1 linking, contact search and time-window graphs (part 3) | `test_a7.py`, `test_l1.py`, `test_kontakty.py`, `test_a64.py`, `test_grafy_okno.py` | — | seconds each |
+| test | unit tests of the metrics, folds and runner (synthetic data, no download) | `test_evaluate_ranking.py`, `test_folds.py` | — (prints `ALL OK`) | ~10 s + ~5 s |
+| test | unit tests of the quote parser, L1 linking, contact search and time-window graphs (part 3) | `test_a7.py`, `test_l1.py`, `test_contacts.py`, `test_a64.py`, `test_graphs_window.py` | — | seconds each |
 | download | DOJ press releases | `doj_sweep.py` | `doj_2026-11-17/` | ~2 min |
-| download | AZSecure archives (Wayback) | `azsecure_pobierz.py` | `azsecure/surowe/`, `azsecure/MANIFEST.csv` (271 MB) | ~1 min when the archives are present (index queries only); the download itself not measured |
-| download | Conti leak (paper repository, pinned commit) | `conti_pobierz.py` | `conti/surowe/` (44 MB) | ~5 s |
-| download | DOJ indictments (Wayback) | `doj_akty_pobierz.py` | `doj_akty/` | ~40 s |
-| download | OFAC SDN list, legacy CSV (live; no archived copy exists) | `ofac_pobierz.py` | `ofac/surowe/`, `ofac/MANIFEST.csv` (7 MB) | seconds |
-| build | SQLite corpus | `azsecure_do_sqlite.py` | `azsecure/azsecure.sqlite` | ~1 min |
-| build | date normalisation | `azsecure_daty.py` | table `daty` | ~5 s |
-| build | copy hand-made inputs (section 3) | (built in) | `ziarna/` | < 1 s |
-| build | seed list | `ziarna_buduj.py` | `ziarna/ziarna_v0.csv` | < 1 s |
-| build | Conti graph check and rebuild | `conti_struktura.py` | `conti/conti_struktura.txt`, `conti/conti_krawedzie.csv` | ~1 s |
-| build | Conti name list | `conti_nicki.py` | `conti/conti_nicki.csv` | ~1 s |
-| analyze | W1.1 seed matching, metadata review of the candidates | `w11_dopasuj_ziarna.py`, `w11_b0_metadane.py` | `azsecure/w11_*` | ~1 s |
-| analyze | L1 account linking with handle rarity and custody filter (part 3 §1) | `l1_laczenie.py` | `azsecure/l1_kandydaci.csv`, `_podsumowanie.txt` | seconds |
-| analyze | contact identifiers: profile fields, OFAC e-mails, search in posts (part 3 §4) | `azsecure_kontakty.py`, `ofac_kontakty.py`, `a64_szukaj_kontaktow.py` | `azsecure/autorzy_kontakty.csv`, `ofac/ofac_cyber_kontakty.csv`, `azsecure/a64_kontakty.csv` | minutes (reads the raw dumps) |
-| analyze | W1.2 structure profile, reply graphs | `w12_profil_struktury.py`, `w12_graf.py` | `azsecure/w12_*`, `azsecure/grafy/` | ~10 s |
-| analyze | A7 quote structure probe, quote graph (a) and union (ab), impact (part 3 §5) | `cytaty_struktura.py`, `a7_cytaty.py`, `a7_wplyw.py` | `azsecure/a7_*`, `azsecure/grafy/*_eve_{a,ab}.csv` | minutes (reads the raw dumps) |
-| analyze | time-window graph tool: regression against all full graphs (part 3 §7) | `test_grafy_okno.py --dane` | — | ~1 min |
-| analyze | W1.3/W1.4 synthetic injection (4 runs) + summaries | `w13_wstrzykiwanie.py`, `w13_podsumuj.py` | `azsecure/w13_*` | 20 s – 3.5 min per run |
-| analyze | E6 Conti injection (RuTor, AntiChat) + summaries | `e6_conti_wstrzykniecie.py`, `e6_podsumuj.py` | `conti/e6_*` | ~12 min / ~43 min per run |
-| analyze | E6 with the union graph (ab) as host (2 runs) + summaries + comparison with (b) (part 3 §5) | `e6_conti_wstrzykniecie.py`, `e6_podsumuj.py`, `e6_ab_porownanie.py` | `conti/e6_{rutor,antichat}_ab*`, `conti/e6_ab_porownanie.txt` | as the E6 base runs |
-| analyze | E6 analysis (paired tests, mechanism, seed quality) | `e6_analiza.py` | `conti/e6_analiza.txt` | ~5 s |
-| analyze | E6 robustness variants: activity mapping, role-dependent visibility (4 runs; part 2 §3) | `e6_conti_wstrzykniecie.py` (arguments 7–8) | `conti/e6_{rutor,antichat}_{aktywnosc,rola}.csv` | ~12 min / ~44 min per run |
-| analyze | robustness analysis (W1–W4) | `e6_odpornosc.py` | `conti/e6_odpornosc.txt` | seconds |
-| analyze | E6 part 2: wrong seeds (4 runs; part 2 §4) | `e6_szum_ziaren.py` | `conti/e6_szum_{rutor,antichat}_{los,aktywnosc}.csv` | ~18 min / ~60 min per run |
-| analyze | seed-noise analysis (S1–S4) | `e6_szum_analiza.py` | `conti/e6_szum_analiza.txt` | seconds |
-| analyze | E6 through the evaluation protocol (4 runs) + summary (part 2 §9) | `e6_protokol.py`, `e6_protokol_podsumuj.py` | `conti/e6p_{rutor,antichat}_{los,aktywnosc}.csv` (+ `_porownania.csv`), `conti/e6p_podsumowanie.txt` | ~8 min (RuTor) / ~28 min (AntiChat) per run |
-| analyze | E2b dry run on AZSecure, 3 variants (part 2 §8) | `podzialy_buduj.py` | `podzialy_azsecure_{grupa_id,attck,szeroko}/manifest.json` | seconds |
-| analyze | E2b units after L1 and the review, with group categories and the unit "class", 5 variants (part 3 §3) | `podzialy_buduj.py` | `podzialy_azsecure_a63_*/manifest.json` | seconds |
-| analyze | calibration of the conditional vs the full permutation test (2 runs) | `e6_protokol.py` | `conti/e6p_kalibracja_rutor.csv`, `conti/e6p_kalibracja_slaba_rutor.csv` | ~3 min / ~1 min |
+| download | AZSecure archives (Wayback) | `azsecure_download.py` | `azsecure/raw/`, `azsecure/MANIFEST.csv` (271 MB) | ~1 min when the archives are present (index queries only); the download itself not measured |
+| download | Conti leak (paper repository, pinned commit) | `conti_download.py` | `conti/raw/` (44 MB) | ~5 s |
+| download | DOJ indictments (Wayback) | `doj_indictments_download.py` | `doj_indictments/` | ~40 s |
+| download | OFAC SDN list, legacy CSV (live; no archived copy exists) | `ofac_download.py` | `ofac/raw/`, `ofac/MANIFEST.csv` (7 MB) | seconds |
+| build | SQLite corpus | `azsecure_to_sqlite.py` | `azsecure/azsecure.sqlite` | ~1 min |
+| build | date normalisation | `azsecure_dates.py` | table `dates` | ~5 s |
+| build | copy hand-made inputs (section 3) | (built in) | `seeds/` | < 1 s |
+| build | seed list | `build_seeds.py` | `seeds/seeds_v0.csv` | < 1 s |
+| build | Conti graph check and rebuild | `conti_structure.py` | `conti/conti_structure.txt`, `conti/conti_edges.csv` | ~1 s |
+| build | Conti name list | `conti_nicks.py` | `conti/conti_nicks.csv` | ~1 s |
+| analyze | W1.1 seed matching, metadata review of the candidates | `w11_match_seeds.py`, `w11_b0_metadata.py` | `azsecure/w11_*` | ~1 s |
+| analyze | L1 account linking with handle rarity and custody filter (part 3 §1) | `l1_linking.py` | `azsecure/l1_candidates.csv`, `_summary.txt` | seconds |
+| analyze | contact identifiers: profile fields, OFAC e-mails, search in posts (part 3 §4) | `azsecure_contacts.py`, `ofac_contacts.py`, `a64_search_contacts.py` | `azsecure/author_contacts.csv`, `ofac/ofac_cyber_contacts.csv`, `azsecure/a64_contacts.csv` | minutes (reads the raw dumps) |
+| analyze | W1.2 structure profile, reply graphs | `w12_structure_profile.py`, `w12_graph.py` | `azsecure/w12_*`, `azsecure/graphs/` | ~10 s |
+| analyze | A7 quote structure probe, quote graph (a) and union (ab), impact (part 3 §5) | `quotes_structure.py`, `a7_quotes.py`, `a7_impact.py` | `azsecure/a7_*`, `azsecure/graphs/*_eve_{a,ab}.csv` | minutes (reads the raw dumps) |
+| analyze | time-window graph tool: regression against all full graphs (part 3 §7) | `test_graphs_window.py --data` | — | ~1 min |
+| analyze | W1.3/W1.4 synthetic injection (4 runs) + summaries | `w13_injection.py`, `w13_summarize.py` | `azsecure/w13_*` | 20 s – 3.5 min per run |
+| analyze | E6 Conti injection (RuTor, AntiChat) + summaries | `e6_conti_injection.py`, `e6_summarize.py` | `conti/e6_*` | ~12 min / ~43 min per run |
+| analyze | E6 with the union graph (ab) as host (2 runs) + summaries + comparison with (b) (part 3 §5) | `e6_conti_injection.py`, `e6_summarize.py`, `e6_ab_comparison.py` | `conti/e6_{rutor,antichat}_ab*`, `conti/e6_ab_comparison.txt` | as the E6 base runs |
+| analyze | E6 analysis (paired tests, mechanism, seed quality) | `e6_analysis.py` | `conti/e6_analysis.txt` | ~5 s |
+| analyze | E6 robustness variants: activity mapping, role-dependent visibility (4 runs; part 2 §3) | `e6_conti_injection.py` (arguments 7–8) | `conti/e6_{rutor,antichat}_{activity,role}.csv` | ~12 min / ~44 min per run |
+| analyze | robustness analysis (W1–W4) | `e6_robustness.py` | `conti/e6_robustness.txt` | seconds |
+| analyze | E6 part 2: wrong seeds (4 runs; part 2 §4) | `e6_seed_noise.py` | `conti/e6_noise_{rutor,antichat}_{random,activity}.csv` | ~18 min / ~60 min per run |
+| analyze | seed-noise analysis (S1–S4) | `e6_noise_analysis.py` | `conti/e6_noise_analysis.txt` | seconds |
+| analyze | E6 through the evaluation protocol (4 runs) + summary (part 2 §9) | `e6_protocol.py`, `e6_protocol_summarize.py` | `conti/e6p_{rutor,antichat}_{random,activity}.csv` (+ `_comparisons.csv`), `conti/e6p_summary.txt` | ~8 min (RuTor) / ~28 min (AntiChat) per run |
+| analyze | E2b dry run on AZSecure, 3 variants (part 2 §8) | `build_folds.py` | `folds_azsecure_{group_id,attck,broad}/manifest.json` | seconds |
+| analyze | E2b units after L1 and the review, with group categories and the unit "class", 5 variants (part 3 §3) | `build_folds.py` | `folds_azsecure_a63_*/manifest.json` | seconds |
+| analyze | calibration of the conditional vs the full permutation test (2 runs) | `e6_protocol.py` | `conti/e6p_calibration_rutor.csv`, `conti/e6p_calibration_weak_rutor.csv` | ~3 min / ~1 min |
 | verify | checksums and key numbers | (built in) | — | seconds |
 
 Note on times: without `--jobs` the steps run one after another (estimated 4–5 hours in total); with `--jobs 8` the
@@ -119,11 +119,11 @@ it runs and is documented at the top of each script.
 
 ## 5. What "verify" checks
 
-- sha256 of every downloaded raw file against `scripts/expected/{azsecure,conti,doj_akty}.csv` (hard check), and of
+- sha256 of every downloaded raw file against `scripts/expected/{azsecure,conti,doj_indictments}.csv` (hard check), and of
   the OFAC list against `scripts/expected/ofac.csv` (soft check: the list changes over time; ours is from 2026-12-06);
 - **label lock:** the 9 hand-made inputs, in `inputs/` and in the data directory, against `labels_lock_sha256`; no
   unlocked file in `inputs/` (hard check);
-- **graphs:** the 34 reply/quote graph files of AZSecure against `graphs_sha256`, and the quote table `a7_cytaty.csv`
+- **graphs:** the 34 reply/quote graph files of AZSecure against `graphs_sha256`, and the quote table `a7_quotes.csv`
   (hard check);
 - the corpus: 671,585 posts in 12 forums (hard check);
 - the Conti graph: all rebuild stages equal to the paper (2,426 → 1,490 → 1,456 conversations, 301 members, 19,039
@@ -144,7 +144,7 @@ The expected values in `scripts/expected/` are generated by a script from the da
 
 - **OFAC list:** downloaded live; the Wayback Machine holds only redirects for these addresses (checked 2026-12-09), so
   a later download can differ from ours (a warning, not a failure). The seed list does not depend on it — the
-  TrickBot aliases from the OFAC releases are in `inputs/etykiety_aliasy.csv`; only the e-mail table of part 3 §4 does.
+  TrickBot aliases from the OFAC releases are in `inputs/labels_aliases.csv`; only the e-mail table of part 3 §4 does.
 - **DOJ API:** results change as new releases are published; the 2026-11-17 sweep had 2,542 releases. The `keyword`
   parameter is ignored by the API — the script filters with `parameters[title]`.
 - **Internet Archive:** occasionally slow or rate-limited; the scripts retry. The indictments are fetched from fixed
@@ -154,8 +154,6 @@ The expected values in `scripts/expected/` are generated by a script from the da
   of each thread (threads stop at 20 posts) — see the report, section 4.
 - **Conti data** comes from the repository of Manatova et al. (2026) at commit `73222516`; it contains chat contents in
   Russian. Only `.json`, `.txt` and the published `.graphml` are downloaded.
-- Script comments and variable names are in Polish (working language of the team); this guide and the report are in
-  English.
 
 ## 7. Evaluating your own pipeline with the same tools
 
@@ -164,37 +162,45 @@ layers, a baseline) only has to produce one ranking file per fold.
 
 1. **Generate the folds** once, from the frozen labels (never after seeing results):
    ```
-   python -I -X utf8 scripts/podzialy_buduj.py --etykiety dane/ziarna/ziarna_v0.csv --grupy dane/ziarna/etykiety_grupy.csv --dopasowania dane/ziarna/dopasowania_person.csv --populacja-graf <forum>=<reply graph csv> --wyj dane/folds [--jednostka attck] [--schematy loo,blok,krzywa,dowod,dokument,zerowe]
+   python -I -X utf8 scripts/build_folds.py --labels data/seeds/seeds_v0.csv --groups data/seeds/labels_groups.csv --matches data/seeds/persona_matches.csv --population-graph <forum>=<reply graph csv> --out data/folds [--unit attck] [--schemes loo,block,curve,evidence,document,null]
    ```
-   `dane/folds/manifest.json` lists the units and the rejected units with the reason. Each unit has:
-   - `folds.csv` with columns `fold_id, schemat, persona, rola, blok, ziaren_blokow`;
+   `data/folds/manifest.json` lists the units and the rejected units with the reason. Each unit has:
+   - `folds.csv` with columns `fold_id, scheme, persona, role, block, seed_blocks`;
    - `population.csv`;
-   - `bloki.csv`.
+   - `blocks.csv`.
 
    Personas are `forum:nick`.
-2. **Run your method once per fold.** Read **only** the rows with `rola = seed` of that fold, and write
-   `rankings/<method>/<unit>/<fold_id>.csv` with columns `persona,wynik` (higher = more likely affiliated). Personas
+2. **Run your method once per fold.** Read **only** the rows with `role = seed` of that fold, and write
+   `rankings/<method>/<unit>/<fold_id>.csv` with columns `persona,score` (higher = more likely affiliated). Personas
    without a score may be omitted; they are placed last. Do not read the test rows or the label tables. The reference
    methods do exactly this:
    ```
-   python -I -X utf8 scripts/rankingi_bazowe.py --podzialy dane/folds --graf <forum>=<reply graph csv> --wyj dane/rankings [--metody ppr0.5,stopien]
+   python -I -X utf8 scripts/baseline_rankings.py --folds data/folds --graph <forum>=<reply graph csv> --out data/rankings [--methods ppr0.5,degree]
    ```
 3. **Evaluate** all methods at once (paired comparisons between them are included):
    ```
-   python -I -X utf8 scripts/ocena_podzialow.py --podzialy dane/folds --rankingi dane/rankings --wyj wynik.json --graf <forum>=<reply graph csv> [--cechy features.csv] [--zerowe-metoda ppr0.5] [--na-blok per_actor.csv]
+   python -I -X utf8 scripts/evaluate_folds.py --folds data/folds --rankings data/rankings --out result.json --graph <forum>=<reply graph csv> [--features features.csv] [--null-method ppr0.5] [--per-block per_actor.csv]
    ```
    - The output JSON contains aggregates only.
-   - `--na-blok` writes values per actor id; keep that file local.
+   - `--per-block` writes values per actor id; keep that file local.
    - A missing ranking file for any fold is an error.
-   - `--cechy` (`persona,<numbers>`, e.g. post count and tenure) enables the matched-negative comparison.
-   - `--zerowe-metoda` runs the full permutation test for a built-in cheap method (needs the scheme `zerowe` in step 1).
+   - `--features` (`persona,<numbers>`, e.g. post count and tenure) enables the matched-negative comparison.
+   - `--null-method` runs the full permutation test for a built-in cheap method (needs the scheme `null` in step 1).
 
-A single ranking can also be scored directly with `scripts/ocena_rankingu.py --etykiety … --ranking … --wyj …` (see its
+A single ranking can also be scored directly with `scripts/evaluate_ranking.py --labels … --ranking … --out …` (see its
 header).
 
 ## 8. Full run from an empty data directory
 
-Tested on 2026-12-09 with this version of the repository (part 3), from an empty data directory:
+Latest test: 2026-12-12, with the labels of part 3 §11, from an empty data directory with `--jobs 8` (AZSecure
+archives copied in, as below):
+
+- **Wall time ~97 min** (log created 21:53, last written 23:30).
+- **Result:** `verify: 0 failure(s), 1 warning(s)` — the warning is again the live OFAC list (1 of 3 files equal to
+  our 2026-12-06 copy); all other checks pass, including all 22 simulation result tables, the L1 candidates and the
+  contact matches byte for byte, and the E2b units (0, 0, 0, 0, 0, 1, 1, 3).
+
+Earlier test on 2026-12-09 with the version of part 3, from an empty data directory:
 
 ```
 python scripts/reproduce.py --data-dir <empty directory> --jobs 8

@@ -1,17 +1,17 @@
-"""Test a64_szukaj_kontaktow.py na syntetycznych zrzutach (bez prawdziwych danych).
+"""Test a64_search_contacts.py on synthetic dumps (no real data).
 
-Użycie:
+Usage:
     python -I -X utf8 scripts/test_a64.py
 
-Sprawdza: ICQ z separatorami i flagą kontekstu, brak trafienia w dłuższej liczbie, Jabber z [at]/[dot], brak trafienia
-po literze przed identyfikatorem i przy dłuższej domenie, e-mail jako encja HTML tylko w kolumnie HTML, kropka na końcu
-zdania, podpis w zrzucie CSV, daty z bazy (i brak daty), CLI z dwoma plikami kontaktów. Mutacje (samo „@”, ICQ bez granicy
-cyfr) muszą zostać wykryte.
+Checks: ICQ with separators and the context flag, no hit inside a longer number, Jabber with [at]/[dot], no hit after
+a letter before the identifier or with a longer domain, an e-mail as an HTML entity only in the HTML column, a full
+stop at the end of a sentence, a signature in a CSV dump, dates from the database (and a missing date), the CLI with
+two contact files. Mutations (plain "@" only, ICQ without digit boundaries) must be detected.
 """
 import csv, os, re, shutil, sqlite3, subprocess, sys, tempfile, zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import a64_szukaj_kontaktow as A  # noqa: E402
+import a64_search_contacts as A  # noqa: E402
 
 SQL = ("CREATE TABLE `aposts` (\n  `postID` int(11) NOT NULL,\n  `threadID` int(11),\n  `authorName` varchar(64),\n"
        "  `flatContent` text,\n  `contentWithHTMLTag` text\n);\n"
@@ -22,101 +22,102 @@ SQL = ("CREATE TABLE `aposts` (\n  `postID` int(11) NOT NULL,\n  `threadID` int(
        "(4,11,'delta','xchopin@exploit.im','x'),"
        "(5,12,'eps','mail: artem-korp','<b>mail: artem-korp&#64;mail.ru</b>'),"
        "(6,12,'zeta','4633355','x'),"
-       "(7,13,'eta','pisz: artem-korp@mail.ru.','x'),"
+       "(7,13,'eta','write: artem-korp@mail.ru.','x'),"
        "(8,13,'theta','artem-korp@mail.rux','x');\n")
 CSV_B = ("postID,threadID,authorName,flatContent,signature\r\n"
-         "1,5,iota,zwykly post,jabber: GrandMaster@verified.pm\r\n")
-KONTAKTY_1 = ("aktor_id,typ,identyfikator,zrodlo\r\n"
-              "danabot_onix,icq,4633355,s22\r\n"
-              "danabot_onix,email,artem-korp@mail.ru,s22\r\n"
-              "danabot_chopin,jabber,chopin@exploit.im,s29\r\n")
-KONTAKTY_2 = "ent_num,aktor_id,aliasy_dopasowane,typ,identyfikator,zrodlo\r\n1,danabot_onix,x,jabber,grandmaster@verified.pm,OFAC\r\n"
+         "1,5,iota,ordinary post,jabber: GrandMaster@verified.pm\r\n")
+CONTACTS_1 = ("actor_id,type,identifier,source\r\n"
+              "danabot_onix,icq,4633355,p22\r\n"
+              "danabot_onix,email,artem-korp@mail.ru,p22\r\n"
+              "danabot_chopin,jabber,chopin@exploit.im,p29\r\n")
+CONTACTS_2 = ("ent_num,actor_id,matched_aliases,type,identifier,source\r\n"
+              "1,danabot_onix,x,jabber,grandmaster@verified.pm,OFAC\r\n")
 
-OCZEK = {("alfa", "4633355", "flatcontent", 1), ("zeta", "4633355", "flatcontent", 0),
-         ("gamma", "chopin@exploit.im", "flatcontent", ""), ("eps", "artem-korp@mail.ru", "contentwithhtmltag", ""),
-         ("eta", "artem-korp@mail.ru", "flatcontent", ""), ("iota", "grandmaster@verified.pm", "signature", "")}
+EXPECTED = {("alfa", "4633355", "flatcontent", 1), ("zeta", "4633355", "flatcontent", 0),
+            ("gamma", "chopin@exploit.im", "flatcontent", ""), ("eps", "artem-korp@mail.ru", "contentwithhtmltag", ""),
+            ("eta", "artem-korp@mail.ru", "flatcontent", ""), ("iota", "grandmaster@verified.pm", "signature", "")}
 
 
-def zbuduj(tmp):
-    for forum, pliki in {"A": {"APosts.sql": SQL}, "B": {"BPosts.csv": CSV_B}}.items():
-        d = os.path.join(tmp, "surowe", forum)
+def build(tmp):
+    for forum, files in {"A": {"APosts.sql": SQL}, "B": {"BPosts.csv": CSV_B}}.items():
+        d = os.path.join(tmp, "raw", forum)
         os.makedirs(d)
         with zipfile.ZipFile(os.path.join(d, forum + ".zip"), "w") as z:
-            for n, t in pliki.items():
+            for n, t in files.items():
                 z.writestr(n, t)
-    for n, t in {"k1.csv": KONTAKTY_1, "k2.csv": KONTAKTY_2}.items():
+    for n, t in {"k1.csv": CONTACTS_1, "k2.csv": CONTACTS_2}.items():
         with open(os.path.join(tmp, n), "w", encoding="utf-8", newline="") as f:
             f.write(t)
-    con = sqlite3.connect(os.path.join(tmp, "baza.sqlite"))
-    con.execute("CREATE TABLE posty (forum, post_id, author)")
-    con.execute("CREATE TABLE daty (rid, data_iso)")
-    con.execute("INSERT INTO posty VALUES ('a', 1, 'alfa')")
-    con.execute("INSERT INTO daty VALUES (1, '2010-05-01T12:00:00')")
+    con = sqlite3.connect(os.path.join(tmp, "db.sqlite"))
+    con.execute("CREATE TABLE posts (forum, post_id, author)")
+    con.execute("CREATE TABLE dates (rid, date_iso)")
+    con.execute("INSERT INTO posts VALUES ('a', 1, 'alfa')")
+    con.execute("INSERT INTO dates VALUES (1, '2010-05-01T12:00:00')")
     con.commit()
     con.close()
 
 
-def zbior(tr):
-    return {(t["autor"], t["identyfikator"], t["pola"], t["kontekst_icq"]) for t in tr}
+def as_set(hits):
+    return {(t["author"], t["identifier"], t["fields"], t["icq_context"]) for t in hits}
 
 
-def sprawdz(tmp):
-    k = A.wczytaj_kontakty([os.path.join(tmp, "k1.csv"), os.path.join(tmp, "k2.csv")])
-    tr = A.szukaj(tmp, k)
-    return [] if zbior(tr) == OCZEK else [f"trafienia {sorted(zbior(tr), key=str)} != {sorted(OCZEK, key=str)}"]
+def check(tmp):
+    k = A.read_contacts([os.path.join(tmp, "k1.csv"), os.path.join(tmp, "k2.csv")])
+    hits = A.search(tmp, k)
+    return [] if as_set(hits) == EXPECTED else [f"hits {sorted(as_set(hits), key=str)} != {sorted(EXPECTED, key=str)}"]
 
 
 def main():
     tmp = tempfile.mkdtemp()
-    bledy = []
+    errors = []
     try:
-        zbuduj(tmp)
-        bledy += sprawdz(tmp)
-        # ścieżka CLI z bazą: daty
-        wyj = os.path.join(tmp, "wyj.csv")
+        build(tmp)
+        errors += check(tmp)
+        # CLI path with the database: dates
+        out = os.path.join(tmp, "out.csv")
         p = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                            "a64_szukaj_kontaktow.py"), "--azsecure", tmp, "--baza", os.path.join(tmp, "baza.sqlite"),
-                            "--kontakty", os.path.join(tmp, "k1.csv"), os.path.join(tmp, "k2.csv"), "--wyj", wyj],
+                            "a64_search_contacts.py"), "--azsecure", tmp, "--db", os.path.join(tmp, "db.sqlite"),
+                            "--contacts", os.path.join(tmp, "k1.csv"), os.path.join(tmp, "k2.csv"), "--out", out],
                            capture_output=True, text=True, encoding="utf-8")
         if p.returncode != 0:
-            bledy.append(f"CLI kod {p.returncode}: {p.stderr[-300:]}")
+            errors.append(f"CLI exit {p.returncode}: {p.stderr[-300:]}")
         else:
-            with open(wyj, encoding="utf-8") as f:
-                w = list(csv.DictReader(f))
-            daty = {r["autor"]: r["data"] for r in w}
-            if len(w) != len(OCZEK) or daty.get("alfa") != "2010-05-01T12:00:00" or daty.get("zeta") != "":
-                bledy.append(f"CLI: wierszy {len(w)}, daty {daty}")
-        # zły typ identyfikatora -> błąd
-        zly = os.path.join(tmp, "zly.csv")
-        with open(zly, "w", encoding="utf-8") as f:
-            f.write("aktor_id,typ,identyfikator,zrodlo\nx,skype,abc,y\n")
+            with open(out, encoding="utf-8") as f:
+                rows = list(csv.DictReader(f))
+            dates = {r["author"]: r["date"] for r in rows}
+            if len(rows) != len(EXPECTED) or dates.get("alfa") != "2010-05-01T12:00:00" or dates.get("zeta") != "":
+                errors.append(f"CLI: rows {len(rows)}, dates {dates}")
+        # wrong identifier type -> error
+        bad = os.path.join(tmp, "bad.csv")
+        with open(bad, "w", encoding="utf-8") as f:
+            f.write("actor_id,type,identifier,source\nx,skype,abc,y\n")
         try:
-            A.wczytaj_kontakty([zly])
-            bledy.append("nieznany typ nie wywołał błędu")
+            A.read_contacts([bad])
+            errors.append("unknown type did not raise an error")
         except SystemExit:
             pass
-        # mutacja 1: tylko zwykłe „@”
-        oryg_at = A.AT
+        # mutation 1: plain "@" only
+        orig_at = A.AT
         A.AT = r"@"
         try:
-            if not sprawdz(tmp):
-                bledy.append("mutacja (samo @) NIE wykryta")
+            if not check(tmp):
+                errors.append("mutation (plain @) NOT detected")
         finally:
-            A.AT = oryg_at
-        # mutacja 2: ICQ bez granicy cyfr
-        oryg_w = A.wzorzec
-        A.wzorzec = lambda typ, ident: re.compile(r"[-\s]?".join(re.sub(r"\D", "", ident))) if typ == "icq" else oryg_w(typ, ident)
+            A.AT = orig_at
+        # mutation 2: ICQ without digit boundaries
+        orig_p = A.pattern
+        A.pattern = lambda kind, ident: re.compile(r"[-\s]?".join(re.sub(r"\D", "", ident))) if kind == "icq" else orig_p(kind, ident)
         try:
-            if not sprawdz(tmp):
-                bledy.append("mutacja (ICQ bez granic) NIE wykryta")
+            if not check(tmp):
+                errors.append("mutation (ICQ without boundaries) NOT detected")
         finally:
-            A.wzorzec = oryg_w
+            A.pattern = orig_p
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    for b in bledy:
-        print("BŁĄD:", b)
-    print("WSZYSTKO OK" if not bledy else f"BŁĘDÓW: {len(bledy)}")
-    sys.exit(1 if bledy else 0)
+    for e in errors:
+        print("ERROR:", e)
+    print("ALL OK" if not errors else f"ERRORS: {len(errors)}")
+    sys.exit(1 if errors else 0)
 
 
 if __name__ == "__main__":

@@ -1,191 +1,191 @@
-"""Testy modułu łączenia kont L1 v0 (l1_laczenie.py) na syntetycznej bazie. Uruchomienie:
+"""Tests of the L1 account linking module v0 (l1_linking.py) on a synthetic database. Run:
     python -I -X utf8 scripts/test_l1.py
-Wypisuje WSZYSTKO OK albo przerywa na pierwszym błędzie. Na końcu test mutacyjny: celowo psuje moduł i sprawdza,
-że testy to wykrywają (zasada B2).
+Prints ALL OK or stops at the first error. At the end a mutation test: deliberately breaks the module and checks that
+the tests detect it (rule B2).
 """
 import csv, math, os, re, sqlite3, subprocess, sys, tempfile
 
-TU = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, TU)
-import l1_laczenie as L  # noqa: E402
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import l1_linking as L  # noqa: E402
 
-POLA_Z = ["nick", "grupa", "typ_grupy", "poziom", "tier", "zrodlo", "data_publiczna", "aktor_id", "grupa_id"]
-ZIARNA = [("Грибник", "g1", "a_grib", ""), ("Bentley", "g1", "a_bent", ""), ("flint", "g2", "a_flint", ""),
-          ("abcde", "g2", "a_abc", ""), ("Green", "g3", "a_green", ""), ("Boa", "g3", "a_boa", "2021"),
-          ("Partial", "g3", "a_part", "2019"), ("user7", "g4", "a_user", ""),
-          # G21 — fora ze slugiem
-          ("Re3z@l", "g5", "a_rez", ""), ("Белый Флаг", "g5", "a_flag", ""), ("vinnu", "g5", "a_vin", ""),
-          ("Julius Von", "g5", "a_jul", "")]
-SLUG_FLAGA = "_25D0_2591_25D0_25B5_25D0_25BB_25D1_258B_25D0_25B9-_25D1_2584_25D0_25BB_25D0_25B01075;"  # Белый-флаг
-# (forum, autor, daty postów)
-KONTA = [("f1", "Gribnik", ["2015-01-01"]), ("f3", "Bentley", ["2016-01-01"]), ("f3", "Ben-tley", ["2016-02-01"]),
-         ("f1", "Bеntley", ["2016-03-01"]),  # cyrylickie „е”
-         ("f2", "b3ntl3y", ["2016-04-01"]), ("f2", "bentlee", ["2016-05-01"]), ("f1", "flint24", ["2014-01-01"]),
-         ("f1", "abcdx", ["2014-01-01"]), ("f1", "green", ["2014-01-01"]), ("f2", "Green", ["2014-01-01"]),
-         ("f3", "GREEN", ["2014-01-01"]), ("f1", "Boa", ["2019-05-01", "2019-06-01"]),
-         ("f2", "Partial", ["2018-01-01", "2019-03-01", None])]
-KONTA += [("f4", f"user{i}", ["2013-01-01"]) for i in range(300)]
-KONTA += [("crackingarena", "re3z_2540l", ["2015-01-01"]), ("garage4hackers", SLUG_FLAGA, ["2015-01-01"]),
-          ("garage4hackers", "quot-vinnu-quot", ["2015-01-01"]), ("crackingarena", "julius", ["2015-01-01"]),
-          # te same zapisy na forum bez slugów — dekodowanie i ucięcie nie mogą tu działać
-          ("f1", "re3z_2540l", ["2015-01-01"]), ("f1", "julius", ["2015-01-01"])]
-OKNA = [("a_boa", "2019", "2020", "areszt (test)"), ("a_part", "2019-01-01", "2019-12-31", "areszt (test)")]
+SEED_FIELDS = ["nick", "group", "group_type", "level", "tier", "source", "public_date", "actor_id", "group_id"]
+SEEDS = [("Грибник", "g1", "a_grib", ""), ("Bentley", "g1", "a_bent", ""), ("flint", "g2", "a_flint", ""),
+         ("abcde", "g2", "a_abc", ""), ("Green", "g3", "a_green", ""), ("Boa", "g3", "a_boa", "2021"),
+         ("Partial", "g3", "a_part", "2019"), ("user7", "g4", "a_user", ""),
+         # G21 - forums with slugs
+         ("Re3z@l", "g5", "a_rez", ""), ("Белый Флаг", "g5", "a_flag", ""), ("vinnu", "g5", "a_vin", ""),
+         ("Julius Von", "g5", "a_jul", "")]
+SLUG_FLAG = "_25D0_2591_25D0_25B5_25D0_25BB_25D1_258B_25D0_25B9-_25D1_2584_25D0_25BB_25D0_25B01075;"  # Белый-флаг
+# (forum, author, post dates)
+ACCOUNTS = [("f1", "Gribnik", ["2015-01-01"]), ("f3", "Bentley", ["2016-01-01"]), ("f3", "Ben-tley", ["2016-02-01"]),
+            ("f1", "Bеntley", ["2016-03-01"]),  # Cyrillic "е"
+            ("f2", "b3ntl3y", ["2016-04-01"]), ("f2", "bentlee", ["2016-05-01"]), ("f1", "flint24", ["2014-01-01"]),
+            ("f1", "abcdx", ["2014-01-01"]), ("f1", "green", ["2014-01-01"]), ("f2", "Green", ["2014-01-01"]),
+            ("f3", "GREEN", ["2014-01-01"]), ("f1", "Boa", ["2019-05-01", "2019-06-01"]),
+            ("f2", "Partial", ["2018-01-01", "2019-03-01", None])]
+ACCOUNTS += [("f4", f"user{i}", ["2013-01-01"]) for i in range(300)]
+ACCOUNTS += [("crackingarena", "re3z_2540l", ["2015-01-01"]), ("garage4hackers", SLUG_FLAG, ["2015-01-01"]),
+             ("garage4hackers", "quot-vinnu-quot", ["2015-01-01"]), ("crackingarena", "julius", ["2015-01-01"]),
+             # the same strings on a forum without slugs - decoding and truncation must not apply here
+             ("f1", "re3z_2540l", ["2015-01-01"]), ("f1", "julius", ["2015-01-01"])]
+WINDOWS = [("a_boa", "2019", "2020", "custody (test)"), ("a_part", "2019-01-01", "2019-12-31", "custody (test)")]
 
 
-def swiat(kat):
-    baza = os.path.join(kat, "t.sqlite")
-    con = sqlite3.connect(baza)
-    con.execute("CREATE TABLE posty (forum, post_id, thread_id, thread_title, subforum, author, author_join_date, "
+def world(folder):
+    db = os.path.join(folder, "t.sqlite")
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE posts (forum, post_id, thread_id, thread_title, subforum, author, author_join_date, "
                 "author_membership, author_reputation, post_date_raw, post_seq, content_flat)")
-    con.execute("CREATE TABLE daty (rid INTEGER PRIMARY KEY, data_iso TEXT, dokladnosc TEXT, wzgledna INTEGER)")
-    for forum, autor, daty in KONTA:
-        for i, d in enumerate(daty):
-            cur = con.execute("INSERT INTO posty VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
-                              (forum, i, 1, "t", "dzial_" + forum, autor, "", "", "", d or "?", i, "x"))
-            con.execute("INSERT INTO daty VALUES (?,?,?,?)",
-                        (cur.lastrowid, (d + "T00:00:00") if d else None, "dzien" if d else None, 0))
+    con.execute("CREATE TABLE dates (rid INTEGER PRIMARY KEY, date_iso TEXT, precision TEXT, relative INTEGER)")
+    for forum, author, dates in ACCOUNTS:
+        for i, d in enumerate(dates):
+            cur = con.execute("INSERT INTO posts VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                              (forum, i, 1, "t", "section_" + forum, author, "", "", "", d or "?", i, "x"))
+            con.execute("INSERT INTO dates VALUES (?,?,?,?)",
+                        (cur.lastrowid, (d + "T00:00:00") if d else None, "day" if d else None, 0))
     con.commit()
     con.close()
-    zi = os.path.join(kat, "z.csv")
-    with open(zi, "w", encoding="utf-8", newline="") as f:
+    seeds = os.path.join(folder, "s.csv")
+    with open(seeds, "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
-        w.writerow(POLA_Z)
-        for nick, g, a, pub in ZIARNA:
-            w.writerow([nick, g, "finansowa", "L3", "gold", "test", pub, a, g])
-    ogr = os.path.join(kat, "o.csv")
-    with open(ogr, "w", encoding="utf-8", newline="") as f:
+        w.writerow(SEED_FIELDS)
+        for nick, g, a, pub in SEEDS:
+            w.writerow([nick, g, "financial", "L3", "gold", "test", pub, a, g])
+    cons = os.path.join(folder, "c.csv")
+    with open(cons, "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
-        w.writerow(["aktor_id", "od", "do", "zrodlo"])
-        w.writerows(OKNA)
-    return baza, zi, ogr
+        w.writerow(["actor_id", "from", "to", "source"])
+        w.writerows(WINDOWS)
+    return db, seeds, cons
 
 
-def testy():
-    # klucze jednostkowe
-    assert L.klucz_translit("Гриб") == "grib"
-    assert L.klucz_homoglif("Bеntley") == "bentley" and L.norm_w11("Bеntley") != "bentley"
-    assert L.klucz_leet("b3ntl3y") == "bentley" and L.klucz_leet("1234") == ""
-    assert L.klucz_bez_cyfr("24flint24") == "flint" and L.klucze("ab12")["bez_cyfr"] == ""
+def tests():
+    # unit keys
+    assert L.key_translit("Гриб") == "grib"
+    assert L.key_homoglyph("Bеntley") == "bentley" and L.norm_w11("Bеntley") != "bentley"
+    assert L.key_leet("b3ntl3y") == "bentley" and L.key_leet("1234") == ""
+    assert L.key_no_digits("24flint24") == "flint" and L.keys("ab12")["no_digits"] == ""
     assert L.levenshtein("bentley", "bentlee") == 1 and L.levenshtein("kitten", "sitting") == 3
-    # G21: dekodowanie slugów (przykłady z prawdziwych par A7) i pierwszy człon
-    assert L.dekoduj_slug("re3z_2540l") == "re3z@l" and L.dekoduj_slug("_2540zazzor_2540") == "@zazzor@"
-    assert L.dekoduj_slug(SLUG_FLAGA) == "Белый-флаг", L.dekoduj_slug(SLUG_FLAGA)
-    assert L.norm_w11(L.dekoduj_slug("quot-vinnu-quot")) == "vinnu"
-    # funkcja jest agresywna („Mark_lt” → „Mark_”), dlatego stosowana tylko na FORA_SLUG — sprawdza to konto na f1 niżej
-    assert L.dekoduj_slug("Mark_lt") == "Mark_"
-    assert L.klucz_pierwszy_czlon("Julius Von") == "julius" and L.klucz_pierwszy_czlon("SIR.BOSS") == ""
-    assert L.klucz_pierwszy_czlon("Bentley") == "" and L.klucz_pierwszy_czlon("Грибник") == ""
-    # model znakowy: wartości policzone ręcznie (n = 3, jeden klucz „ab”, alfabet {a, b, $} → V = 3)
-    m = L.ModelZnakowy(["ab"], n=3)
-    assert abs(m.bity("ab", loo=False) - 3.0) < 1e-9            # 3 trigramy, każdy (1+1)/(1+3)
-    assert abs(m.bity("ab", loo=True) - 3 * math.log2(3)) < 1e-9  # po wyjęciu „ab”: każdy (0+1)/(0+3)
+    # G21: slug decoding (examples from real A7 pairs) and the first component
+    assert L.decode_slug("re3z_2540l") == "re3z@l" and L.decode_slug("_2540zazzor_2540") == "@zazzor@"
+    assert L.decode_slug(SLUG_FLAG) == "Белый-флаг", L.decode_slug(SLUG_FLAG)
+    assert L.norm_w11(L.decode_slug("quot-vinnu-quot")) == "vinnu"
+    # the function is aggressive ("Mark_lt" -> "Mark_"), hence used only on SLUG_FORUMS - checked by the f1 account below
+    assert L.decode_slug("Mark_lt") == "Mark_"
+    assert L.key_first_component("Julius Von") == "julius" and L.key_first_component("SIR.BOSS") == ""
+    assert L.key_first_component("Bentley") == "" and L.key_first_component("Грибник") == ""
+    # character model: values computed by hand (n = 3, one key "ab", alphabet {a, b, $} -> V = 3)
+    m = L.CharModel(["ab"], n=3)
+    assert abs(m.bits("ab", loo=False) - 3.0) < 1e-9            # 3 trigrams, each (1+1)/(1+3)
+    assert abs(m.bits("ab", loo=True) - 3 * math.log2(3)) < 1e-9  # after removing "ab": each (0+1)/(0+3)
 
-    with tempfile.TemporaryDirectory() as kat:
-        baza, zi, ogr = swiat(kat)
-        wyj = os.path.join(kat, "l1.csv")
-        rows, pods = L.uruchom(zi, baza, wyj, ograniczenia=ogr)
-        par = {(r["nick_ziarna"], r["forum"], r["autor"]): r for r in rows}
-        typ = lambda n, f, a: par[(n, f, a)]["typ"] if (n, f, a) in par else None
-        # każdy typ klucza
-        assert typ("Грибник", "f1", "Gribnik") == "translit"
-        assert typ("Bentley", "f3", "Bentley") == "dokladne"
-        assert typ("Bentley", "f3", "Ben-tley") == "normalizacja"
-        assert typ("Bentley", "f1", "Bеntley") == "homoglif"
-        assert typ("Bentley", "f2", "b3ntl3y") == "leet"
-        assert typ("Bentley", "f2", "bentlee") == "edycja1" and par[("Bentley", "f2", "bentlee")]["odleglosc"] == 1
-        assert typ("flint", "f1", "flint24") == "bez_cyfr"
-        # G21: fora ze slugiem — klucze z nicka po dekodowaniu; na f1 te same zapisy nie są dekodowane
-        assert typ("Re3z@l", "crackingarena", "re3z_2540l") == "dokladne"
-        assert par[("Re3z@l", "crackingarena", "re3z_2540l")]["autor_dekod"] == "re3z@l"
-        assert typ("Белый Флаг", "garage4hackers", SLUG_FLAGA) == "normalizacja"
-        assert typ("vinnu", "garage4hackers", "quot-vinnu-quot") == "normalizacja"
-        assert typ("Julius Von", "crackingarena", "julius") == "slug_uciety"
-        assert par[("Julius Von", "crackingarena", "julius")]["ocena"] in ("sredni", "slaby")
-        assert typ("Re3z@l", "f1", "re3z_2540l") is None and typ("Julius Von", "f1", "julius") is None
-        assert par[("Bentley", "f3", "Bentley")]["autor_dekod"] == ""
-        assert float(par[("Julius Von", "crackingarena", "julius")]["zaskoczenie_bity"]) > math.log2(L.W_PERITO)
-        # slug_uciety tylko przy rzadkim członie: przy W = 2^100 (próg 100 bitów) nic nie jest rzadkie → para znika,
-        # inne typy zostają (decyzja użytkownika 2026-12-09)
-        rows2, _ = L.uruchom(zi, baza, os.path.join(kat, "l1b.csv"), ograniczenia=ogr, populacja=2 ** 100)
-        k2 = {(r["nick_ziarna"], r["forum"], r["autor"]): r["typ"] for r in rows2}
+    with tempfile.TemporaryDirectory() as folder:
+        db, seeds, cons = world(folder)
+        out = os.path.join(folder, "l1.csv")
+        rows, summary = L.run(seeds, db, out, constraints=cons)
+        pairs = {(r["seed_nick"], r["forum"], r["author"]): r for r in rows}
+        kind = lambda n, f, a: pairs[(n, f, a)]["match_type"] if (n, f, a) in pairs else None
+        # every key type
+        assert kind("Грибник", "f1", "Gribnik") == "translit"
+        assert kind("Bentley", "f3", "Bentley") == "exact"
+        assert kind("Bentley", "f3", "Ben-tley") == "normalized"
+        assert kind("Bentley", "f1", "Bеntley") == "homoglyph"
+        assert kind("Bentley", "f2", "b3ntl3y") == "leet"
+        assert kind("Bentley", "f2", "bentlee") == "edit1" and pairs[("Bentley", "f2", "bentlee")]["distance"] == 1
+        assert kind("flint", "f1", "flint24") == "no_digits"
+        # G21: slug forums - keys from the decoded nick; on f1 the same strings are not decoded
+        assert kind("Re3z@l", "crackingarena", "re3z_2540l") == "exact"
+        assert pairs[("Re3z@l", "crackingarena", "re3z_2540l")]["author_decoded"] == "re3z@l"
+        assert kind("Белый Флаг", "garage4hackers", SLUG_FLAG) == "normalized"
+        assert kind("vinnu", "garage4hackers", "quot-vinnu-quot") == "normalized"
+        assert kind("Julius Von", "crackingarena", "julius") == "slug_truncated"
+        assert pairs[("Julius Von", "crackingarena", "julius")]["verdict"] in ("medium", "weak")
+        assert kind("Re3z@l", "f1", "re3z_2540l") is None and kind("Julius Von", "f1", "julius") is None
+        assert pairs[("Bentley", "f3", "Bentley")]["author_decoded"] == ""
+        assert float(pairs[("Julius Von", "crackingarena", "julius")]["surprisal_bits"]) > math.log2(L.W_PERITO)
+        # slug_truncated only with a rare component: with W = 2^100 (threshold 100 bits) nothing is rare -> the pair
+        # disappears, the other types stay (user decision 2026-12-09)
+        rows2, _ = L.run(seeds, db, os.path.join(folder, "l1b.csv"), constraints=cons, population=2 ** 100)
+        k2 = {(r["seed_nick"], r["forum"], r["author"]): r["match_type"] for r in rows2}
         assert ("Julius Von", "crackingarena", "julius") not in k2
-        assert k2.get(("Re3z@l", "crackingarena", "re3z_2540l")) == "dokladne"
-        # brak edycja1 dla krótkich kluczy („abcde” vs „abcdx”, 5 znaków)
-        assert not any(r["nick_ziarna"] == "abcde" for r in rows)
-        # pospolitość: „green” na trzech forach → 3 konta o kluczu, nie „silny”
-        g = [r for r in rows if r["nick_ziarna"] == "Green"]
-        assert len(g) == 3 and all(r["autorow_o_kluczu"] == 3 and r["ocena"] == "sredni" for r in g)
-        # rzadki, unikalny, długi klucz translit → „silny”
-        assert par[("Грибник", "f1", "Gribnik")]["ocena"] == "silny", par[("Грибник", "f1", "Gribnik")]
-        # unikalny w korpusie, ale przewidywalny nick („user7” wśród 300 „userN”) — poniżej progu log2 W → nie „silny”
-        u = par[("user7", "f4", "user7")]
-        assert u["autorow_o_kluczu"] == 1 and float(u["zaskoczenie_bity"]) < math.log2(L.W_PERITO) and u["ocena"] == "sredni"
-        # filtr czasu: wszystkie posty Boa w oknie → wykluczony; Partial — 1 z 2 datowanych → flaga, nie wykluczenie
-        assert par[("Boa", "f1", "Boa")]["ocena"] == "wykluczony"
-        p = par[("Partial", "f2", "Partial")]
-        assert p["ocena"] != "wykluczony" and p["w_oknie"] == 1 and p["postow"] == 3 and p["postow_bez_daty"] == 1
-        assert p["odsetek_przed_publiczna"] == "0.50" and p["data_min"].startswith("2018-01-01")
-        # zaskoczenie: nick w stylu korpusu („userNNN”) mniej zaskakujący niż nietypowy
-        model = L.ModelZnakowy(list(L.Indeks([(f, a) for f, a, _ in KONTA]).idx["translit"]))
-        assert model.bity("user77") < model.bity("gribnik")
-        # wyjście bez treści postów
-        naglowek = open(wyj, encoding="utf-8").readline()
-        assert "content" not in naglowek and "thread_title" not in naglowek
-        assert os.path.exists(os.path.join(kat, "l1_podsumowanie.txt"))
-        # regresja: każde dopasowanie W1.1 (prawdziwy skrypt) jest w L1 z tym samym typem
-        w11 = os.path.join(kat, "w11.csv")
-        subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(TU, "w11_dopasuj_ziarna.py"), zi, baza, w11],
+        assert k2.get(("Re3z@l", "crackingarena", "re3z_2540l")) == "exact"
+        # no edit1 for short keys ("abcde" vs "abcdx", 5 characters)
+        assert not any(r["seed_nick"] == "abcde" for r in rows)
+        # commonness: "green" on three forums -> 3 accounts with the key, not "strong"
+        g = [r for r in rows if r["seed_nick"] == "Green"]
+        assert len(g) == 3 and all(r["authors_with_key"] == 3 and r["verdict"] == "medium" for r in g)
+        # rare, unique, long translit key -> "strong"
+        assert pairs[("Грибник", "f1", "Gribnik")]["verdict"] == "strong", pairs[("Грибник", "f1", "Gribnik")]
+        # unique in the corpus but predictable nick ("user7" among 300 "userN") - below log2 W -> not "strong"
+        u = pairs[("user7", "f4", "user7")]
+        assert u["authors_with_key"] == 1 and float(u["surprisal_bits"]) < math.log2(L.W_PERITO) and u["verdict"] == "medium"
+        # time filter: all Boa posts inside the window -> excluded; Partial - 1 of 2 dated -> flag, not exclusion
+        assert pairs[("Boa", "f1", "Boa")]["verdict"] == "excluded"
+        p = pairs[("Partial", "f2", "Partial")]
+        assert p["verdict"] != "excluded" and p["in_window"] == 1 and p["posts"] == 3 and p["posts_undated"] == 1
+        assert p["share_before_public"] == "0.50" and p["date_min"].startswith("2018-01-01")
+        # surprisal: a nick in the corpus style ("userNNN") is less surprising than an unusual one
+        model = L.CharModel(list(L.Index([(f, a) for f, a, _ in ACCOUNTS]).idx["translit"]))
+        assert model.bits("user77") < model.bits("gribnik")
+        # output without post content
+        header = open(out, encoding="utf-8").readline()
+        assert "content" not in header and "thread_title" not in header
+        assert os.path.exists(os.path.join(folder, "l1_summary.txt"))
+        # regression: every W1.1 match (the real script) is in L1 with the same type
+        w11 = os.path.join(folder, "w11.csv")
+        subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(HERE, "w11_match_seeds.py"), seeds, db, w11],
                        check=True, capture_output=True)
-        stare = list(csv.DictReader(open(w11, encoding="utf-8")))
-        assert stare, "W1.1 nic nie dopasował na świecie testowym — test regresji byłby pusty"
-        for r in stare:
-            k = (r["nick_ziarna"], r["forum"], r["autor"])
-            assert k in par and par[k]["typ"] == r["dopasowanie"], (k, r["dopasowanie"], par.get(k, {}).get("typ"))
+        old = list(csv.DictReader(open(w11, encoding="utf-8")))
+        assert old, "W1.1 matched nothing in the test world - the regression test would be empty"
+        for r in old:
+            k = (r["seed_nick"], r["forum"], r["author"])
+            assert k in pairs and pairs[k]["match_type"] == r["match"], (k, r["match"], pairs.get(k, {}).get("match_type"))
 
 
-def mutacje():
-    """Każda mutacja musi wywołać błąd testów."""
-    wykryte = []
-    stary = L.TRANSLIT["г"]
+def mutations():
+    """Every mutation must make the tests fail."""
+    detected = []
+    old = L.TRANSLIT["г"]
     L.TRANSLIT["г"] = "x"
     try:
-        testy()
+        tests()
     except AssertionError:
-        wykryte.append("tabela transliteracji")
+        detected.append("transliteration table")
     finally:
-        L.TRANSLIT["г"] = stary
-    stary = L.MIN_DL_EDYCJA
-    L.MIN_DL_EDYCJA = 5
+        L.TRANSLIT["г"] = old
+    old = L.MIN_LEN_EDIT
+    L.MIN_LEN_EDIT = 5
     try:
-        testy()
+        tests()
     except AssertionError:
-        wykryte.append("próg długości edycja1")
+        detected.append("edit1 length threshold")
     finally:
-        L.MIN_DL_EDYCJA = stary
-    stary = L.FORA_SLUG
-    L.FORA_SLUG = stary | {"f1"}  # dekodowanie i ucięcie także na forum bez slugów
+        L.MIN_LEN_EDIT = old
+    old = L.SLUG_FORUMS
+    L.SLUG_FORUMS = old | {"f1"}  # decoding and truncation also on a forum without slugs
     try:
-        testy()
+        tests()
     except AssertionError:
-        wykryte.append("zakres forów ze slugiem")
+        detected.append("scope of slug forums")
     finally:
-        L.FORA_SLUG = stary
-    stary = L._SLUG_PCT
-    L._SLUG_PCT = re.compile(r"(?!x)x")  # dekodowanie %XX wyłączone
+        L.SLUG_FORUMS = old
+    old = L._SLUG_PCT
+    L._SLUG_PCT = re.compile(r"(?!x)x")  # %XX decoding switched off
     try:
-        testy()
+        tests()
     except AssertionError:
-        wykryte.append("dekodowanie %XX")
+        detected.append("%XX decoding")
     finally:
-        L._SLUG_PCT = stary
-    assert wykryte == ["tabela transliteracji", "próg długości edycja1", "zakres forów ze slugiem", "dekodowanie %XX"], \
-        f"mutacje niewykryte: {wykryte}"
-    return wykryte
+        L._SLUG_PCT = old
+    assert detected == ["transliteration table", "edit1 length threshold", "scope of slug forums", "%XX decoding"], \
+        f"mutations not detected: {detected}"
+    return detected
 
 
 if __name__ == "__main__":
-    testy()
-    print("testy: OK")
-    print("mutacje wykryte:", ", ".join(mutacje()))
-    testy()  # po przywróceniu modułu znów przechodzą
-    print("WSZYSTKO OK")
+    tests()
+    print("tests: OK")
+    print("mutations detected:", ", ".join(mutations()))
+    tests()  # after restoring the module they pass again
+    print("ALL OK")

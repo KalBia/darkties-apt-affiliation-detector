@@ -7,9 +7,13 @@
 below is produced by a step of `scripts/reproduce.py` (step names in brackets). No forum or chat content is stored in
 this repository or printed by the scripts: only handles, identifiers, dates and counts.*
 
+*Update 2026-12-10: §1–§3 describe the labels of 2026-12-09 (214 seed aliases). New public sources then added one
+group and six aliases (§11); `reproduce.py` runs on the current labels, so it gives the numbers of §11 (e.g. 369
+instead of 262 L1 pairs). The earlier pairs are all still there; only the new aliases add pairs.*
+
 ## Summary
 
-1. **An L1 account-linking module** (`l1_laczenie.py`) replaces exact handle matching: transliteration, homoglyphs,
+1. **An L1 account-linking module** (`l1_linking.py`) replaces exact handle matching: transliteration, homoglyphs,
    leetspeak, stripped digits, edit distance 1 and decoded profile slugs, each pair with the rarity of the handle
    (Perito et al., PETS 2011) and a custody-period filter. 214 seed aliases → 262 candidate pairs; 85 aliases have a
    candidate (W1.1: 51), with full regression against W1.1 (78/78 pairs).
@@ -25,6 +29,10 @@ this repository or printed by the scripts: only handles, identifiers, dates and 
    top-50 precision about 0.02 lower, conclusions unchanged.
 5. **Labels and graphs are locked by checksum** (`verify` fails on any change), and a time-window graph tool for
    E3/E5 reproduces every full graph byte for byte when no window is set.
+6. **New label sources (2026-12-10, §11):** the full text of 12,363 DOJ press releases names none of the ten hacking
+   forums of AZSecure; the OFAC sanctions list gives 94 new cyber pseudonyms, of which one has a credible AntiChat
+   account — TRIPLEX560 of ZServers, a bulletproof host sanctioned for supporting LockBit, added as a collaborator
+   (L2). The main E2b test still has 0 units; the "APT personas in general" unit on AntiChat now has four actors.
 
 ## 1. L1 account linking `[tests_l1_linking, l1_linking]`
 
@@ -45,10 +53,10 @@ were "rare", including common words and first names. With W = 1.93 billion, as i
 threshold is 30.85 bits, on the scale on which the paper reports surprisal (mean > 35 bits, p. 4). Sensitivity of the
 number of "strong" pairs: 12 (trigrams, default), 13 (4-grams), 9 (5-grams), 25 (W = 79,038).
 
-**Custody filter.** Periods in which an actor could not have posted (from DOJ releases; `inputs/l1_ograniczenia.csv`)
+**Custody filter.** Periods in which an actor could not have posted (from DOJ releases; `inputs/l1_constraints.csv`)
 exclude accounts whose dated posts all fall inside the period: 2 pairs (Boa, bad_b), as already argued in part 1 (b0).
 
-| Quantity (`<data>/azsecure/l1_kandydaci_podsumowanie.txt`) | Value |
+| Quantity (`<data>/azsecure/l1_candidates_summary.txt`) | Value |
 |---|---|
 | candidate pairs (alias, account) | 262 |
 | by type | exact 56, normalised 22, homoglyph 1, transliteration 3, leet 21, digits stripped 81, edit distance 1 78, truncated slug 0 |
@@ -59,7 +67,7 @@ exclude accounts whose dated posts all fall inside the period: 2 pairs (Boa, bad
 
 As in part 1 (b0): number of posts, rank, join date, forum sections and thread titles — no post content. Every
 candidate above the rarity threshold was reviewed on metadata, including variants of dictionary words (a first pass
-that dismissed those on the handle alone was wrong and was redone). Outcomes in `inputs/dopasowania_person.csv`
+that dismissed those on the handle alone was wrong and was redone). Outcomes in `inputs/persona_matches.csv`
 (16 rows: 6 credible, 8 possible, 2 excluded), which is the match file of the fold generator.
 
 - **New credible:** JPMorgan and J.P.MORGAN on AntiChat → J.P. Morgan (Ransom Cartel; per the DOJ release of
@@ -72,11 +80,11 @@ These ratings are working artefacts derived from public documents and metadata, 
 
 ## 3. Group categories and E2b units `[e2b_units_a63_*]`
 
-Decision 7 (broad APT definition, protocol §3.1) is implemented as a `kategoria` column in `etykiety_grupy.csv`:
+Decision 7 (broad APT definition, protocol §3.1) is implemented as a `category` column in `labels_groups.csv`:
 `apt` (9 groups: APT27, Conti/TrickBot, TrickBot, DanaBot, fxmsp, LockBit, Ransom Cartel, the telecom extortion case,
-Yahoo/FSB), `wspolpraca` (4: GozNym, SpyEye, Thanos, the Alipako botnet — counted as L2) and `poza` (6 carding
+Yahoo/FSB), `collaboration` (4: GozNym, SpyEye, Thanos, the Alipako botnet — counted as L2) and `outside` (6 carding
 communities, forums and markets — not positives). The seed list is unchanged (same checksum). The fold generator has a
-new unit `klasa` (all `apt` + `wspolpraca` groups of one forum, "APT personas in general") and a scheme `grupa` (leave
+new unit `class` (all `apt` + `collaboration` groups of one forum, "APT personas in general") and a scheme `group` (leave
 one group out); an actor in two groups joins them into one block, so no alias leaks between seeds and test.
 
 | Variant (population: reply graphs of 10 forums) | Units | Detail |
@@ -85,7 +93,7 @@ one group out); an actor in two groups joins them into one block, so no alias le
 | group × forum, credible + possible, L2 + L3 | **0** | one block in each of 7 group × forum pairs |
 | class, credible, L2 + L3 | **1** | AntiChat: EoGeneo (DanaBot), JekaProf (GozNym), JPMorgan (Ransom Cartel) |
 | class, credible + possible | **1** | as above; one block each on DamageLab, ExeTools, RuTor, WallStreet |
-| class including `poza` (sensitivity only) | 3 | AntiChat, DamageLab, WallStreet |
+| class including `outside` (sensitivity only) | 3 | AntiChat, DamageLab, WallStreet |
 
 No ranking was run on the class unit: folds are frozen before any result on real labels, and one unit with three
 actors (three folds, one test persona among ~27.9 thousand AntiChat personas) is a case study, not a test with useful
@@ -101,7 +109,7 @@ pp. 21–22) itself links two personas to the administrator through a shared ICQ
 - **Profile fields:** the only contact column is `authorICQ`, present in 6 dumps (AntiChat, CrackingArena,
   CrackingFire, DamageLab, ExeTools, Garage4Hackers) and **empty in all of them**; the CSV dumps have no contact fields.
 - **Identifiers:** 16 from the DanaBot complaint (1 ICQ, 3 e-mail, 12 Jabber; each checked on the PDF page image,
-  because the text layer misread digits; `inputs/kontakty_reczne.csv`), and 114 e-mail addresses from 39 of the 371
+  because the text layer misread digits; `inputs/manual_contacts.csv`), and 114 e-mail addresses from 39 of the 371
   entries of the OFAC CYBER programmes (19 for actors in our tables: TrickBot members and LockBitSupp). The Conti leak
   has no full Jabber IDs (names without domains).
 - **Search** in plain text, HTML, signature and thread title of all 12 forums, 130 identifiers: **1 hit** — the
@@ -126,13 +134,13 @@ account posted earlier in the same thread; a handle with no earlier post in the 
 accounts — §6), not wrong links. In Xakepok and DamageLab, posts with a quote are truncated at the quote header in the
 archive itself (Xakepok: 15,436 of 15,518), so those forums have almost no quote edges.
 
-**Effect** (`<data>/azsecure/a7_wplyw.txt`): undirected pairs +18.5% on AntiChat, +19.7% on RuTor, +10.0% on
+**Effect** (`<data>/azsecure/a7_impact.txt`): undirected pairs +18.5% on AntiChat, +19.7% on RuTor, +10.0% on
 WallStreet, ≤ 5.5% elsewhere; 0–2 new personas per forum. Between candidate personas (credible and possible matches)
 no new direct tie appears; the only change is one distance on WallStreet (3 → 2).
 
 **E6 on the union graph (ab)** — the same Conti injection with the denser host graph: mean change of top-50 precision
 (ab − b) −0.016 (RuTor) and −0.017 (AntiChat) for PPR α = 0.5; the largest mean drop is −0.035 (common neighbours,
-RuTor), because a denser background adds chance common neighbours; DOJ role seeds still give 0.96–1.0; the ordering of methods is unchanged (`<data>/conti/e6_ab_porownanie.txt`). This
+RuTor), because a denser background adds chance common neighbours; DOJ role seeds still give 0.96–1.0; the ordering of methods is unchanged (`<data>/conti/e6_ab_comparison.txt`). This
 measures only the cost of a denser background: the visibility of the group's own ties is fixed in the injection.
 
 ## 6. Profile slugs `[tests_l1_linking]`
@@ -150,12 +158,12 @@ On today's seeds the slug handling adds no new pair; it matters for corpora with
 
 ## 7. Time-window graphs `[tests_graph_windows, graph_windows_regression]`
 
-E3 (temporal holdout) and E5 (cross-forum) need graphs restricted to a period. `grafy_okno.py` builds (b), (a) and (ab)
+E3 (temporal holdout) and E5 (cross-forum) need graphs restricted to a period. `graphs_window.py` builds (b), (a) and (ab)
 for any window [from, to] (ISO prefixes, both ends inclusive). An edge is an event dated by the replying or quoting
 post; the thread starter is taken from the whole history, so a reply inside the window to an older thread counts.
 Posts without a date are left out when a window is set and counted in the report (AntiChat 3,674, CrackingFire 786,
 RuTor 3; all other forums are fully dated). Without a window the tool reproduces all 34 full graph files of
-`w12_graf.py` and `a7_cytaty.py` byte for byte (checked on the data by `graph_windows_regression`).
+`w12_graph.py` and `a7_quotes.py` byte for byte (checked on the data by `graph_windows_regression`).
 
 ## 8. Label lock and graph checksums `[verify]`
 
@@ -180,10 +188,49 @@ checked as warnings, as before.
 
 1. **Role of AZSecure (decision 3).** After L1, the metadata review and the contact search, the main E2b unit
    (members of one group on one forum) still does not exist on AZSecure. Options: AZSecure as a test bed only
-   (mechanics, E6) until CrimeBB; or the class unit "APT personas in general" (1 unit, 3 actors) — which changes the
-   research question.
+   (mechanics, E6) until CrimeBB; or the class unit "APT personas in general" (1 unit; 3 actors, 4 after §11) —
+   which changes the research question.
 2. Still open from the protocol (§14): primary metric, seed/test scheme, FP-budget metric for H3, content version of
    E6, owners of E2a, E5, E7.
+
+## 11. New label sources (A6.5, 2026-12-10) `[l1_linking, e2b_units_a63_*]`
+
+Before treating AZSecure as unusable for E2b we looked for labels that point at its forums. The two search scripts
+of this step are not yet part of `reproduce.py`; their consequences for the labels are (the steps in brackets).
+
+**DOJ press releases, full text.** The justice.gov API filters by title only (topic, component and body parameters
+are ignored; checked 2026-12-10) and returns at most 50 results per page. To the pool of part 1 (2,542 releases, 15
+title words) we added 10,796 releases from 32 further title words (nationalities, extradition, cards,
+cryptocurrencies, espionage, sanctions…): 12,363 unique releases. A search of the body for the names of the 12
+AZSecure forums (with domain and hyphen variants) finds 98 releases — **all of them name only Silk Road (84) or Wall
+Street Market (24)**, i.e. drug cases; none names any of the ten hacking forums. Press releases are not a route to
+labels for these forums.
+
+**OFAC sanctions list (CYBER programmes).** Part 2 took only the TrickBot aliases from the list, and §4 the e-mail
+addresses. The whole list gives **94 cyber pseudonyms not yet among our seeds** (e.g. Evil Corp, GameOver ZeuS,
+ITSec Team, Lazarus, bulletproof hosting providers). The L1 module (§1) finds 157 candidate pairs for 24 of them
+(strong 3, medium 19, weak 135). The metadata review (as in §2) leaves one credible match: **TRIPLEX560 ↔ AntiChat
+`triplex560`** — 8 posts from 2010-03 to 2011-09 in six sections including buying and selling; the handle is rare
+(42.8 bits) and unique in the corpus; the second alias of the same entry, ALEX560560, shares the component "560". The
+other hits are common words or first names with a few posts.
+
+**What was added to the labels.** ZServers is a bulletproof hosting provider that the U.S. Treasury sanctioned
+(2025-02-11) for its role in supporting LockBit ransomware attacks; LockBit is a labelled group. A service provider
+tied by an official source to a labelled group is a collaborator, not a member, so ZServers enters as a group of
+category `collaboration` (counted as L2, protocol §3.1); a provider with no such tie stays outside the positive class
+(as the VPN service of §4). Added: 1 group, 2 actors (the two ZServers entries of the list), 6 aliases, and one
+credible match in `inputs/persona_matches.csv`.
+
+**Effect** (current numbers of `reproduce.py`):
+- seeds 214 → 220; L1: **369 pairs, 89 of 220 aliases with a candidate**. The 262 pairs of §1 are unchanged; all 107
+  new pairs come from four new aliases, 97 of them from ALEX560560, which after stripping its digits becomes the
+  common name "alex" (all weak);
+- E2b units on AZSecure: group × forum still **0** (LockBit has no other credible actor in the corpus); the class unit
+  on AntiChat has **4 blocks** — EoGeneo (DanaBot), JekaProf (GozNym), JPMorgan (Ransom Cartel), triplex560
+  (ZServers); with category C still 3 units.
+
+The 94 pseudonyms are kept for matching against CrimeBB once we have access (which Russian-language forums it covers
+is still to be confirmed).
 
 ## References (new in part 3)
 
@@ -194,3 +241,5 @@ checked as warnings, as before.
 - U.S. Department of the Treasury, OFAC — Specially Designated Nationals list, legacy CSV export (downloaded
   2026-12-06).
 - DanaBot criminal complaint, case 2:22-mj-00829 (C.D. Cal.), 2022-03-01.
+- U.S. Department of the Treasury — "United States, Australia, and the United Kingdom Jointly Sanction Key
+  Infrastructure that Enables Ransomware Attacks", press release sb0018, 2025-02-11 (ZServers, §11).

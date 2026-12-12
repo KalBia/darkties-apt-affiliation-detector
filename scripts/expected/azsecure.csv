@@ -1,4 +1,4 @@
-zbior,plik,url_zrodlowy,wayback_timestamp,rozmiar_B,sha256
+dataset,file,source_url,wayback_timestamp,size_bytes,sha256
 antichat,AntiChat.zip,https://dibbs.ai.arizona.edu/dibbs/antichat/AntiChat.zip,20221213212723,72590509,a4d9b81cb4630d638593b8ee8a01de9b94b9586ecda7edc6ac9ac7d9c6ee554f
 antichat,ReadMe.txt,https://dibbs.ai.arizona.edu/dibbs/antichat/ReadMe.txt,20221213212723,1474,ef312b3973eef176d37517db857b04e8d7cb5f05f1a45e1ae31f5f1c066e0684
 crackingarenaforum,CrackingArena.zip,https://dibbs.ai.arizona.edu/dibbs/crackingarenaforum/CrackingArena.zip,20221213212724,3245542,7bd7669bf65ebb9a44966ab00498221d144dd5187e865cec3235c98c432b0b83

@@ -10,7 +10,7 @@ Reproduction: [`reproduction.md`](reproduction.md) — every number below is pro
 1. **Labels are stored as three linked tables** (groups, actors, aliases) with validation, and now include the U.S.
    Treasury (OFAC) sanctions against TrickBot members: 214 pseudonyms, 164 actors (69 from the hand-made table plus the
    automatically added Infraud and GozNym seeds, one actor each), 19 groups (part 1, §3).
-2. **One evaluation module for all experiments** (`ocena_rankingu.py`): top-k precision, AP, nDCG and AUC, with ties
+2. **One evaluation module for all experiments** (`evaluate_ranking.py`): top-k precision, AP, nDCG and AUC, with ties
    handled as the average over all orderings (McSherry & Najork 2008), label-permutation tests, worst-case label noise
    and matched non-affiliated personas (Stuart 2010) — the outcomes named for H1 in the proposal.
 3. **E6 is robust to one of its two unsourced assumptions, not to the other.** Role-dependent visibility of ties does
@@ -37,10 +37,10 @@ or group type, and it had no validation: a real name once slipped into a free-te
 "is the way we store labels scalable?" led to the change.
 
 **What.**
-- `inputs/etykiety_grupy.csv`: group id, name, type (`finansowa` / `panstwowa` / `mieszana`), ATT&CK id.
-- `inputs/etykiety_aktorzy.csv`: one row per person, **no real names**.
-- `inputs/etykiety_aliasy.csv`: alias, actor, group, level, tier, channel, document, page, public date.
-- `scripts/ziarna_buduj.py` validates columns, allowed values, links between the tables and duplicates. It optionally
+- `inputs/labels_groups.csv`: group id, name, type (`financial` / `state` / `mixed`), ATT&CK id.
+- `inputs/labels_actors.csv`: one row per person, **no real names**.
+- `inputs/labels_aliases.csv`: alias, actor, group, level, tier, channel, document, page, public date.
+- `scripts/build_seeds.py` validates columns, allowed values, links between the tables and duplicates. It optionally
   checks against a local list of names that must not appear in descriptive columns; that list is never in the
   repository. It writes the flat seed list used by the analyses `[seeds]`.
 
@@ -50,11 +50,11 @@ is an argument for the team's open definition of "APT". One alias ("Bentley") is
 persons** in the two releases. A pseudonym therefore does not identify a person, and the fold generator (§6) has to
 handle such cases.
 
-## 2. One evaluation module (`scripts/ocena_rankingu.py`)
+## 2. One evaluation module (`scripts/evaluate_ranking.py`)
 
 **Why.** E2b, E3, E4a, E4b, E5 and E6 all score a ranking of personas against labels. Before this step, every script
 computed its own metrics. One module gives one definition of each metric. It is also the interface for the other two
-work packages: a pipeline only has to write `persona,wynik`, one row per persona, higher = more likely affiliated.
+work packages: a pipeline only has to write `persona,score`, one row per persona, higher = more likely affiliated.
 
 **Design and sources.**
 - **Metrics of the proposal (§4.2.2):**
@@ -81,7 +81,7 @@ work packages: a pipeline only has to write `persona,wynik`, one row per persona
 - **Caveat:** unlabelled personas are treated as negatives although some may be affiliated, so AUC and PR values are
   underestimates (Jain, White & Radivojac, AAAI 2017). We report them uncorrected, as conservative values.
 
-**How it was tested** (`scripts/test_ocena_rankingu.py`, `[tests_ranking_metrics]`, ~10 s):
+**How it was tested** (`scripts/test_evaluate_ranking.py`, `[tests_ranking_metrics]`, ~10 s):
 - AP without ties, and nDCG and AUC with ties, equal scikit-learn 1.6.1 to 1e-12;
 - every metric with ties equals the average over a full enumeration of orderings;
 - worst-case noise equals the brute-force minimum (1,500 cases);
@@ -90,7 +90,7 @@ work packages: a pipeline only has to write `persona,wynik`, one row per persona
 - the command line rejects bad input with exit code 2;
 - two deliberate mutations are caught: AP + 1e-6, and scikit-learn-style AP with ties.
 
-## 3. E6 robustness: two assumptions without a source (part 1 §6) `[e6_*_aktywnosc, e6_*_rola, e6_robustness]`
+## 3. E6 robustness: two assumptions without a source (part 1 §6) `[e6_*_activity, e6_*_role, e6_robustness]`
 
 **Why.** Part 1 injected the Conti structure under two assumptions nobody has measured:
 - members are mapped onto *random* forum personas;
@@ -98,15 +98,15 @@ work packages: a pipeline only has to write `persona,wynik`, one row per persona
 
 A conclusion that depends on an arbitrary choice must be shown under alternatives.
 
-**Design** (`scripts/e6_conti_wstrzykniecie.py`, arguments 7–8; default run unchanged — identical rows to part 1).
-- **Activity mapping (`aktywnosc`).** The i-th most connected Conti member goes to a random persona of the i-th degree
+**Design** (`scripts/e6_conti_injection.py`, arguments 7–8; default run unchanged — identical rows to part 1).
+- **Activity mapping (`activity`).** The i-th most connected Conti member goes to a random persona of the i-th degree
   quantile of the forum, so group hubs land on forum hubs. This is the extreme case of full rank agreement — an upper
   bound on the effect, not a realistic value.
 - **Role-dependent visibility (`rp` / `rm`).** A tie is visible with p = min(1, c·w), where w = √(deg_u · deg_v) in the
   Conti graph (rp: ties of central members visible more often) or 1/w (rm: less often). c is found by bisection, so that
   the mean visibility equals q. The expected number of visible ties therefore stays the same as in the base run.
 - **Runs:** 100 repetitions per configuration, RuTor and AntiChat.
-- **Analysis** (`scripts/e6_odpornosc.py`), with four questions fixed before looking at the results:
+- **Analysis** (`scripts/e6_robustness.py`), with four questions fixed before looking at the results:
   - W1: level relative to the base run;
   - W2: paired PPR vs shortest path, Holm over the 384 tests of the family;
   - W3: degree artefact;
@@ -114,12 +114,12 @@ A conclusion that depends on an arbitrary choice must be shown under alternative
 
 **Commands** (example; all in `reproduce.py`):
 ```
-python -I -X utf8 scripts/e6_conti_wstrzykniecie.py <data>/azsecure/grafy/rutor_eve_b.csv <data>/conti/conti_krawedzie.csv <data>/ziarna/ziarna_v0.csv <data>/ziarna/conti_role_doj.txt <data>/conti/e6_rutor_aktywnosc.csv 100 aktywnosc
-python -I -X utf8 scripts/e6_conti_wstrzykniecie.py <same inputs> <data>/conti/e6_rutor_rola.csv 100 los rp0.5,rp0.2,rp0.1,rm0.5,rm0.2,rm0.1
-python -I -X utf8 scripts/e6_odpornosc.py <data>/conti/e6_odpornosc.txt --baza <data>/conti/e6_rutor.csv <data>/conti/e6_antichat.csv --warianty <the four variant files>
+python -I -X utf8 scripts/e6_conti_injection.py <data>/azsecure/graphs/rutor_eve_b.csv <data>/conti/conti_edges.csv <data>/seeds/seeds_v0.csv <data>/seeds/conti_roles_doj.txt <data>/conti/e6_rutor_activity.csv 100 activity
+python -I -X utf8 scripts/e6_conti_injection.py <same inputs> <data>/conti/e6_rutor_role.csv 100 random rp0.5,rp0.2,rp0.1,rm0.5,rm0.2,rm0.1
+python -I -X utf8 scripts/e6_robustness.py <data>/conti/e6_robustness.txt --base <data>/conti/e6_rutor.csv <data>/conti/e6_antichat.csv --variants <the four variant files>
 ```
 
-**Results** (top-50 precision of PPR α = 0.5; from `e6_odpornosc.txt`):
+**Results** (top-50 precision of PPR α = 0.5; from `e6_robustness.txt`):
 
 | Seeds, visibility | RuTor activity | AntiChat activity | RuTor rp / rm | AntiChat rp / rm | base RuTor / AntiChat |
 |---|---|---|---|---|---|
@@ -139,13 +139,13 @@ python -I -X utf8 scripts/e6_odpornosc.py <data>/conti/e6_odpornosc.txt --baza <
 - No degree artefact appeared: degree's top-50 precision was ≤ 0.10 everywhere.
 - Seed centrality still correlates with the result (Spearman ρ 0.31–0.76 across variants).
 
-## 4. E6 part 2: wrong seeds `[e6_szum_*, e6_seed_noise]`
+## 4. E6 part 2: wrong seeds `[e6_noise_*, e6_seed_noise]`
 
 **Why.** Proposal §4.6: "every conclusion must survive a worst-case analysis in which a fixed fraction of the labels is
 assumed to be incorrect". The proposal gives no fraction, and §2 covers only the evaluation side. Wrong labels also
 enter as **seeds**, for example when a handle is reused by a different person (proposal §4.1).
 
-**Design** (`scripts/e6_szum_ziaren.py`, analysis `scripts/e6_szum_analiza.py`).
+**Design** (`scripts/e6_seed_noise.py`, analysis `scripts/e6_noise_analysis.py`).
 - **Noise model** after Huang, Li, Candan & Sapino (ASONAM 2014): a seed set with a share of wrong seeds; they use
   0/10/20%.
 - **Levels used here:** f = 0.1 / 0.2 / 0.4, with r = ceil(f·k) wrong seeds. With 4–5 seeds one wrong seed is already
@@ -160,11 +160,11 @@ enter as **seeds**, for example when a handle is reused by a different person (p
 
 **Commands:**
 ```
-python -I -X utf8 scripts/e6_szum_ziaren.py <data>/azsecure/grafy/rutor_eve_b.csv <data>/conti/conti_krawedzie.csv <data>/ziarna/ziarna_v0.csv <data>/ziarna/conti_role_doj.txt <data>/conti/e6_szum_rutor_los.csv 100 los
-python -I -X utf8 scripts/e6_szum_analiza.py <data>/conti/e6_szum_analiza.txt <the four e6_szum_*.csv files>
+python -I -X utf8 scripts/e6_seed_noise.py <data>/azsecure/graphs/rutor_eve_b.csv <data>/conti/conti_edges.csv <data>/seeds/seeds_v0.csv <data>/seeds/conti_roles_doj.txt <data>/conti/e6_noise_rutor_random.csv 100 random
+python -I -X utf8 scripts/e6_noise_analysis.py <data>/conti/e6_noise_analysis.txt <the four e6_noise_*.csv files>
 ```
 
-**Results** (top-50 precision of PPR α = 0.5, no noise → worse variant; from `e6_szum_analiza.txt`):
+**Results** (top-50 precision of PPR α = 0.5, no noise → worse variant; from `e6_noise_analysis.txt`):
 
 | Seeds, q, wrong seeds | RuTor random | AntiChat random | RuTor activity | AntiChat activity |
 |---|---|---|---|---|
@@ -226,11 +226,11 @@ With a handful of positives, a fixed split leaves almost nothing to test.
 ## 7. Fold generator, reference rankings, runner
 
 ```
-labels ─► scripts/podzialy_buduj.py ─► folds/ ─► method (scripts/rankingi_bazowe.py or a team pipeline) ─► rankings/ ─► scripts/ocena_podzialow.py ─► result
+labels ─► scripts/build_folds.py ─► folds/ ─► method (scripts/baseline_rankings.py or a team pipeline) ─► rankings/ ─► scripts/evaluate_folds.py ─► result
 ```
 
-**Fold generator** (`podzialy_buduj.py`).
-- **Inputs:** the seed list, the group table, a match file `nick,persona,ocena` (result of the metadata review: credible
+**Fold generator** (`build_folds.py`).
+- **Inputs:** the seed list, the group table, a match file `nick,persona,verdict` (result of the metadata review: credible
   / possible / excluded) and the forum population (nodes of the reply graph; labelled personas without an edge are added).
 - **Rules:**
   - a block is a connected component of the persona–actor graph on one forum, so one person is one block and a shared
@@ -238,21 +238,21 @@ labels ─► scripts/podzialy_buduj.py ─► folds/ ─► method (scripts/ran
   - a block belongs to a unit only if **all** its actors have a qualifying label in the group; otherwise it is
     ambiguous and excluded;
   - a unit needs ≥ 2 blocks;
-  - optionally, units are keyed by ATT&CK id (`--jednostka attck`), because Conti and TrickBot are two group ids with
+  - optionally, units are keyed by ATT&CK id (`--unit attck`), because Conti and TrickBot are two group ids with
     the same persons;
-  - role `wylaczona` marks labelled personas that are neither seed nor test in a fold (other group, "possible"
+  - role `excluded` marks labelled personas that are neither seed nor test in a fold (other group, "possible"
     match, ambiguous block). They are removed from the evaluated population and never counted as negatives.
-- **Schemes:** loo, blok, krzywa (seed-count curve), dowod (court documents → other sources), dokument (blocking by
-  document), zerowe (null label sets with the same block structure, for the full permutation test).
+- **Schemes:** loo, block, curve (seed-count curve), evidence (court documents → other sources), document (blocking by
+  document), null (null label sets with the same block structure, for the full permutation test).
 - **Safeguards:** validation before writing (no block both seed and test in a fold; every block tested exactly once in
   loo); deterministic for a given seed; a manifest with the SHA-256 of all inputs.
 
-**Reference rankings** (`rankingi_bazowe.py`): random, degree, shortest path, common neighbours, PPR α = 0.5 / 0.85,
+**Reference rankings** (`baseline_rankings.py`): random, degree, shortest path, common neighbours, PPR α = 0.5 / 0.85,
 PPR/degree — the methods of E6 (part 1) and of the proposal's E4a. PPR is computed by power iteration on a sparse matrix
 (6 ms per fold on AntiChat, 27,869 personas) and equals `networkx.pagerank` to 1e-9. The method receives **only the
 seeds** of a fold.
 
-**Runner** (`ocena_podzialow.py`).
+**Runner** (`evaluate_folds.py`).
 - **Per test persona in its fold:** R@k with ties as an expectation, AUC against the other eligible personas, and
   R at a fixed number of false positives (descriptive, for H3's "matched false-positive budgets").
 - **Aggregation:** persona → actor → unit → overall, equal weights *[proposal]*.
@@ -266,7 +266,7 @@ seeds** of a fold.
   - strata: tier, seed centrality tertile, direct tie to a seed.
 - A missing ranking file for any fold is an error, so a method cannot skip hard folds.
 
-**How it was tested** (`scripts/test_podzialy.py`, `[tests_folds_runner]`, a few seconds). A synthetic forum with planted
+**How it was tested** (`scripts/test_folds.py`, `[tests_folds_runner]`, a few seconds). A synthetic forum with planted
 cases of known outcome:
 - a shared nick merging two actors;
 - an ambiguous block across groups;
@@ -277,16 +277,16 @@ cases of known outcome:
 
 Checks:
 - PPR equals networkx; shortest path and common neighbours equal explicit enumeration;
-- R@k equals P@k·k of `ocena_rankingu.py`, and AUC is identical, on a fold with one test persona;
+- R@k equals P@k·k of `evaluate_ranking.py`, and AUC is identical, on a fold with one test persona;
 - the Monte Carlo p of the paired comparison agrees with the exact p from all 2⁶ sign patterns;
 - the "oracle" ranking gives R@k = 1;
 - evaluation with rankings computed in memory equals evaluation from files (the E6 route = the E2b route);
 - leak, missing file, a tampered ranking and a typo in the match file are rejected with exit code 2;
 - a deliberately broken counting rule is detected.
 
-## 8. E2b dry run on AZSecure `[e2b_units_grupa_id, e2b_units_attck, e2b_units_szeroko]`
+## 8. E2b dry run on AZSecure `[e2b_units_group_id, e2b_units_attck, e2b_units_broad]`
 
-**Input** `inputs/dopasowania_person.csv`: the outcome of the metadata review of part 1 §3 — 3 credible, 3 possible,
+**Input** `inputs/persona_matches.csv`: the outcome of the metadata review of part 1 §3 — 3 credible, 3 possible,
 2 excluded (persons in custody when the posts were written). A DanaBot candidate found later is **deliberately not
 listed**. Its match to the person named in the FBI complaint is our own inference, without confirmation in the data,
 so we do not publish it as a hit (proposal §4.8, risk of harm). Even with it, DanaBot would have a single actor on
@@ -306,7 +306,7 @@ protocol-level form of part 1's finding that labels are the blocker.
 detect the held-out actor? Part 1 used fixed seeds and scored all 301 members. Here the route is exactly the E2b one,
 and the other Conti members stay in the population as **unlabelled** personas, as they would in reality.
 
-**Design** (`scripts/e6_protokol.py`).
+**Design** (`scripts/e6_protocol.py`).
 - **Injection:** the functions of part 1 and §3 (mapping random / activity; q = 1.0 / 0.5 / 0.2; whole group or 30
   random members).
 - **Labels:** the pseudonyms of the ATT&CK group G0102 (Conti + TrickBot) that are nodes of the Conti graph — 19
@@ -317,11 +317,11 @@ and the other Conti members stay in the population as **unlabelled** personas, a
 
 **Command** (one forum × one mapping):
 ```
-python -I -X utf8 scripts/e6_protokol.py <data>/azsecure/grafy/rutor_eve_b.csv rutor <data>/conti/conti_krawedzie.csv <data>/ziarna/ziarna_v0.csv <data>/ziarna/etykiety_grupy.csv <data>/conti/e6p_rutor_los.csv 100 los q1.0,q0.5,q0.2 cala,los30 2000 0
-python -I -X utf8 scripts/e6_protokol_podsumuj.py <data>/conti/e6p_podsumowanie.txt <the four e6p_*.csv files>
+python -I -X utf8 scripts/e6_protocol.py <data>/azsecure/graphs/rutor_eve_b.csv rutor <data>/conti/conti_edges.csv <data>/seeds/seeds_v0.csv <data>/seeds/labels_groups.csv <data>/conti/e6p_rutor_random.csv 100 random q1.0,q0.5,q0.2 whole,rand30 2000 0
+python -I -X utf8 scripts/e6_protocol_summarize.py <data>/conti/e6p_summary.txt <the four e6p_*.csv files>
 ```
 
-**Results** (PPR α = 0.5; `e6p_podsumowanie.txt`, section "TABELA ZBIORCZA"; ranges over the two forums and two
+**Results** (PPR α = 0.5; `e6p_summary.txt`, section "SUMMARY TABLE"; ranges over the two forums and two
 mappings):
 
 | Scenario | q | Unit exists | Labelled actors | Power R@50 | Power after noise f = 0.2 | R@50 (mean) |
