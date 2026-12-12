@@ -1,4 +1,4 @@
-"""Tests of darkties.evaluation.metrics.  Run:  python -I -X utf8 tests/test_metrics.py
+"""Tests of darkties.evaluation.metrics.  Run:  uv run pytest tests/test_metrics.py
 
 Checks independent of the code under test:
   - AP, nDCG (binary and graded, full and @k), AUC — comparison with scikit-learn (another implementation), with ties;
@@ -8,15 +8,11 @@ Checks independent of the code under test:
   - command line — counters of positives without a score / seeds / population, exit code 2 on bad input;
   - "the test can fail" (B2): a deliberately broken metric must be detected.
 """
-import itertools, json, subprocess, sys, tempfile
+import itertools, json, subprocess, sys
 import numpy as np
+import pytest
 
 from darkties.evaluation import metrics as er
-
-try:
-    from sklearn.metrics import average_precision_score, ndcg_score, roc_auc_score
-except ImportError:  # sklearn is not a repository dependency — only a checking tool
-    average_precision_score = None
 
 K = (3, 5, 10)
 
@@ -37,10 +33,9 @@ def metrics_no_perm(s, z, k=K):
     return u.metrics(u.group[pos], z[pos], u.idcg(z[pos]))
 
 
-def t_sklearn():
-    if average_precision_score is None:
-        print("  (skipped: no scikit-learn)")
-        return
+def test_sklearn():
+    # scikit-learn is only a checking tool (dev dependency), not a dependency of the package
+    skm = pytest.importorskip("sklearn.metrics")
     rng = np.random.default_rng(1)
     for _ in range(400):
         N = int(rng.integers(4, 80))
@@ -50,11 +45,12 @@ def t_sklearn():
             y = (z > 0).astype(int)
             if not graded:
                 if len(np.unique(s)) == N:  # sklearn computes AP with ties differently from McSherry–Najork
-                    assert abs(m["AP"] - average_precision_score(y, s)) < 1e-12, ("AP", m["AP"], average_precision_score(y, s))
-                assert abs(m["AUC"] - roc_auc_score(y, s)) < 1e-12, "AUC"
-            assert abs(m["nDCG"] - ndcg_score([z], [s])) < 1e-12, "nDCG"
+                    ap = skm.average_precision_score(y, s)
+                    assert abs(m["AP"] - ap) < 1e-12, ("AP", m["AP"], ap)
+                assert abs(m["AUC"] - skm.roc_auc_score(y, s)) < 1e-12, "AUC"
+            assert abs(m["nDCG"] - skm.ndcg_score([z], [s])) < 1e-12, "nDCG"
             for k in K:
-                assert abs(m[f"nDCG@{k}"] - ndcg_score([z], [s], k=k)) < 1e-12, f"nDCG@{k}"
+                assert abs(m[f"nDCG@{k}"] - skm.ndcg_score([z], [s], k=k)) < 1e-12, f"nDCG@{k}"
 
 
 def ordering_metrics(p, z, k_list):
@@ -74,7 +70,7 @@ def ordering_metrics(p, z, k_list):
     return out
 
 
-def t_ties_mean():
+def test_ties_mean():
     """Every metric with ties = mean over all orderings consistent with the scores (McSherry–Najork)."""
     rng = np.random.default_rng(2)
     for i in range(150):
@@ -88,7 +84,7 @@ def t_ties_mean():
             assert abs(m[n] - exp) < 1e-12, (n, m[n], exp, s, z)
 
 
-def t_extremes():
+def test_extremes():
     s = np.arange(20, 0, -1).astype(float)
     z = np.zeros(20)
     z[:4] = 1
@@ -99,7 +95,7 @@ def t_extremes():
     assert abs(m["AUC"]) < 1e-12
 
 
-def t_noise():
+def test_noise():
     rng = np.random.default_rng(3)
     for i in range(1500):
         N = int(rng.integers(5, 12))
@@ -121,7 +117,7 @@ def t_noise():
                     assert result[n] <= other[n] + 1e-12, ("noise is not the worst case", n, result[n], other[n], s, z)
 
 
-def t_perm():
+def test_perm():
     s = np.arange(300, 0, -1).astype(float)
     z = np.zeros(300)
     z[:5] = 1
@@ -143,7 +139,7 @@ def t_perm():
     assert np.mean(agree) < 0.03, ("p_perm vs hypergeom", np.mean(agree))
 
 
-def t_matched():
+def test_matched():
     rng = np.random.default_rng(5)
     N = 400
     X = rng.normal(size=(N, 2))
@@ -172,8 +168,8 @@ def write(path, header, rows):
         f.write(header + "\n" + "".join(w + "\n" for w in rows))
 
 
-def t_cli():
-    d = tempfile.mkdtemp(prefix="test_evaluate_")
+def test_cli(tmp_path):
+    d = str(tmp_path)
     personas = [f"f:p{i}" for i in range(60)]
     write(f"{d}/ranking.csv", "persona,score", [f"{p},{60 - i}" for i, p in enumerate(personas[:50])])
     write(f"{d}/labels.csv", "persona,tier", ["f:p1,gold", "f:p3,silver", "f:p55,gold", "f:p0,gold", "x:outside,gold"])
@@ -205,49 +201,29 @@ def t_cli():
     assert p.returncode == 2 and "missing columns" in p.stderr, (p.returncode, p.stderr)
 
 
-def t_can_fail():
-    if average_precision_score is None:
-        return
+def test_sklearn_check_detects_broken_ap(monkeypatch):
+    """The test can fail (B2): AP shifted by 1e-6 must be caught by the comparison with scikit-learn."""
+    pytest.importorskip("sklearn.metrics")
     orig = er.Layout.metrics
 
     def broken(self, gr, z, idcg):
         m = orig(self, gr, z, idcg)
         m["AP"] += 1e-6
         return m
-    er.Layout.metrics = broken
-    try:
-        t_sklearn()
-    except AssertionError:
-        pass
-    else:
-        raise AssertionError("the scikit-learn test did not detect the broken AP metric")
-    finally:
-        er.Layout.metrics = orig
+    monkeypatch.setattr(er.Layout, "metrics", broken)
+    with pytest.raises(AssertionError):
+        test_sklearn()
 
-    def ap_sklearn(self, gr, z, idcg):  # sklearn convention for ties — wrong with respect to McSherry–Najork
+
+def test_ties_check_detects_sklearn_convention(monkeypatch):
+    """AP with ties in the scikit-learn convention (wrong with respect to McSherry–Najork) must be caught."""
+    orig = er.Layout.metrics
+
+    def ap_sklearn(self, gr, z, idcg):
         m = orig(self, gr, z, idcg)
         gs = np.sort(gr)
         m["AP"] = float((np.searchsorted(gs, gs, side="right") / self.cum_size[gs]).sum() / len(gr))
         return m
-    er.Layout.metrics = ap_sklearn
-    try:
-        t_ties_mean()
-    except AssertionError:
-        return
-    finally:
-        er.Layout.metrics = orig
-    raise AssertionError("the ties test did not distinguish AP in the sklearn convention from the mean over orderings")
-
-
-if __name__ == "__main__":
-    errors = 0
-    for name, t in list(globals().items()):
-        if name.startswith("t_") and callable(t):
-            try:
-                t()
-                print(f"OK     {name}")
-            except AssertionError as e:
-                errors += 1
-                print(f"ERROR  {name}: {e}")
-    print("ALL OK" if errors == 0 else f"ERRORS: {errors}")
-    sys.exit(1 if errors else 0)
+    monkeypatch.setattr(er.Layout, "metrics", ap_sklearn)
+    with pytest.raises(AssertionError):
+        test_ties_mean()

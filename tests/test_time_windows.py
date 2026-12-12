@@ -1,11 +1,12 @@
 """Tests of darkties.graphs.time_windows. Run:
-    python -I -X utf8 tests/test_time_windows.py                       # synthetic world + mutations
-    python -I -X utf8 tests/test_time_windows.py --data data/azsecure  # + regression on the data: without a
-                                                                            #   window files identical to graphs/
-                                                                            #   (darkties.graphs.reply_graph, darkties.graphs.quote_graph)
-Prints ALL OK or stops at the first error (rule B2: mutations must be detected).
+    uv run pytest tests/test_time_windows.py                                  # synthetic world + mutations
+    uv run pytest tests/test_time_windows.py --azsecure-dir data/azsecure     # + regression on the data: without a
+                                                                              #   window files identical to graphs/
+Mutation tests deliberately break the module and check that the checks detect it (rule B2).
 """
 import csv, filecmp, os, sqlite3, subprocess, sys, tempfile
+
+import pytest
 
 from darkties.graphs import time_windows as G
 
@@ -50,7 +51,7 @@ def edges(folder, forum, var):
         if os.path.exists(p) else None
 
 
-def tests():
+def check_windows():
     assert G.in_window("2015-12-31T23:59:00", "2015", "2015") and not G.in_window("2016-01-01T00:00:00", None, "2015")
     assert G.in_window(None, None, None) and not G.in_window(None, "2015", None)
     with tempfile.TemporaryDirectory() as folder:
@@ -82,45 +83,33 @@ def tests():
         assert r.returncode == 2
 
 
-def data_regression(target):
-    """Without a window the files are identical to the full graphs from darkties.graphs.reply_graph and darkties.graphs.quote_graph."""
-    full_dir = os.path.join(target, "graphs")
-    with tempfile.TemporaryDirectory() as folder:
-        G.run(os.path.join(target, "azsecure.sqlite"), os.path.join(target, "a7_quotes.csv"), folder)
-        files = sorted(n for n in os.listdir(folder) if n.endswith(".csv"))
-        assert files == sorted(n for n in os.listdir(full_dir) if n.endswith(".csv")), "different set of files"
-        diff = [n for n in files if not filecmp.cmp(os.path.join(folder, n), os.path.join(full_dir, n), shallow=False)]
-        assert not diff, f"different from the full graphs: {diff}"
-        return len(files)
+def test_windows():
+    check_windows()
 
 
-def mutations():
-    detected = []
-    old = G.in_window
-    G.in_window = lambda d, start, end: True  # window ignored
-    try:
-        tests()
-    except AssertionError:
-        detected.append("window ignored")
-    finally:
-        G.in_window = old
-    old = G.EDGE_METHODS_A
-    G.EDGE_METHODS_A = ("post_id", "nick_thread", "nick_forum")  # quotes outside the main graph
-    try:
-        tests()
-    except AssertionError:
-        detected.append("quote methods")
-    finally:
-        G.EDGE_METHODS_A = old
-    assert detected == ["window ignored", "quote methods"], f"mutations not detected: {detected}"
-    return detected
+MUTATIONS = {
+    "window ignored": lambda mp: mp.setattr(G, "in_window", lambda d, start, end: True),
+    # quotes resolved only by nick on the forum enter the graph
+    "quote methods": lambda mp: mp.setattr(G, "EDGE_METHODS_A", ("post_id", "nick_thread", "nick_forum")),
+}
 
 
-if __name__ == "__main__":
-    tests()
-    print("tests: OK")
-    print("mutations detected:", ", ".join(mutations()))
-    tests()
-    if "--data" in sys.argv:
-        print(f"regression on the data: {data_regression(sys.argv[sys.argv.index('--data') + 1])} identical files")
-    print("ALL OK")
+@pytest.mark.parametrize("mutation", list(MUTATIONS))
+def test_mutation_detected(monkeypatch, mutation):
+    """Every mutation must make the checks fail (rule B2); monkeypatch restores the module afterwards."""
+    MUTATIONS[mutation](monkeypatch)
+    with pytest.raises(AssertionError):
+        check_windows()
+
+
+def test_full_graphs_on_data(azsecure_dir, tmp_path):
+    """Regression on the real data (needs --azsecure-dir <data>/azsecure; skipped otherwise): without a window the
+    files are identical to the full graphs from darkties.graphs.reply_graph and darkties.graphs.quote_graph."""
+    full_dir = os.path.join(azsecure_dir, "graphs")
+    folder = str(tmp_path)
+    G.run(os.path.join(azsecure_dir, "azsecure.sqlite"), os.path.join(azsecure_dir, "a7_quotes.csv"), folder)
+    files = sorted(n for n in os.listdir(folder) if n.endswith(".csv"))
+    assert files, "no graph files were written"
+    assert files == sorted(n for n in os.listdir(full_dir) if n.endswith(".csv")), "different set of files"
+    diff = [n for n in files if not filecmp.cmp(os.path.join(folder, n), os.path.join(full_dir, n), shallow=False)]
+    assert not diff, f"different from the full graphs: {diff}"

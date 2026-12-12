@@ -1,9 +1,11 @@
-"""Tests of the quote parser and resolution (darkties.graphs.quote_graph) on synthetic HTML built after the skeletons from the probe
-darkties.graphs.quote_structure (2026-12-06). Run:
-    python -I -X utf8 tests/test_quote_graph.py
-Prints ALL OK or stops at the first error; at the end a mutation test (rule B2).
+"""Tests of the quote parser and resolution (darkties.graphs.quote_graph) on synthetic HTML built after the skeletons
+from the probe darkties.graphs.quote_structure (2026-12-06). Run:
+    uv run pytest tests/test_quote_graph.py
+Mutation tests deliberately break the parser and check that the checks detect it (rule B2).
 """
 import sqlite3
+
+import pytest
 
 from darkties.graphs import quote_graph as A
 
@@ -51,7 +53,7 @@ def top(h):
     return [(c["nick"], c["pid"]) for c in A.html_quotes(h) if c["top"]]
 
 
-def tests():
+def check_quotes():
     assert top(XENFORO) == [("Ala Kot", 501)], top(XENFORO)
     assert top(XENFORO_NO_LINK) == [("Bob", None)], top(XENFORO_NO_LINK)  # a user link inside the content is ignored
     assert top(XENFORO_ANON) == [(None, None)], top(XENFORO_ANON)
@@ -91,60 +93,40 @@ def tests():
     assert F.resolve(600, c(None)) == (None, "anonymous", None, None)
 
 
-def mutations():
-    detected = []
-    old = A.CONTAINER_CLASSES
-    A.CONTAINER_CLASSES = old - {"quotebox"}
-    try:
-        tests()
-    except AssertionError:
-        detected.append("FluxBB container")
-    finally:
-        A.CONTAINER_CLASSES = old
-    old = A.attribution_link
-    A.attribution_link = lambda t, i: True
-    try:
-        tests()
-    except AssertionError:
-        detected.append("any link as attribution")
-    finally:
-        A.attribution_link = old
-    old = A.is_container
-
-    def broad_containers(tokens, i):
-        _, tag, at = tokens[i]
-        if tag == "td" and "alt2" in at.get("class", ""):
-            return "td.alt2"
-        if tag == "blockquote" and "class" not in at:
-            return "blockquote"
-        return old(tokens, i)
-    A.is_container = broad_containers
-    try:
-        tests()
-    except AssertionError:
-        detected.append("broad containers")
-    finally:
-        A.is_container = old
-    old = A.Forum.resolve
-
-    def no_thread_check(self, pid, c):
-        w = old(self, pid, c)
-        return (w[0], "nick_thread", None, True) if w[1] == "nick_forum" else w
-    A.Forum.resolve = no_thread_check
-    try:
-        tests()
-    except AssertionError:
-        detected.append("thread check")
-    finally:
-        A.Forum.resolve = old
-    assert detected == ["FluxBB container", "any link as attribution", "broad containers", "thread check"], \
-        f"mutations not detected: {detected}"
-    return detected
+def test_quotes():
+    check_quotes()
 
 
-if __name__ == "__main__":
-    tests()
-    print("tests: OK")
-    print("mutations detected:", ", ".join(mutations()))
-    tests()
-    print("ALL OK")
+IS_CONTAINER, RESOLVE = A.is_container, A.Forum.resolve
+
+
+def broad_containers(tokens, i):
+    """Mutation: any td.alt2 and any <blockquote> without a class count as a quote container."""
+    _, tag, at = tokens[i]
+    if tag == "td" and "alt2" in at.get("class", ""):
+        return "td.alt2"
+    if tag == "blockquote" and "class" not in at:
+        return "blockquote"
+    return IS_CONTAINER(tokens, i)
+
+
+def no_thread_check(self, pid, c):
+    """Mutation: a nick found anywhere on the forum is accepted as if it wrote earlier in the thread."""
+    w = RESOLVE(self, pid, c)
+    return (w[0], "nick_thread", None, True) if w[1] == "nick_forum" else w
+
+
+MUTATIONS = {
+    "FluxBB container": lambda mp: mp.setattr(A, "CONTAINER_CLASSES", A.CONTAINER_CLASSES - {"quotebox"}),
+    "any link as attribution": lambda mp: mp.setattr(A, "attribution_link", lambda t, i: True),
+    "broad containers": lambda mp: mp.setattr(A, "is_container", broad_containers),
+    "thread check": lambda mp: mp.setattr(A.Forum, "resolve", no_thread_check),
+}
+
+
+@pytest.mark.parametrize("mutation", list(MUTATIONS))
+def test_mutation_detected(monkeypatch, mutation):
+    """Every mutation must make the checks fail (rule B2); monkeypatch restores the module afterwards."""
+    MUTATIONS[mutation](monkeypatch)
+    with pytest.raises(AssertionError):
+        check_quotes()

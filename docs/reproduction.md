@@ -68,7 +68,10 @@ uv sync
 uv run python -I -X utf8 -m darkties.reproduce --data-dir data
 ```
 
-This runs five step groups (`test`, `download`, `build`, `analyze`, `verify`) and stops at the first failing step. Times
+The unit tests alone (synthetic data, no download, about 15 s): `uv run pytest`. The regression test on the real
+data runs only with `--azsecure-dir data/azsecure`; without it it is reported as skipped.
+
+The reproduction command runs five step groups (`test`, `download`, `build`, `analyze`, `verify`) and stops at the first failing step. Times
 were measured on the full run from an empty data directory of 2026-11-29 (section 8: `--jobs 8`, Windows 10, 12-core
 CPU, data on an encrypted volume; AZSecure archives copied in beforehand, so their 271 MB download is not included).
 Times of the simulation runs are per run, with up to 8 runs in parallel; a run alone is faster (E6 base runs alone:
@@ -76,7 +79,7 @@ Times of the simulation runs are per run, with up to 8 runs in parallel; a run a
 
 | Group | Step | Script | Output in `data/` | Approx. time |
 |---|---|---|---|---|
-| test | unit tests of the metrics, folds and runner (synthetic data, no download) | `tests/test_metrics.py`, `tests/test_folds_runner.py` | — (prints `ALL OK`) | ~10 s + ~5 s |
+| test | unit tests of the metrics, folds and runner (synthetic data, no download) | `tests/test_metrics.py`, `tests/test_folds_runner.py` | — (pytest summary) | ~10 s + ~5 s |
 | test | unit tests of the quote parser, L1 linking, contact search and time-window graphs (part 3) | `tests/test_quote_graph.py`, `tests/test_account_linking.py`, `tests/test_profile_contacts.py`, `tests/test_contact_search.py`, `tests/test_time_windows.py` | — | seconds each |
 | download | DOJ press releases | `src/darkties/acquisition/doj_press_releases.py` | `doj_2026-11-17/` | ~2 min |
 | download | AZSecure archives (Wayback) | `src/darkties/acquisition/azsecure.py` | `azsecure/raw/`, `azsecure/MANIFEST.csv` (271 MB) | ~1 min when the archives are present (index queries only); the download itself not measured |
@@ -94,7 +97,7 @@ Times of the simulation runs are per run, with up to 8 runs in parallel; a run a
 | analyze | contact identifiers: profile fields, OFAC e-mails, search in posts (part 3 §4) | `src/darkties/labels/profile_contacts.py`, `src/darkties/labels/ofac_contacts.py`, `src/darkties/labels/contact_search.py` | `azsecure/author_contacts.csv`, `ofac/ofac_cyber_contacts.csv`, `azsecure/a64_contacts.csv` | minutes (reads the raw dumps) |
 | analyze | W1.2 structure profile, reply graphs | `src/darkties/graphs/thread_profile.py`, `src/darkties/graphs/reply_graph.py` | `azsecure/w12_*`, `azsecure/graphs/` | ~10 s |
 | analyze | A7 quote structure probe, quote graph (a) and union (ab), impact (part 3 §5) | `src/darkties/graphs/quote_structure.py`, `src/darkties/graphs/quote_graph.py`, `src/darkties/experiments/quote_impact.py` | `azsecure/a7_*`, `azsecure/graphs/*_eve_{a,ab}.csv` | minutes (reads the raw dumps) |
-| analyze | time-window graph tool: regression against all full graphs (part 3 §7) | `tests/test_time_windows.py --data` | — | ~1 min |
+| analyze | time-window graph tool: regression against all full graphs (part 3 §7) | `tests/test_time_windows.py --azsecure-dir` | — | ~1 min |
 | analyze | W1.3/W1.4 synthetic injection (4 runs) + summaries | `src/darkties/experiments/synthetic_injection.py`, `src/darkties/experiments/synthetic_injection_summary.py` | `azsecure/w13_*` | 20 s – 3.5 min per run |
 | analyze | E6 Conti injection (RuTor, AntiChat) + summaries | `src/darkties/experiments/e6/injection.py`, `src/darkties/experiments/e6/summary.py` | `conti/e6_*` | ~12 min / ~43 min per run |
 | analyze | E6 with the union graph (ab) as host (2 runs) + summaries + comparison with (b) (part 3 §5) | `src/darkties/experiments/e6/injection.py`, `src/darkties/experiments/e6/summary.py`, `src/darkties/experiments/e6/quote_host_comparison.py` | `conti/e6_{rutor,antichat}_ab*`, `conti/e6_ab_comparison.txt` | as the E6 base runs |

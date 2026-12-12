@@ -1,11 +1,12 @@
 """Tests of the fold generator (darkties.evaluation.folds), reference methods (darkties.ranking.baselines) and the runner
 (darkties.evaluation.runner) on a synthetic world with a known answer. Run:
-    python -I -X utf8 tests/test_folds_runner.py
-Prints ALL OK or stops at the first error (AssertionError).
+    uv run pytest tests/test_folds_runner.py
+The world, its folds (p/) and the reference rankings (r/) are built once per module (fixtures `world`, `rankings`).
 """
-import csv, hashlib, json, math, os, shutil, tempfile
+import csv, hashlib, json, math, os, shutil
 import networkx as nx
 import numpy as np
+import pytest
 
 from darkties.evaluation import folds as BF
 from darkties.ranking import baselines as BR
@@ -32,7 +33,7 @@ def sha(sc):
     return hashlib.sha256(open(sc, "rb").read()).hexdigest()
 
 
-def world(d):
+def build_world(d):
     """Forum f1: 400 random personas + group G1 (5 blocks by the rules, densely connected) and G2 (2 blocks)."""
     rng = np.random.default_rng(7)
     others = [f"u{i:03d}" for i in range(400)]
@@ -84,21 +85,39 @@ def world(d):
     return G
 
 
-def generate(d, out, *extra):
-    return BF.main(["--labels", f"{d}/lab.csv", "--groups", f"{d}/gr.csv", "--matches", f"{d}/mt.csv",
+def generate(d, out, *extra, matches="mt.csv"):
+    return BF.main(["--labels", f"{d}/lab.csv", "--groups", f"{d}/gr.csv", "--matches", f"{d}/{matches}",
                     "--population-graph", f"f1={d}/f1.csv", "--population-graph", f"f2={d}/f2.csv",
                     "--out", out, "--null", "20", *extra])
 
 
-def code(fun, *args):
+def code(fun, *args, **kw):
     try:
-        return fun(*args)
+        return fun(*args, **kw)
     except SystemExit as e:
         return e.code
 
 
-def t_generator(d):
+@pytest.fixture(scope="module")
+def world(tmp_path_factory):
+    """(directory, networkx graph of f1): synthetic world with the folds of the default run in <d>/p."""
+    d = str(tmp_path_factory.mktemp("folds"))
+    Gnx = build_world(d)
     assert generate(d, f"{d}/p") == 0
+    return d, Gnx
+
+
+@pytest.fixture(scope="module")
+def rankings(world):
+    """Directory with reference rankings (<d>/r: all baselines + an oracle ranking) for the folds in <d>/p."""
+    d, _ = world
+    assert BR.main(["--folds", f"{d}/p", "--graph", f"f1={d}/f1.csv", "--out", f"{d}/r"]) == 0
+    oracle(d, f"{d}/p", f"{d}/r")
+    return d
+
+
+def test_generator(world):
+    d, _ = world
     man = json.load(open(f"{d}/p/manifest.json", encoding="utf-8"))
     assert set(man["units"]) == {"f1__G1", "f1__G2"}, man["units"].keys()
     rej = {o["unit"]: o for o in man["rejected"]}
@@ -137,11 +156,11 @@ def t_generator(d):
     assert set(ma["units"]) == {"f1__G9001", "f1__G2"} and ma["units"]["f1__G9001"]["blocks"] == 5
     bla = read(f"{d}/pa/f1__G9001/blocks.csv")
     assert [w["actors"] for w in bla if w["persona"] == "f1:dup"] == ["a4|a5"]
-    print("t_generator OK")
 
 
-def t_categories(d):
+def test_categories(world):
     """D15: category `outside` skipped, `collaboration` = L2; unit `class`; scheme `group` (leave one group out)."""
+    d, _ = world
     FG = ["group_id", "name", "type", "category", "attck", "notes"]
 
     def gen(cat_g2, mt, out, *extra):
@@ -188,19 +207,19 @@ def t_categories(d):
                                                          "f1:g9"}, test_g2
     # 5. bad category → exit code 2
     assert code(gen, "unknown", f"{d}/mt.csv", "k6") == 2
-    print("t_categories OK")
 
 
-def t_deterministic(d):
+def test_deterministic(world):
+    d, _ = world
     assert generate(d, f"{d}/p2") == 0
     for f in ["folds.csv", "folds_null.csv", "population.csv", "blocks.csv"]:
         assert sha(f"{d}/p/f1__G1/{f}") == sha(f"{d}/p2/f1__G1/{f}"), f
     assert generate(d, f"{d}/p3", "--seed", "1") == 0
     assert sha(f"{d}/p/f1__G1/folds_null.csv") != sha(f"{d}/p3/f1__G1/folds_null.csv")
-    print("t_deterministic OK")
 
 
-def t_validation_fails(d):
+def test_validation_fails(world):
+    d, _ = world
     fo = read(f"{d}/p/f1__G1/folds.csv")
     blocks = sorted({w["block"] for w in fo if w["block"]})
     BF.validate(fo, blocks)
@@ -210,20 +229,17 @@ def t_validation_fails(d):
             w["role"] = "test"
             break
     for case in (bad, [w for w in fo if w["fold_id"] != "loo_b02"]):
-        try:
+        with pytest.raises(BF.ValidationError):
             BF.validate(case, blocks)
-            raise AssertionError("validation did not detect the error")
-        except BF.ValidationError:
-            pass
-    shutil.copy(f"{d}/mt.csv", f"{d}/mt_ok.csv")
-    with open(f"{d}/mt.csv", "a", encoding="utf-8") as f:
+    # a match row whose pseudonym is not in the labels (written to a copy, the shared mt.csv stays intact)
+    shutil.copy(f"{d}/mt.csv", f"{d}/mt_typo.csv")
+    with open(f"{d}/mt_typo.csv", "a", encoding="utf-8") as f:
         f.write("Typo,f1:u001,credible,\n")
-    assert code(generate, d, f"{d}/pz") == 2
-    shutil.copy(f"{d}/mt_ok.csv", f"{d}/mt.csv")
-    print("t_validation_fails OK")
+    assert code(generate, d, f"{d}/pz", matches="mt_typo.csv") == 2
 
 
-def t_baselines(d, Gnx):
+def test_baselines(world):
+    d, Gnx = world
     G = BR.Graph(f"{d}/f1.csv", "f1")
     z = [G.idx["f1:g1a"], G.idx["f1:g3"]]
     for a in (0.5, 0.85):
@@ -241,7 +257,7 @@ def t_baselines(d, Gnx):
     ws = BR.rank(G, "common", z, 0)
     assert all(ws[G.idx[p]] == cn[p] for p in Gnx.nodes)
     assert np.array_equal(BR.rank(G, "random", z, 5), BR.rank(G, "random", [], 5))
-    print("t_baselines OK (PPR = networkx to 1e-9; shortest path and common neighbours = explicit enumeration)")
+    # PPR = networkx to 1e-9; shortest path and common neighbours = explicit enumeration
 
 
 def oracle(d, folds_dir, out):
@@ -261,9 +277,8 @@ def run_eval(d, *extra):
                     "--perm", str(PERM), "--graph", f"f1={d}/f1.csv", *extra])
 
 
-def t_runner(d):
-    assert BR.main(["--folds", f"{d}/p", "--graph", f"f1={d}/f1.csv", "--out", f"{d}/r"]) == 0
-    oracle(d, f"{d}/p", f"{d}/r")
+def test_runner(rankings):
+    d = rankings
     assert run_eval(d, "--features", f"{d}/features.csv", "--null-method", "ppr0.5", "--per-block", f"{d}/nb.csv") == 0
     W = json.load(open(f"{d}/w.json", encoding="utf-8"))
     ide = W["methods"]["oracle"]["schemes"]["loo"]
@@ -300,11 +315,11 @@ def t_runner(d):
         assert abs(o["p_two_sided"] - p_ex) < 4 * math.sqrt(p_ex * (1 - p_ex) / PERM) + 2 / PERM, (mm, o, p_ex)
         assert o["p_holm"] >= o["p_two_sided"]
     assert {w["actors"] for w in nb if w["scheme"] == "loo" and w["unit"] == "f1__G1"} == {"a1", "a2", "a3", "a6"}
-    print("t_runner OK")
 
 
-def t_agreement_with_evaluate_ranking(d):
-    """Fold with one test persona: R@k = P@k·k from evaluate_ranking, identical AUC (independent implementation)."""
+def test_agreement_with_metrics(rankings):
+    """Fold with one test persona: R@k = P@k·k from evaluation.metrics, identical AUC (independent implementation)."""
+    d = rankings
     fd = BR.read_folds(f"{d}/p/f1__G1/folds.csv", {"loo"})
     fid = next(f for f, v in fd.items() if len(v["test"]) == 1)
     pop = [w["persona"] for w in read(f"{d}/p/f1__G1/population.csv")]
@@ -319,10 +334,9 @@ def t_agreement_with_evaluate_ranking(d):
         for k in (10, 50, 200):
             assert abs(P.arr[f"R@{k}"][i] - o[f"P@{k}"]["value"] * k) < 1e-12
         assert abs(P.arr["AUC"][i] - o["AUC"]["value"]) < 1e-12
-    print("t_agreement_with_evaluate_ranking OK")
 
 
-def t_counting_vs_sorting():
+def test_counting_vs_sorting():
     """Two ways of computing (sorting in Fold — conditional test; counting — full test) must agree with ties;
     a mutation of counting (>= instead of >) must be detected."""
     rng = np.random.default_rng(3)
@@ -339,27 +353,33 @@ def t_counting_vs_sorting():
             assert abs(EF.hit(k, ab, ti) - P.arr[f"R@{k}"][i]) < 1e-12
         ab2 = int((w_E >= w_E[i]).sum()) - 1
         bad += any(abs(EF.hit(k, ab2, ti) - P.arr[f"R@{k}"][i]) > 1e-12 for k in (10, 50, 200))
-    assert bad > 0
-    print("t_counting_vs_sorting OK (mutation detected)")
+    assert bad > 0  # the mutation (>= instead of >) is detected
 
 
-def t_runner_errors(d):
+def test_runner_errors(rankings):
+    """Missing ranking file and a ranking inconsistent with the method → exit code 2 (files restored afterwards)."""
+    d = rankings
     sc = f"{d}/r/degree/f1__G1/loo_b02.csv"
     shutil.move(sc, sc + ".bak")
-    assert code(run_eval, d, "--methods", "degree") == 2
-    shutil.move(sc + ".bak", sc)
+    try:
+        assert code(run_eval, d, "--methods", "degree") == 2
+    finally:
+        shutil.move(sc + ".bak", sc)
     sc = f"{d}/r/ppr0.5/f1__G1/loo_b01.csv"
     shutil.copy(sc, sc + ".bak")
-    rows = read(sc)
-    rows[0]["score"] = str(float(rows[0]["score"]) * 1.01 + 1e-6)
-    write(sc, ["persona", "score"], [(w["persona"], w["score"]) for w in rows])
-    assert code(run_eval, d, "--methods", "ppr0.5", "--null-method", "ppr0.5", "--schemes", "loo") == 2
-    shutil.move(sc + ".bak", sc)
-    print("t_runner_errors OK (missing file and inconsistent ranking → exit code 2)")
+    try:
+        rows = read(sc)
+        rows[0]["score"] = str(float(rows[0]["score"]) * 1.01 + 1e-6)
+        write(sc, ["persona", "score"], [(w["persona"], w["score"]) for w in rows])
+        assert code(run_eval, d, "--methods", "ppr0.5", "--null-method", "ppr0.5", "--schemes", "loo") == 2
+    finally:
+        shutil.move(sc + ".bak", sc)
 
 
-def t_in_memory_provider(d):
-    """Evaluation with rankings computed in memory (E6 track, darkties.experiments.e6.protocol) = evaluation from files (E2b track)."""
+def test_in_memory_provider(rankings):
+    """Evaluation with rankings computed in memory (E6 track, darkties.experiments.e6.protocol) = evaluation from
+    files (E2b track)."""
+    d = rankings
     G = BR.Graph(f"{d}/f1.csv", "f1")
     fo = {u: BR.read_folds(f"{d}/p/{u}/folds.csv") for u in ("f1__G1", "f1__G2")}
 
@@ -378,35 +398,10 @@ def t_in_memory_provider(d):
             assert a["descriptive"] == b["descriptive"] and a["conditional_test"] == b["conditional_test"], (m, s)
     assert A["methods"]["ppr0.5"]["schemes"]["loo"]["full_test"] == B["methods"]["ppr0.5"]["schemes"]["loo"]["full_test"]
     assert A["comparisons"] == B["comparisons"]
-    print("t_in_memory_provider OK (E6 track = E2b track)")
 
 
-def t_no_units(d):
+def test_no_units(rankings):
+    d = rankings
     assert generate(d, f"{d}/p0", "--min-blocks", "10") == 0
     assert EF.main(["--folds", f"{d}/p0", "--rankings", f"{d}/r", "--out", f"{d}/w0.json"]) == 0
     assert "note" in json.load(open(f"{d}/w0.json", encoding="utf-8"))
-    print("t_no_units OK")
-
-
-def main():
-    d = tempfile.mkdtemp(prefix="test_folds_")
-    try:
-        Gnx = world(d)
-        t_generator(d)
-        t_categories(d)
-        t_deterministic(d)
-        t_validation_fails(d)
-        t_baselines(d, Gnx)
-        t_runner(d)
-        t_agreement_with_evaluate_ranking(d)
-        t_counting_vs_sorting()
-        t_runner_errors(d)
-        t_in_memory_provider(d)
-        t_no_units(d)
-    finally:
-        shutil.rmtree(d, ignore_errors=True)
-    print("ALL OK")
-
-
-if __name__ == "__main__":
-    main()

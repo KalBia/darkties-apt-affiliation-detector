@@ -1,9 +1,10 @@
 """Tests of the L1 account linking module v0 (darkties.labels.account_linking) on a synthetic database. Run:
-    python -I -X utf8 tests/test_account_linking.py
-Prints ALL OK or stops at the first error. At the end a mutation test: deliberately breaks the module and checks that
-the tests detect it (rule B2).
+    uv run pytest tests/test_account_linking.py
+Mutation tests deliberately break the module and check that the checks detect it (rule B2).
 """
 import csv, math, os, re, sqlite3, subprocess, sys, tempfile
+
+import pytest
 
 from darkties.labels import account_linking as L
 
@@ -58,7 +59,7 @@ def world(folder):
     return db, seeds, cons
 
 
-def tests():
+def check_linking():
     # unit keys
     assert L.key_translit("Гриб") == "grib"
     assert L.key_homoglyph("Bеntley") == "bentley" and L.norm_w11("Bеntley") != "bentley"
@@ -141,49 +142,22 @@ def tests():
             assert k in pairs and pairs[k]["match_type"] == r["match"], (k, r["match"], pairs.get(k, {}).get("match_type"))
 
 
-def mutations():
-    """Every mutation must make the tests fail."""
-    detected = []
-    old = L.TRANSLIT["г"]
-    L.TRANSLIT["г"] = "x"
-    try:
-        tests()
-    except AssertionError:
-        detected.append("transliteration table")
-    finally:
-        L.TRANSLIT["г"] = old
-    old = L.MIN_LEN_EDIT
-    L.MIN_LEN_EDIT = 5
-    try:
-        tests()
-    except AssertionError:
-        detected.append("edit1 length threshold")
-    finally:
-        L.MIN_LEN_EDIT = old
-    old = L.SLUG_FORUMS
-    L.SLUG_FORUMS = old | {"f1"}  # decoding and truncation also on a forum without slugs
-    try:
-        tests()
-    except AssertionError:
-        detected.append("scope of slug forums")
-    finally:
-        L.SLUG_FORUMS = old
-    old = L._SLUG_PCT
-    L._SLUG_PCT = re.compile(r"(?!x)x")  # %XX decoding switched off
-    try:
-        tests()
-    except AssertionError:
-        detected.append("%XX decoding")
-    finally:
-        L._SLUG_PCT = old
-    assert detected == ["transliteration table", "edit1 length threshold", "scope of slug forums", "%XX decoding"], \
-        f"mutations not detected: {detected}"
-    return detected
+def test_linking():
+    check_linking()
 
 
-if __name__ == "__main__":
-    tests()
-    print("tests: OK")
-    print("mutations detected:", ", ".join(mutations()))
-    tests()  # after restoring the module they pass again
-    print("ALL OK")
+MUTATIONS = {
+    "transliteration table": lambda mp: mp.setitem(L.TRANSLIT, "г", "x"),
+    "edit1 length threshold": lambda mp: mp.setattr(L, "MIN_LEN_EDIT", 5),
+    # decoding and truncation also on a forum without slugs
+    "scope of slug forums": lambda mp: mp.setattr(L, "SLUG_FORUMS", L.SLUG_FORUMS | {"f1"}),
+    "%XX decoding": lambda mp: mp.setattr(L, "_SLUG_PCT", re.compile(r"(?!x)x")),  # decoding switched off
+}
+
+
+@pytest.mark.parametrize("mutation", list(MUTATIONS))
+def test_mutation_detected(monkeypatch, mutation):
+    """Every mutation must make the checks fail (rule B2); monkeypatch restores the module afterwards."""
+    MUTATIONS[mutation](monkeypatch)
+    with pytest.raises(AssertionError):
+        check_linking()

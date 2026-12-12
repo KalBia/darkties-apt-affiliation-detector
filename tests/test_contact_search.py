@@ -1,14 +1,16 @@
 """Test darkties.labels.contact_search on synthetic dumps (no real data).
 
 Usage:
-    python -I -X utf8 tests/test_contact_search.py
+    uv run pytest tests/test_contact_search.py
 
 Checks: ICQ with separators and the context flag, no hit inside a longer number, Jabber with [at]/[dot], no hit after
 a letter before the identifier or with a longer domain, an e-mail as an HTML entity only in the HTML column, a full
 stop at the end of a sentence, a signature in a CSV dump, dates from the database (and a missing date), the CLI with
 two contact files. Mutations (plain "@" only, ICQ without digit boundaries) must be detected.
 """
-import csv, os, re, shutil, sqlite3, subprocess, sys, tempfile, zipfile
+import csv, os, re, sqlite3, subprocess, sys, zipfile
+
+import pytest
 
 from darkties.labels import contact_search as A
 
@@ -66,58 +68,49 @@ def check(tmp):
     return [] if as_set(hits) == EXPECTED else [f"hits {sorted(as_set(hits), key=str)} != {sorted(EXPECTED, key=str)}"]
 
 
-def main():
-    tmp = tempfile.mkdtemp()
-    errors = []
-    try:
-        build(tmp)
-        errors += check(tmp)
-        # CLI path with the database: dates
-        out = os.path.join(tmp, "out.csv")
-        p = subprocess.run([sys.executable, "-I", "-X", "utf8", "-m", "darkties.labels.contact_search",
-                            "--azsecure", tmp, "--db", os.path.join(tmp, "db.sqlite"),
-                            "--contacts", os.path.join(tmp, "k1.csv"), os.path.join(tmp, "k2.csv"), "--out", out],
-                           capture_output=True, text=True, encoding="utf-8")
-        if p.returncode != 0:
-            errors.append(f"CLI exit {p.returncode}: {p.stderr[-300:]}")
-        else:
-            with open(out, encoding="utf-8") as f:
-                rows = list(csv.DictReader(f))
-            dates = {r["author"]: r["date"] for r in rows}
-            if len(rows) != len(EXPECTED) or dates.get("alfa") != "2010-05-01T12:00:00" or dates.get("zeta") != "":
-                errors.append(f"CLI: rows {len(rows)}, dates {dates}")
-        # wrong identifier type -> error
-        bad = os.path.join(tmp, "bad.csv")
-        with open(bad, "w", encoding="utf-8") as f:
-            f.write("actor_id,type,identifier,source\nx,skype,abc,y\n")
-        try:
-            A.read_contacts([bad])
-            errors.append("unknown type did not raise an error")
-        except SystemExit:
-            pass
-        # mutation 1: plain "@" only
-        orig_at = A.AT
-        A.AT = r"@"
-        try:
-            if not check(tmp):
-                errors.append("mutation (plain @) NOT detected")
-        finally:
-            A.AT = orig_at
-        # mutation 2: ICQ without digit boundaries
-        orig_p = A.pattern
-        A.pattern = lambda kind, ident: re.compile(r"[-\s]?".join(re.sub(r"\D", "", ident))) if kind == "icq" else orig_p(kind, ident)
-        try:
-            if not check(tmp):
-                errors.append("mutation (ICQ without boundaries) NOT detected")
-        finally:
-            A.pattern = orig_p
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-    for e in errors:
-        print("ERROR:", e)
-    print("ALL OK" if not errors else f"ERRORS: {len(errors)}")
-    sys.exit(1 if errors else 0)
+@pytest.fixture
+def world(tmp_path):
+    build(str(tmp_path))
+    return str(tmp_path)
 
 
-if __name__ == "__main__":
-    main()
+def test_search(world):
+    assert check(world) == []
+
+
+def test_cli_with_dates(world):
+    """CLI path with the database: dates from the `dates` table, empty when the post is not in the database."""
+    out = os.path.join(world, "out.csv")
+    p = subprocess.run([sys.executable, "-I", "-X", "utf8", "-m", "darkties.labels.contact_search",
+                        "--azsecure", world, "--db", os.path.join(world, "db.sqlite"),
+                        "--contacts", os.path.join(world, "k1.csv"), os.path.join(world, "k2.csv"), "--out", out],
+                       capture_output=True, text=True, encoding="utf-8")
+    assert p.returncode == 0, p.stderr[-300:]
+    with open(out, encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    dates = {r["author"]: r["date"] for r in rows}
+    assert len(rows) == len(EXPECTED) and dates.get("alfa") == "2010-05-01T12:00:00" and dates.get("zeta") == "", \
+        (len(rows), dates)
+
+
+def test_unknown_identifier_type(tmp_path):
+    bad = tmp_path / "bad.csv"
+    bad.write_text("actor_id,type,identifier,source\nx,skype,abc,y\n", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        A.read_contacts([str(bad)])
+
+
+PATTERN = A.pattern
+MUTATIONS = {
+    "plain @ only": lambda mp: mp.setattr(A, "AT", r"@"),
+    "ICQ without digit boundaries": lambda mp: mp.setattr(
+        A, "pattern", lambda kind, ident: re.compile(r"[-\s]?".join(re.sub(r"\D", "", ident))) if kind == "icq"
+        else PATTERN(kind, ident)),
+}
+
+
+@pytest.mark.parametrize("mutation", list(MUTATIONS))
+def test_mutation_detected(world, monkeypatch, mutation):
+    """Every mutation must change the hits (rule B2); monkeypatch restores the module afterwards."""
+    MUTATIONS[mutation](monkeypatch)
+    assert check(world) != []

@@ -1,7 +1,7 @@
 """Test darkties.labels.profile_contacts on synthetic archives (no real data).
 
 Usage:
-    python -I -X utf8 tests/test_profile_contacts.py
+    uv run pytest tests/test_profile_contacts.py
 
 Test world:
 - forum A: the same dataset as APosts.csv and APosts.sql (different ICQ values) - the CSV must win, as in the
@@ -10,7 +10,9 @@ Test world:
 - forum C: only CPosts.csv without contact fields (skipped, but reported).
 Mutation: the old member selection (only .sql, as in azsecure_icq.py) must be detected.
 """
-import os, shutil, sys, tempfile, zipfile
+import os, zipfile
+
+import pytest
 
 from darkties.labels import profile_contacts as K
 
@@ -57,26 +59,18 @@ def check(folder):
     return errors
 
 
-def main():
-    tmp = tempfile.mkdtemp()
-    try:
-        build(tmp)
-        errors = check(tmp)
-        # mutation: member selection as in the old azsecure_icq.py (only .sql)
-        orig = K.archive_members
-        K.archive_members = lambda zf: [m for m in zf.infolist() if m.filename.lower().endswith(".sql")]
-        try:
-            if not check(tmp):
-                errors.append("mutation (only .sql) NOT detected")
-        finally:
-            K.archive_members = orig
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-    for e in errors:
-        print("ERROR:", e)
-    print("ALL OK" if not errors else f"ERRORS: {len(errors)}")
-    sys.exit(1 if errors else 0)
+@pytest.fixture
+def world(tmp_path):
+    build(str(tmp_path))
+    return str(tmp_path)
 
 
-if __name__ == "__main__":
-    main()
+def test_contact_fields(world):
+    assert check(world) == []
+
+
+def test_mutation_only_sql_detected(world, monkeypatch):
+    """Member selection as in the old azsecure_icq.py (only .sql) must be detected (rule B2)."""
+    monkeypatch.setattr(K, "archive_members",
+                        lambda zf: [m for m in zf.infolist() if m.filename.lower().endswith(".sql")])
+    assert check(world) != []

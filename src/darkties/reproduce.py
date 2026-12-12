@@ -37,8 +37,8 @@ Hand-made inputs are versioned in the repository (inputs/) and copied into <data
 An existing file in <data>/seeds/ is never overwritten; a differing one is reported. All inputs are frozen by
 checksum (label lock, expected/derived.json → labels_lock_sha256; protocol §12): verify fails if any differs.
 
-Each step is run as `python -I -X utf8 -m darkties.<package>.<module> ...` (tests: `python -I -X utf8 tests/<file>`)
-with the interpreter of the project environment (isolated mode: downloaded data cannot shadow modules).
+Each step is run as `python -I -X utf8 -m darkties.<package>.<module> ...` (tests: `python -I -X utf8 -m pytest
+tests/<file>`) with the interpreter of the project environment (isolated mode: downloaded data cannot shadow modules).
 """
 import argparse, csv, hashlib, json, os, re, sqlite3, subprocess, sys, time, tomllib
 
@@ -77,9 +77,9 @@ def m(module):
     return ("-m", f"darkties.{module}")
 
 
-def t(name):
-    """Step that runs a test script from tests/."""
-    return os.path.join(TESTS, name)
+def pytest_step(name, *extra):
+    """Step that runs one test file from tests/ with pytest (no cache directory is written)."""
+    return [("-m", "pytest"), "-q", "-p", "no:cacheprovider", os.path.join(TESTS, name), *extra]
 
 
 def plan(D):
@@ -92,13 +92,13 @@ def plan(D):
     # (--jobs N); every script seeds its own random generator, so the order does not change any result
     add = lambda grp, name, cmd, needs=(), out=None, batch=None: st.append((grp, name, cmd, list(needs), out, batch))
     # test (no data needed): unit tests of the evaluation tools on synthetic data with known answers
-    add("test", "tests_ranking_metrics", [t("test_metrics.py")], batch="tests")
-    add("test", "tests_folds_runner", [t("test_folds_runner.py")], batch="tests")
-    add("test", "tests_quotes", [t("test_quote_graph.py")], batch="tests")
-    add("test", "tests_l1_linking", [t("test_account_linking.py")], batch="tests")
-    add("test", "tests_contact_fields", [t("test_profile_contacts.py")], batch="tests")
-    add("test", "tests_contact_search", [t("test_contact_search.py")], batch="tests")
-    add("test", "tests_graph_windows", [t("test_time_windows.py")], batch="tests")
+    add("test", "tests_ranking_metrics", pytest_step("test_metrics.py"), batch="tests")
+    add("test", "tests_folds_runner", pytest_step("test_folds_runner.py"), batch="tests")
+    add("test", "tests_quotes", pytest_step("test_quote_graph.py"), batch="tests")
+    add("test", "tests_l1_linking", pytest_step("test_account_linking.py"), batch="tests")
+    add("test", "tests_contact_fields", pytest_step("test_profile_contacts.py"), batch="tests")
+    add("test", "tests_contact_search", pytest_step("test_contact_search.py"), batch="tests")
+    add("test", "tests_graph_windows", pytest_step("test_time_windows.py"), batch="tests")
     # download
     add("download", "doj_sweep", [m("acquisition.doj_press_releases"), j("doj_2026-11-17")])
     add("download", "azsecure", [m("acquisition.azsecure"), j("azsecure")])
@@ -146,7 +146,8 @@ def plan(D):
     add("analyze", "a7_impact", [m("experiments.quote_impact"), db, j("azsecure", "graphs"), matches,
                                  j("azsecure", "a7_impact.txt")], [matches])
     # time-windowed graphs (for E3/E5): without a window the tool must reproduce every full graph byte for byte
-    add("analyze", "graph_windows_regression", [t("test_time_windows.py"), "--data", j("azsecure")])
+    add("analyze", "graph_windows_regression",
+        pytest_step("test_time_windows.py", "-k", "on_data", "--azsecure-dir", j("azsecure")))
     g = lambda f: j("azsecure", "graphs", f"{f}_eve_b.csv")
     gab = lambda f: j("azsecure", "graphs", f"{f}_eve_ab.csv")
     edges = j("conti", "conti_edges.csv")
