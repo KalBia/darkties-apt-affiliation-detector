@@ -76,7 +76,9 @@ groups (`acquire`, `corpus`, `labels`, `graphs`, `rank`, `evaluate`, `experiment
 their commands, and `uv run darkties <group> <command> --help` the arguments of the module.
 
 The unit tests alone (synthetic data, no download, about 15 s): `uv run pytest`. The regression test on the real
-data runs only with `--azsecure-dir data/azsecure`; without it it is reported as skipped.
+data runs only with `--azsecure-dir data/azsecure`; without it it is reported as skipped. Continuous integration
+(`.github/workflows/ci.yml`) runs the lint, the formatting check and these unit tests on Linux and Windows for every
+pull request and every push to `main`; `just check` runs the same commands locally.
 
 The reproduction command runs five step groups (`test`, `download`, `build`, `analyze`, `verify`) and stops at the first failing step. Times
 were measured on the full run from an empty data directory of 2026-11-29 (section 8: `--jobs 8`, Windows 10, 12-core

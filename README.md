@@ -76,6 +76,7 @@ pipeline with the same tools (data stays outside this repository): [`docs/reprod
 
 ```
 ├── README.md                        ← this file
+├── .github/workflows/ci.yml         ← CI: lint, formatting check, unit tests (Linux and Windows) on every PR
 ├── pyproject.toml, uv.lock          ← package definition and exact dependency versions (`uv sync`)
 ├── justfile                         ← shortcuts: `just test`, `just lint`, `just check`, `just reproduce`, `just verify`
 ├── configs/reproduce.toml           ← parameters of the reproduction steps (forums, repetitions, variants)

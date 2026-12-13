@@ -19,15 +19,16 @@ test *args:
 test-data azsecure="data/azsecure":
     uv run pytest tests/test_time_windows.py -k on_data --azsecure-dir {{azsecure}}
 
-# lint (ruff rules from pyproject.toml)
+# lint (ruff rules from pyproject.toml) and a check that the code is formatted
 lint:
     uv run ruff check src tests
+    uv run ruff format --check src tests
 
 # format the code with ruff
 format:
     uv run ruff format src tests
 
-# lint + tests: run before a commit
+# lint + tests, the same as CI (.github/workflows/ci.yml): run before a commit
 check: lint test
 
 # full reproduction from an empty data directory, e.g. `just reproduce data 8` (8 parallel simulation runs)
