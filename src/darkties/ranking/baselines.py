@@ -1,6 +1,7 @@
 """Reference-method rankings for every fold — evaluation protocol v0 §8 (step 2 of 3: method).
 
-Methods (as in E6, darkties.experiments.e6.injection: scores(); sources there — SybilRank NSDI 2012 §4.3, DP 4.4.1):
+Methods (as in E6, darkties.experiments.synthetic_injection: scores(); sources there — SybilRank NSDI 2012 §4.3,
+DP 4.4.1):
   random        random score (RNG from the seed and the fold identifier — repeatable);
   degree        degree in the graph (without seeds — reference point for the degree artefact, part 1 §5);
   shortest      −(number of steps to the nearest seed); unreachable personas without a score (at the end);

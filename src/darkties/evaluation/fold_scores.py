@@ -16,36 +16,9 @@ A row (one test persona in one fold) is a dict: u (unit), f (fold id), b (block)
 s (number of seed blocks), w ({stratum key: value}).
 """
 
-import csv
-import math
-import os
 from collections import Counter, defaultdict
 
 import numpy as np
-
-from darkties.common.io import fail
-
-
-def read_ranking(path):
-    if not os.path.exists(path):
-        raise FileNotFoundError(path)
-    d = {}
-    with open(path, encoding="utf-8-sig", newline="") as f:
-        r = csv.DictReader(f)
-        if not r.fieldnames or "persona" not in r.fieldnames or "score" not in r.fieldnames:
-            fail(f"{path}: expected columns persona,score")
-        for w in r:
-            p = w["persona"]
-            if p in d:
-                fail(f"{path}: repeated persona")
-            try:
-                x = float(w["score"])
-            except ValueError:
-                fail(f"{path}: score is not a number")
-            if not math.isfinite(x):
-                fail(f"{path}: score infinite or NaN")
-            d[p] = x
-    return d
 
 
 def persona_counts(w_E, w_t):

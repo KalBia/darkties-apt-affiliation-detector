@@ -36,47 +36,18 @@ import csv
 import sys
 import time
 
-import networkx as nx
 import numpy as np
 from scipy.stats import hypergeom, rankdata
 
+# host graph (main component, integer nodes) and the ranking methods with their PPR alphas — shared with the
+# semi-synthetic test, so both experiments rank in exactly the same way
+from darkties.experiments.synthetic_injection import read_graph, scores
+
 VISIBILITY = ["q1.0", "q0.5", "q0.2", "q0.1", "w5", "w20"]  # q = random edge retention; w = weight threshold
-ALPHAS = [0.5, 0.85, 0.95]
 REPS = 100  # SybilRank §6.1: 100 repetitions per scenario
 SEED = 2026
 TOPK = [10, 50, 200]
 MAPPINGS = ("random", "activity")
-
-
-def read_host(path):  # as in darkties.experiments.synthetic_injection
-    G = nx.Graph()
-    with open(path, encoding="utf-8") as f:
-        for r in csv.DictReader(f):
-            G.add_edge(r["source"], r["target"])
-    G = G.subgraph(max(nx.connected_components(G), key=len)).copy()
-    return nx.convert_node_labels_to_integers(G)
-
-
-def scores(H, seeds, rng):  # as in darkties.experiments.synthetic_injection
-    n = H.number_of_nodes()
-    res = {}
-    pers = {z: 1.0 for z in seeds}
-    for a in ALPHAS:
-        pr = nx.pagerank(H, alpha=a, personalization=pers, tol=1e-8)
-        res[f"ppr_{a}"] = np.array([pr[i] for i in range(n)])
-        if a == 0.85:
-            res["ppr_0.85_by_degree"] = np.array([pr[i] / max(H.degree(i), 1) for i in range(n)])
-    dist = nx.multi_source_dijkstra_path_length(H, seeds)
-    res["shortest_path"] = np.array([-dist.get(i, 1e9) for i in range(n)], dtype=float)
-    cn = np.zeros(n)
-    for z in seeds:
-        for w in H[z]:
-            for v in H[w]:
-                cn[v] += 1
-    res["common_neighbours"] = cn
-    res["degree"] = np.array([H.degree(i) for i in range(n)], dtype=float)
-    res["random"] = rng.random(n)
-    return res
 
 
 def p_role(edges, deg, mode, q):
@@ -133,7 +104,7 @@ def main():
     # pseudonyms with roles named in the DOJ press release of 2023-09-07 - hand-made file from inputs/
     # (one nick per line)
     roles_doj = [x.strip().lower() for x in open(roles_txt, encoding="utf-8") if x.strip()]
-    G = read_host(inp)
+    G = read_graph(inp)
     n0 = G.number_of_nodes()
     edges = [(r["u"], r["v"], int(r["weight"])) for r in csv.DictReader(open(conti_csv, encoding="utf-8"))]
     members = sorted({u for u, v, _ in edges} | {v for u, v, _ in edges})

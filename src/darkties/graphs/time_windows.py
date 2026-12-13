@@ -32,8 +32,11 @@ import sys
 
 import networkx as nx
 
-SKIP_B = {"exetools": "no thread_id", "webkill": "96% single-post threads"}  # as in darkties.graphs.reply_graph (SKIP)
-EDGE_METHODS_A = ("post_id", "nick_thread")  # as in darkties.graphs.quote_graph (main graph)
+# the same rules as the full graphs: forums without graph (b) and the quote methods of the main graph (a)
+from darkties.graphs.quote_graph import MAIN_GRAPH_METHODS as EDGE_METHODS_A
+from darkties.graphs.quote_graph import int_or_none
+from darkties.graphs.reply_graph import SKIP as SKIP_B
+
 HEADER = ["source", "target", "weight"]
 
 
@@ -44,13 +47,6 @@ def in_window(d, start, end):
     if not d:
         return False
     return (start is None or start <= d[: len(start)]) and (end is None or d[: len(end)] <= end)
-
-
-def _int(x):
-    try:
-        return int(x)
-    except (TypeError, ValueError):
-        return None
 
 
 def graph_b(con, forum, start, end, L):
@@ -88,13 +84,13 @@ def graph_a(con, rows, forum, start, end, L):
         for pid, d in con.execute(
             "SELECT p.post_id, (SELECT date_iso FROM dates WHERE rid = p.rowid) FROM posts p WHERE p.forum=?", (forum,)
         ):
-            date[_int(pid)] = d
+            date[int_or_none(pid)] = d
     G = collections.Counter()
     for r in rows:
         if not (r["quoted"] and r["author"] and r["quoted"] != r["author"] and r["method"] in EDGE_METHODS_A):
             continue
         L["a_quotes"] += 1
-        d = date.get(_int(r["post_id"])) if date else None
+        d = date.get(int_or_none(r["post_id"])) if date else None
         if not in_window(d, start, end):
             L["a_outside_window" if d else "a_undated"] += 1
             continue

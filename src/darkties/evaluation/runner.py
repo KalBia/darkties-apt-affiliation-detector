@@ -28,8 +28,9 @@ import sys
 from collections import defaultdict
 
 from darkties.common.io import fail
-from darkties.evaluation.fold_scores import Fold, block_values, describe, read_ranking
+from darkties.evaluation.fold_scores import Fold, block_values, describe
 from darkties.evaluation.matched_negatives import matched_sets, matched_test, read_features
+from darkties.evaluation.metrics import read_ranking
 from darkties.evaluation.permutation_tests import (
     comparisons,
     conditional_test,

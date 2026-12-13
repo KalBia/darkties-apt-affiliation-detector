@@ -27,7 +27,8 @@ import numpy as np
 
 from darkties.common.io import fail
 from darkties.common.stats import holm
-from darkties.evaluation.fold_scores import block_values, hit, persona_counts, read_ranking, weights
+from darkties.evaluation.fold_scores import block_values, hit, persona_counts, weights
+from darkties.evaluation.metrics import read_ranking
 from darkties.ranking.baselines import fold_seed, rank, read_folds
 
 

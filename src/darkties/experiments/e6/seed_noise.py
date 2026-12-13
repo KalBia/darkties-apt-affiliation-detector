@@ -41,7 +41,8 @@ import numpy as np
 from scipy.stats import hypergeom
 
 from darkties.evaluation.metrics import Layout
-from darkties.experiments.e6.injection import MAPPINGS, SEED, map_members, read_host, scores, visible
+from darkties.experiments.e6.injection import MAPPINGS, SEED, map_members, visible
+from darkties.experiments.synthetic_injection import read_graph, scores
 
 VISIBILITY = ["q1.0", "q0.5", "q0.2"]
 NOISE_F = [0.1, 0.2, 0.4]
@@ -67,7 +68,7 @@ def main():
     if mapping not in MAPPINGS:
         sys.exit(f"unknown mapping: {mapping}")
     roles_doj = [x.strip().lower() for x in open(roles_txt, encoding="utf-8") if x.strip()]
-    G = read_host(inp)
+    G = read_graph(inp)
     n0 = G.number_of_nodes()
     edges = [(r["u"], r["v"], int(r["weight"])) for r in csv.DictReader(open(conti_csv, encoding="utf-8"))]
     members = sorted({u for u, v, _ in edges} | {v for u, v, _ in edges})

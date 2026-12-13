@@ -48,6 +48,7 @@ import zipfile
 
 from darkties.corpus import azsecure_sqlite as AZ
 
+MAIN_GRAPH_METHODS = ("post_id", "nick_thread")  # resolving methods 1-2 above; nick_forum is not in the main graph
 HTML_COLUMNS = ("contentwithhtmltag", "htmlcontent", "content_html", "contenthtml")
 VOID = {"br", "img", "hr", "input", "meta", "link", "wbr", "col", "area", "base", "param", "source"}
 CONTAINER_CLASSES = {"bbcodequote", "bbcode_quote", "quotebox", "quote-box", "quoteheader"}
@@ -252,7 +253,8 @@ def read_dumps(target):
                         yield forum, r.get("postid"), (r.get(col) or "") if col else ""
 
 
-def _int(x):
+def int_or_none(x):
+    """int(x), or None when x is empty or not an integer (post ids and positions in the dumps)."""
     try:
         return int(x)
     except (TypeError, ValueError):
@@ -269,7 +271,7 @@ class Forum:
         for pid, tid, au, seq in con.execute(
             "SELECT post_id, thread_id, author, post_seq FROM posts WHERE forum=?", (forum,)
         ):
-            pid, seq = _int(pid), _int(seq)
+            pid, seq = int_or_none(pid), int_or_none(seq)
             self.post[pid] = (tid, au, seq)
             if au:
                 self.authors.add(au)
@@ -338,7 +340,7 @@ def main():
             if not cs:
                 continue
             L["posts_with_quote"] += 1
-            pid = _int(pid_raw)
+            pid = int_or_none(pid_raw)
             tid, author, _ = F.post.get(pid, (None, None, None))
             for c in cs:
                 if not c["top"]:
@@ -370,7 +372,7 @@ def main():
                         "" if thread is None else int(thread),
                     ]
                 )
-                if w and author and w != author and method in ("post_id", "nick_thread"):
+                if w and author and w != author and method in MAIN_GRAPH_METHODS:
                     G[(author, w)] += 1
                 elif w and w == author:
                     L["self_loop"] += 1

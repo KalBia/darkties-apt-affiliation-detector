@@ -19,11 +19,10 @@ RULES
     actor_id in a match = every actor with this pseudonym (shared nicks join actors).
 """
 
-import csv
 import re
 from dataclasses import dataclass
 
-from darkties.common.io import fail
+from darkties.common.io import read_csv
 
 VERDICTS = {"credible", "possible", "excluded"}
 CATEGORIES = {"apt", "collaboration", "outside"}
@@ -36,14 +35,11 @@ class ValidationError(ValueError):
     pass
 
 
-def read_csv(path, required):
-    with open(path, encoding="utf-8-sig", newline="") as f:
-        r = csv.DictReader(f)
-        fields = r.fieldnames or []
-        missing = [k for k in required if k not in fields]
-        if missing:
-            fail(f"{path}: missing columns {missing} (present: {fields})")
-        return [{k: (v or "").strip() for k, v in w.items()} for w in r]
+def read_stripped(path, required):
+    """Rows of a label or match table with surrounding whitespace removed from every value (empty cell = "");
+    exits when a required column is missing."""
+    rows, _ = read_csv(path, required)
+    return [{k: (v or "").strip() for k, v in row.items()} for row in rows]
 
 
 def forum_of(persona):
@@ -136,9 +132,9 @@ class Labels:
 
 def read_labels(labels_csv, groups_csv, matches_csv, sel):
     """Groups ({group_id: row}) and the labels joined with the persona matches; ValidationError on an inconsistency."""
-    lab = read_csv(labels_csv, ["nick", "actor_id", "group_id", "level", "tier", "source"])
-    groups = {g["group_id"]: g for g in read_csv(groups_csv, ["group_id", "type", "attck"])}
-    mt = read_csv(matches_csv, ["nick", "persona", "verdict"])
+    lab = read_stripped(labels_csv, ["nick", "actor_id", "group_id", "level", "tier", "source"])
+    groups = {g["group_id"]: g for g in read_stripped(groups_csv, ["group_id", "type", "attck"])}
+    mt = read_stripped(matches_csv, ["nick", "persona", "verdict"])
     for g in groups.values():
         g.setdefault("category", "apt")  # no column = backward compatibility
         if g["category"] not in CATEGORIES:

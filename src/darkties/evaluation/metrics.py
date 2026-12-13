@@ -78,7 +78,7 @@ import math
 import numpy as np
 from scipy.stats import hypergeom
 
-from darkties.common.io import fail
+from darkties.common.io import fail, read_csv
 
 SEED = 2026
 K_DEFAULT = (10, 50, 200)  # DP 4.2.2
@@ -284,42 +284,42 @@ def signed2(x):
     return "-" if x is None else f"{x:+.2f}"
 
 
-def read_csv(path, required):
-    with open(path, encoding="utf-8-sig", newline="") as f:
-        r = csv.DictReader(f)
-        fields = r.fieldnames or []
-        missing = [k for k in required if k not in fields]
-        if missing:
-            fail(f"{path}: missing columns {missing} (present: {fields})")
-        rows = list(r)
-    bad = sum(1 for w in rows if not (w.get("persona") or "").strip())
+def read_persona_csv(path, required):
+    """Rows and column names of a CSV with a persona column; exits when a required column is missing or a persona
+    is empty."""
+    rows, fields = read_csv(path, required)
+    bad = sum(1 for row in rows if not (row.get("persona") or "").strip())
     if bad:
         fail(f"{path}: {bad} rows with an empty persona")
     return rows, fields
 
 
 def as_dict(rows, path):
-    d = {}
-    for w in rows:
-        if w["persona"] in d:
-            fail(f"{path}: repeated persona in row {len(d) + 2}")
-        d[w["persona"]] = w
-    return d
+    """{persona: row}; exits when a persona repeats."""
+    by_persona = {}
+    for row in rows:
+        if row["persona"] in by_persona:
+            fail(f"{path}: repeated persona in row {len(by_persona) + 2}")
+        by_persona[row["persona"]] = row
+    return by_persona
 
 
 def read_ranking(path):
-    d = {}
-    for p, w in as_dict(read_csv(path, ["persona", "score"])[0], path).items():
+    """Ranking file (columns persona,score) -> {persona: score}. Exits with code 2 on a missing column, an empty or
+    repeated persona, a score that is not a finite number, or an empty file; a missing file raises
+    FileNotFoundError (the runner collects the missing files and then stops with a list)."""
+    scores = {}
+    for p, row in as_dict(read_persona_csv(path, ["persona", "score"])[0], path).items():
         try:
-            x = float(w["score"])
+            x = float(row["score"])
         except ValueError:
-            fail(f"{path}: score is not a number: {w['score']!r}")
+            fail(f"{path}: score is not a number: {row['score']!r}")
         if not math.isfinite(x):
             fail(f"{path}: score infinite or NaN")
-        d[p] = x
-    if not d:
+        scores[p] = x
+    if not scores:
         fail(f"{path}: empty ranking")
-    return d
+    return scores
 
 
 def main():
@@ -340,7 +340,7 @@ def main():
     k_list = [int(x) for x in a.k.split(",")]
     noises = [float(x) for x in a.noise.split(",") if x]
 
-    lab_rows, lab_fields = read_csv(a.labels, ["persona"])
+    lab_rows, lab_fields = read_persona_csv(a.labels, ["persona"])
     labels = as_dict(lab_rows, a.labels)
     if a.stratum and a.stratum not in lab_fields:
         fail(f"{a.labels}: missing stratum column {a.stratum!r}")
@@ -352,11 +352,11 @@ def main():
             fail(f"{a.labels}: gain is not a number: {w['gain']!r}")
         if not gain_lab[p] > 0:
             fail(f"{a.labels}: gain must be > 0 (persona in a row of the labels file)")
-    seeds = set(as_dict(read_csv(a.seeds, ["persona"])[0], a.seeds)) if a.seeds else set()
-    population = list(as_dict(read_csv(a.population, ["persona"])[0], a.population)) if a.population else None
+    seeds = set(as_dict(read_persona_csv(a.seeds, ["persona"])[0], a.seeds)) if a.seeds else set()
+    population = list(as_dict(read_persona_csv(a.population, ["persona"])[0], a.population)) if a.population else None
     features = None
     if a.features:
-        f_rows, f_fields = read_csv(a.features, ["persona"])
+        f_rows, f_fields = read_persona_csv(a.features, ["persona"])
         cols = [k for k in f_fields if k != "persona"]
         if not cols:
             fail(f"{a.features}: no feature columns")

@@ -80,7 +80,7 @@ def main():
     for sc in scen:
         if sc not in ("whole", "rand30"):
             sys.exit(f"unknown scenario {sc}")
-    # host: main component (as read_host in E6), names kept and sorted (deterministic)
+    # host: main component (as read_graph in E6), names kept and sorted (deterministic)
     H0 = nx.Graph()
     for r in csv.DictReader(open(graph_csv, encoding="utf-8")):
         if r["source"] != r["target"]:

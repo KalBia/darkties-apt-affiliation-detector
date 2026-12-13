@@ -9,19 +9,11 @@ visible edges inside the group. Check: the method "random" - AUC within 0.5 ± m
 """
 
 import csv
-import math
 import os
 import sys
 from collections import defaultdict
 
-
-def mean_ci(rows, col):
-    """Mean of column `col` and the half-width of its 95% interval (1.96·sd/√n)."""
-    n = len(rows)
-    xs = [float(x[col]) for x in rows]
-    m = sum(xs) / n
-    sd = math.sqrt(sum((x - m) ** 2 for x in xs) / (n - 1)) if n > 1 else 0
-    return m, 1.96 * sd / math.sqrt(n)
+from darkties.common.stats import mean_ci
 
 
 def main():

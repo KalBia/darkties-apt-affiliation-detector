@@ -55,8 +55,8 @@ from darkties.evaluation.label_blocks import (
     actor_blocks,
     forum_of,
     group_blocks,
-    read_csv,
     read_labels,
+    read_stripped,
 )
 
 SEED = 2026
@@ -119,7 +119,7 @@ def read_population(a):
     """{forum: personas} from --population files and --population-graph edge lists, and the sha256 of every input."""
     population = {}
     for s in a.population:
-        for w in read_csv(s, ["persona"]):
+        for w in read_stripped(s, ["persona"]):
             population.setdefault(forum_of(w["persona"]), set()).add(w["persona"])
     inputs = {os.path.basename(x): sha256_file(x) for x in [a.labels, a.groups, a.matches] + a.population}
     for s in a.population_graph:
@@ -127,7 +127,7 @@ def read_population(a):
             raise ValidationError(f"--population-graph {s!r}: expected forum=path")
         forum, sc = s.split("=", 1)
         zb = population.setdefault(forum, set())
-        for w in read_csv(sc, ["source", "target"]):
+        for w in read_stripped(sc, ["source", "target"]):
             zb.add(f"{forum}:{w['source']}")
             zb.add(f"{forum}:{w['target']}")
         inputs[os.path.basename(sc)] = sha256_file(sc)

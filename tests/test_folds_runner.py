@@ -21,7 +21,7 @@ from darkties.evaluation import fold_scores as FS
 from darkties.evaluation import folds as BF
 from darkties.evaluation import label_blocks as LB
 from darkties.evaluation import runner as EF
-from darkties.evaluation.metrics import evaluate
+from darkties.evaluation.metrics import evaluate, read_ranking
 from darkties.ranking import baselines as BR
 from darkties.ranking.graph import Graph
 
@@ -431,7 +431,7 @@ def test_agreement_with_metrics(rankings):
     fid = next(f for f, v in fd.items() if len(v["test"]) == 1)
     pop = [w["persona"] for w in read(f"{d}/p/f1__G1/population.csv")]
     for m in ("ppr0.5", "degree", "shortest"):
-        rk = FS.read_ranking(f"{d}/r/{m}/f1__G1/{fid}.csv")
+        rk = read_ranking(f"{d}/r/{m}/f1__G1/{fid}.csv")
         P = FS.Fold(pop, fd[fid], rk, [10, 50, 200], [])
         E = [p for p in pop if p not in set(fd[fid]["seed"]) and p not in fd[fid]["excl"]]
         t = fd[fid]["test"][0][0]
