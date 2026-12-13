@@ -77,6 +77,8 @@ pipeline with the same tools (data stays outside this repository): [`docs/reprod
 ```
 ├── README.md                        ← this file
 ├── pyproject.toml, uv.lock          ← package definition and exact dependency versions (`uv sync`)
+├── justfile                         ← shortcuts: `just test`, `just lint`, `just check`, `just reproduce`, `just verify`
+├── configs/reproduce.toml           ← parameters of the reproduction steps (forums, repetitions, variants)
 ├── inputs/                          ← hand-made inputs (label tables: groups, actors, aliases; candidate lists; match file)
 ├── expected/                        ← published checksums and key numbers used by the verify step
 ├── docs/
@@ -103,6 +105,7 @@ pipeline with the same tools (data stays outside this repository): [`docs/reprod
 Setup: `uv sync` (installs the package, the pinned dependencies and the `darkties` command into `.venv/`). Every
 module runs as `uv run darkties <group> <command> …` (list: `uv run darkties --help`, `uv run darkties <group> --help`)
 or directly as `uv run python -I -X utf8 -m darkties.<package>.<module> …` — see
-[`docs/reproduction.md`](docs/reproduction.md).
+[`docs/reproduction.md`](docs/reproduction.md). With [just](https://just.systems) installed, `just --list` shows
+shortcuts for the usual commands (tests, lint, reproduction, verify); each is a plain command that can be typed by hand.
 
 No forum posts or chat contents are stored in this repository (see `.gitignore`); downloaded data stays outside it.

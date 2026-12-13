@@ -67,7 +67,10 @@ identities), not attributions. The contact identifiers are copied from a public 
 uv sync
 uv run python -I -X utf8 -m darkties.reproduce --data-dir data
 ```
-(equivalently `uv run darkties reproduce --data-dir data`). Each step below can also be run on its own through the
+(equivalently `uv run darkties reproduce --data-dir data`). The experimental parameters of the steps (host forums,
+repetitions, visibility scenarios, robustness variants, E2b label settings) are read from `configs/reproduce.toml`;
+the checksums and numbers in `expected/` belong to that file as published, so a changed value is a different
+experiment and `verify` reports the differences (`--config <file>` runs with another file). Each step below can also be run on its own through the
 `darkties` command, which runs the same module with the same interpreter flags: `uv run darkties --help` lists the
 groups (`acquire`, `corpus`, `labels`, `graphs`, `rank`, `evaluate`, `experiments`), `uv run darkties <group> --help`
 their commands, and `uv run darkties <group> <command> --help` the arguments of the module.
@@ -83,7 +86,7 @@ Times of the simulation runs are per run, with up to 8 runs in parallel; a run a
 
 | Group | Step | Script | Output in `data/` | Approx. time |
 |---|---|---|---|---|
-| test | unit tests of the shared helpers (Holm, checksums, download retries without network) and of the ranking-method interface and registry; smoke tests of the `darkties` command (every command has a module, every module imports without side effects) | `tests/test_common.py`, `tests/test_ranking.py`, `tests/test_cli.py` | — (pytest summary) | ~1 s each |
+| test | unit tests of the shared helpers (Holm, checksums, download retries without network) and of the ranking-method interface and registry; smoke tests of the `darkties` command (every command has a module, every module imports without side effects); the step parameters in `configs/reproduce.toml` match the published results | `tests/test_common.py`, `tests/test_ranking.py`, `tests/test_cli.py`, `tests/test_reproduce_config.py` | — (pytest summary) | ~1 s each |
 | test | unit tests of the metrics, folds and runner (synthetic data, no download) | `tests/test_metrics.py`, `tests/test_folds_runner.py` | — (pytest summary) | ~10 s + ~5 s |
 | test | unit tests of the quote parser, L1 linking, contact search and time-window graphs (part 3) | `tests/test_quote_graph.py`, `tests/test_account_linking.py`, `tests/test_profile_contacts.py`, `tests/test_contact_search.py`, `tests/test_time_windows.py` | — | seconds each |
 | download | DOJ press releases | `src/darkties/acquisition/doj_press_releases.py` | `doj_2026-11-17/` | ~2 min |

@@ -39,6 +39,8 @@ checksum (label lock, expected/derived.json → labels_lock_sha256; protocol §1
 
 Each step is run as `python -I -X utf8 -m darkties.<package>.<module> ...` (tests: `python -I -X utf8 -m pytest
 tests/<file>`) with the interpreter of the project environment (isolated mode: downloaded data cannot shadow modules).
+The experimental parameters of the steps (forums, repetitions, variants, E2b label settings) are in
+configs/reproduce.toml (--config); the published results in expected/ belong to that default file.
 """
 import argparse, csv, importlib.metadata, json, os, re, sqlite3, subprocess, sys, time, tomllib
 
@@ -48,8 +50,13 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 EXP = os.path.join(ROOT, "expected")
 INPUTS = os.path.join(ROOT, "inputs")
 TESTS = os.path.join(ROOT, "tests")
-FORUMS_E6 = ("rutor", "antichat")
-MAPPINGS = ("random", "activity")
+CONFIG = os.path.join(ROOT, "configs", "reproduce.toml")
+
+
+def load_config(path):
+    """Experimental parameters of the steps (configs/reproduce.toml): forums, repetitions, variants, E2b units."""
+    with open(path, "rb") as f:
+        return tomllib.load(f)
 
 
 def copy_inputs(D):
@@ -84,8 +91,10 @@ def pytest_step(name, *extra):
     return [("-m", "pytest"), "-q", "-p", "no:cacheprovider", os.path.join(TESTS, name), *extra]
 
 
-def plan(D):
+def plan(D, cfg):
     j = lambda *p: os.path.join(D, *p)
+    e6 = cfg["e6"]
+    forums_e6, mappings = e6["forums"], e6["mappings"]
     db = j("azsecure", "azsecure.sqlite")
     seeds = j("seeds", "seeds_v0.csv")
     roles = j("seeds", "conti_roles_doj.txt")
@@ -97,6 +106,7 @@ def plan(D):
     add("test", "tests_common", pytest_step("test_common.py"), batch="tests")
     add("test", "tests_ranking_interface", pytest_step("test_ranking.py"), batch="tests")
     add("test", "tests_cli", pytest_step("test_cli.py"), batch="tests")
+    add("test", "tests_reproduce_config", pytest_step("test_reproduce_config.py"), batch="tests")
     add("test", "tests_ranking_metrics", pytest_step("test_metrics.py"), batch="tests")
     add("test", "tests_folds_runner", pytest_step("test_folds_runner.py"), batch="tests")
     add("test", "tests_quotes", pytest_step("test_quote_graph.py"), batch="tests")
@@ -158,14 +168,11 @@ def plan(D):
     edges = j("conti", "conti_edges.csv")
     # --- heavy simulation runs: independent of each other (inputs: graphs, Conti edges, seeds), batch "runs" ---
     w13 = []
-    for name, extra in (("w13_damagelab", [g("damagelab"), "1,3,10,30,100"]),
-                        ("w13_damagelab_embedded", [g("damagelab"), "1,2,4", "embedded"]),
-                        ("w13_rutor", [g("rutor")]),
-                        ("w13_rutor_embedded", [g("rutor"), "1,2,4", "embedded"])):
-        out = j("azsecure", name + ".csv")
+    for run in cfg["synthetic_injection"]:
+        name, out = run["name"], j("azsecure", run["name"] + ".csv")
         w13.append((name, out))
-        add("analyze", name, [m("experiments.synthetic_injection"), extra[0], out] + extra[1:], batch="runs")
-    for forum in FORUMS_E6:  # E6 base runs (part 1 §6)
+        add("analyze", name, [m("experiments.synthetic_injection"), g(run["forum"]), out] + run["args"], batch="runs")
+    for forum in forums_e6:  # E6 base runs (part 1 §6)
         add("analyze", f"e6_{forum}", [m("experiments.e6.injection"), g(forum), edges, seeds, roles,
                                        j("conti", f"e6_{forum}.csv")], [seeds, roles], batch="runs")
         # A7 step 5: the same E6 with the denser host graph (a)+(b) — cost of the additional quote ties
@@ -173,46 +180,46 @@ def plan(D):
                                           j("conti", f"e6_{forum}_ab.csv")], [seeds, roles], batch="runs")
     # E6 robustness variants (part 2 §3): activity-matched mapping and position-dependent visibility
     variants = []
-    for forum in FORUMS_E6:
-        for variant, extra in (("activity", ["100", "activity"]),
-                               ("role", ["100", "random", "rp0.5,rp0.2,rp0.1,rm0.5,rm0.2,rm0.1"])):
+    for forum in forums_e6:
+        for variant, extra in e6["variants"].items():
             out = j("conti", f"e6_{forum}_{variant}.csv")
             variants.append(out)
             add("analyze", f"e6_{forum}_{variant}", [m("experiments.e6.injection"), g(forum), edges, seeds, roles,
                                                      out] + extra, [seeds, roles], batch="runs")
     # E6 part 2 (label noise) on the input side: a fraction of seeds are wrong labels (part 2 §4)
     noise = []
-    for forum in FORUMS_E6:
-        for mapping in MAPPINGS:
+    for forum in forums_e6:
+        for mapping in mappings:
             out = j("conti", f"e6_noise_{forum}_{mapping}.csv")
             noise.append(out)
-            add("analyze", f"e6_noise_{forum}_{mapping}", [m("experiments.e6.seed_noise"), g(forum), edges, seeds, roles, out,
-                                                           "100", mapping], [seeds, roles], batch="runs")
+            add("analyze", f"e6_noise_{forum}_{mapping}", [m("experiments.e6.seed_noise"), g(forum), edges, seeds,
+                                                           roles, out, e6["seed_noise"]["reps"], mapping],
+                [seeds, roles], batch="runs")
     # E6 through the evaluation protocol (fold generator + runner; leave-one-actor-out on labelled Conti members)
+    pr = e6["protocol"]
+    protocol_args = lambda p: [p["reps"], p["mapping"], p["visibility"], p["scenarios"], p["nperm"], p["full_perm"]]
     e6p = []
-    for forum in FORUMS_E6:
-        for mapping in MAPPINGS:
+    for forum in forums_e6:
+        for mapping in mappings:
             out = j("conti", f"e6p_{forum}_{mapping}.csv")
             e6p.append(out)
-            add("analyze", f"e6p_{forum}_{mapping}", [m("experiments.e6.protocol"), g(forum), forum, edges, seeds, labels[0],
-                                                      out, "100", mapping, "q1.0,q0.5,q0.2", "whole,rand30", "2000",
-                                                      "0"], [seeds], batch="runs")
+            add("analyze", f"e6p_{forum}_{mapping}", [m("experiments.e6.protocol"), g(forum), forum, edges, seeds,
+                                                      labels[0], out] + protocol_args({**pr, "mapping": mapping}),
+                [seeds], batch="runs")
     # calibration of the conditional against the full permutation test (strong and weak signal)
-    add("analyze", "e6p_calibration", [m("experiments.e6.protocol"), g("rutor"), "rutor", edges, seeds, labels[0],
-                                       j("conti", "e6p_calibration_rutor.csv"), "20", "random", "q0.5,q0.2", "whole",
-                                       "2000", "100"], [seeds], batch="runs")
-    add("analyze", "e6p_calibration_weak", [m("experiments.e6.protocol"), g("rutor"), "rutor", edges, seeds, labels[0],
-                                            j("conti", "e6p_calibration_weak_rutor.csv"), "40", "random", "q1.0,q0.5",
-                                            "rand30", "2000", "200"], [seeds], batch="runs")
+    for cal in pr["calibration"]:
+        add("analyze", cal["name"], [m("experiments.e6.protocol"), g(cal["forum"]), cal["forum"], edges, seeds,
+                                     labels[0], j("conti", cal["out"] + ".csv")] + protocol_args(cal),
+            [seeds], batch="runs")
     # --- summaries and analyses of the runs above (fast) ---
     for name, out in w13:
         add("analyze", name + "_summary", [m("experiments.synthetic_injection_summary"), out], out=j("azsecure", name + "_summary.txt"))
-    for forum in FORUMS_E6:
+    for forum in forums_e6:
         for suf in ("", "_ab"):
             add("analyze", f"e6_{forum}{suf}_summary", [m("experiments.e6.summary"), j("conti", f"e6_{forum}{suf}.csv")],
                 out=j("conti", f"e6_{forum}{suf}_summary.txt"))
     add("analyze", "e6_ab_comparison", [m("experiments.e6.quote_host_comparison")] +
-        [x for fo in FORUMS_E6 for x in (fo, j("conti", f"e6_{fo}_summary.txt"), j("conti", f"e6_{fo}_ab_summary.txt"))],
+        [x for fo in forums_e6 for x in (fo, j("conti", f"e6_{fo}_summary.txt"), j("conti", f"e6_{fo}_ab_summary.txt"))],
         out=j("conti", "e6_ab_comparison.txt"))
     add("analyze", "e6_analysis", [m("experiments.e6.analysis"), j("conti", "e6_analysis.txt"), j("conti", "e6_rutor.csv"),
                                    j("conti", "e6_antichat.csv"), "--conti", edges])
@@ -220,46 +227,33 @@ def plan(D):
                                      j("conti", "e6_rutor.csv"), j("conti", "e6_antichat.csv"), "--variants"] + variants)
     add("analyze", "e6_seed_noise", [m("experiments.e6.seed_noise_analysis"), j("conti", "e6_noise_analysis.txt")] + noise)
     add("analyze", "e6p_summary", [m("experiments.e6.protocol_summary"), j("conti", "e6p_summary.txt")] + e6p)
-    # E2b dry run on AZSecure: how many evaluation units (group x forum with >= 2 labelled actors) exist today
-    for name, forums, extra in (("group_id", ("antichat", "damagelab", "rutor"), []),
-                                ("attck", ("antichat", "damagelab", "rutor"), ["--unit", "attck"]),
-                                ("broad", ("antichat", "damagelab"), ["--verdicts", "credible,possible",
-                                                                      "--levels", "L2,L3"])):
+    # E2b dry run on AZSecure: how many evaluation units (group x forum with >= 2 labelled actors) exist under each
+    # label setting; the later variants (December report §3) use the group categories of decision 7, the unit "class"
+    # and the reply graphs of all 10 forums as population
+    e2b = cfg["e2b"]
+    for unit in e2b["units"]:
+        name = unit["name"]
         add("analyze", f"e2b_units_{name}", [m("evaluation.folds"), "--labels", seeds, "--groups", labels[0],
                                              "--matches", matches] +
-            [x for fo in forums for x in ("--population-graph", f"{fo}={g(fo)}")] +
-            ["--out", j(f"folds_azsecure_{name}")] + extra, [seeds, matches])
-    # A6.3 (part 3): units after L1 and the metadata review, with the group categories of decision 7 and the unit
-    # "class" (all apt + collaboration groups on one forum); population = graphs of the 10 forums with a reply graph
-    forums10 = ("antichat", "crackingarena", "crackingfire", "damagelab", "garage4hackers", "hackhound", "rutor",
-                "silkroad", "wallstreet", "xakepok")
-    for name, extra in (("a63_group", ["--schemes", "loo"]),
-                        ("a63_group_broad", ["--schemes", "loo", "--verdicts", "credible,possible", "--levels", "L2,L3"]),
-                        ("a63_class", ["--unit", "class", "--schemes", "loo,group", "--levels", "L2,L3"]),
-                        ("a63_class_broad", ["--unit", "class", "--schemes", "loo,group", "--levels", "L2,L3",
-                                             "--verdicts", "credible,possible"]),
-                        ("a63_class_with_c", ["--unit", "class", "--schemes", "loo,group", "--levels", "L2,L3",
-                                              "--verdicts", "credible,possible",
-                                              "--categories", "apt,collaboration,outside"])):
-        add("analyze", f"e2b_units_{name}", [m("evaluation.folds"), "--labels", seeds, "--groups", labels[0],
-                                             "--matches", matches] +
-            [x for fo in forums10 for x in ("--population-graph", f"{fo}={g(fo)}")] +
-            ["--out", j(f"folds_azsecure_{name}")] + extra, [seeds, matches])
+            [x for fo in e2b["forums"][unit["forums"]] for x in ("--population-graph", f"{fo}={g(fo)}")] +
+            ["--out", j(f"folds_azsecure_{name}")] + unit["args"], [seeds, matches])
     return st
 
 
 # derived files checked by checksum in verify: (key in derived.json, path relative to <data>, hard failure?)
-def derived_files():
+def derived_files(cfg):
+    e6 = cfg["e6"]
+    forums_e6, mappings = e6["forums"], e6["mappings"]
     out = [("seeds_sha256", ("seeds", "seeds_v0.csv"), False),
            ("conti_edges_sha256", ("conti", "conti_edges.csv"), True)]
-    out += [(f"e6_{fo}_sha256", ("conti", f"e6_{fo}.csv"), False) for fo in FORUMS_E6]
+    out += [(f"e6_{fo}_sha256", ("conti", f"e6_{fo}.csv"), False) for fo in forums_e6]
     out += [(f"e6_{fo}_{va}_sha256", ("conti", f"e6_{fo}_{va}.csv"), False)
-            for fo in FORUMS_E6 for va in ("activity", "role")]
+            for fo in forums_e6 for va in e6["variants"]]
     out += [(f"e6_noise_{fo}_{m}_sha256", ("conti", f"e6_noise_{fo}_{m}.csv"), False)
-            for fo in FORUMS_E6 for m in MAPPINGS]
-    out += [(f"e6p_{fo}_{m}_sha256", ("conti", f"e6p_{fo}_{m}.csv"), False) for fo in FORUMS_E6 for m in MAPPINGS]
+            for fo in forums_e6 for m in mappings]
+    out += [(f"e6p_{fo}_{m}_sha256", ("conti", f"e6p_{fo}_{m}.csv"), False) for fo in forums_e6 for m in mappings]
     out += [(f"{n}_sha256", ("conti", f"{n}.csv"), False)
-            for n in ("e6p_calibration_rutor", "e6p_calibration_weak_rutor", "e6_rutor_ab", "e6_antichat_ab")]
+            for n in [c["out"] for c in e6["protocol"]["calibration"]] + [f"e6_{fo}_ab" for fo in forums_e6]]
     out += [("l1_candidates_sha256", ("azsecure", "l1_candidates.csv"), False),
             ("ofac_cyber_contacts_sha256", ("ofac", "ofac_cyber_contacts.csv"), False),
             ("a64_contacts_sha256", ("azsecure", "a64_contacts.csv"), False),
@@ -267,11 +261,7 @@ def derived_files():
     return out
 
 
-E2B_VARIANTS = ("group_id", "attck", "broad", "a63_group", "a63_group_broad", "a63_class", "a63_class_broad",
-                "a63_class_with_c")
-
-
-def verify(D):
+def verify(D, cfg):
     bad, warn = 0, 0
 
     def chk(ok, msg, hard=True):
@@ -331,7 +321,7 @@ def verify(D):
             f"Conti graph rebuilt from logs: {stages.count('YES')}/{len(stages)} stages match the paper")
         chk(table_no == ["diameter"], f"Conti graph vs paper Table 1: mismatches {table_no} "
             "(only 'diameter' expected: weighted vs unweighted)")
-    for key, rel_path, hard in derived_files():
+    for key, rel_path, hard in derived_files(cfg):
         path = os.path.join(D, *rel_path)
         if os.path.exists(path) and not exp.get(key):  # lesson: a silently skipped check is not a check
             chk(False, f"{os.path.relpath(path, D)} exists but derived.json has no '{key}'", False)
@@ -357,7 +347,10 @@ def main():
     ap.add_argument("--only", help="run a single named step (see --dry-run for names)")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--jobs", type=int, default=1, help="run independent steps (batches) in parallel, N processes")
+    ap.add_argument("--config", default=CONFIG, help="parameters of the steps (default: configs/reproduce.toml; "
+                                                     "the published results are checked against this default)")
     a = ap.parse_args()
+    cfg = load_config(a.config)
     sys.stdout.reconfigure(line_buffering=True)  # step headers appear in order when output goes to a log file
     D, groups = a.data_dir, a.steps.split(",")
     pyproject = os.path.join(ROOT, "pyproject.toml")
@@ -434,7 +427,7 @@ def main():
         if failed:
             sys.exit(f"steps failed: {', '.join(failed)}")
 
-    steps = [k for k in plan(D) if (k[1] == a.only if a.only else k[0] in groups)]
+    steps = [k for k in plan(D, cfg) if (k[1] == a.only if a.only else k[0] in groups)]
     i = 0
     while i < len(steps):
         grp, name, cmd, needs, out, batch = steps[i]
@@ -467,7 +460,7 @@ def main():
             sys.exit(f"step {name} failed (exit {r.returncode})")
     if "verify" in groups and not a.only:
         print("\n== verify")
-        sys.exit(0 if a.dry_run or verify(D) else 1)
+        sys.exit(0 if a.dry_run or verify(D, cfg) else 1)
 
 
 if __name__ == "__main__":

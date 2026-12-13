@@ -1,0 +1,126 @@
+# Parameters of the reproduction steps (darkties.reproduce --config, default: this file).
+#
+# These are the settings of the published runs: expected/derived.json holds checksums and key numbers of their
+# outputs, so a changed value is a different experiment and `verify` reports the differences. Paths, file names and
+# the order of steps stay in darkties.reproduce; here only the experimental choices. Values are passed to the modules
+# as command-line arguments (strings), exactly as written. Section references: part 1 = docs/feasibility_tests_2026-11.md,
+# part 2 = docs/feasibility_tests_2026-11_part2.md, December report = docs/feasibility_tests_2026-12.md.
+
+# Semi-synthetic injection of a regular group into a forum graph (feasibility tests part 1 §5;
+# darkties.experiments.synthetic_injection). One run per entry: host forum graph + extra positional arguments
+# (list of g/s values; "embedded" = the group is made of existing personas instead of new nodes).
+[[synthetic_injection]]
+name = "w13_damagelab"
+forum = "damagelab"
+args = ["1,3,10,30,100"]
+
+[[synthetic_injection]]
+name = "w13_damagelab_embedded"
+forum = "damagelab"
+args = ["1,2,4", "embedded"]
+
+[[synthetic_injection]]
+name = "w13_rutor"
+forum = "rutor"
+args = []
+
+[[synthetic_injection]]
+name = "w13_rutor_embedded"
+forum = "rutor"
+args = ["1,2,4", "embedded"]
+
+# E6: the Conti communication structure injected into a forum graph (part 1 §6, part 2 §3, §4, §9).
+[e6]
+forums = ["rutor", "antichat"]           # host forums (reply graphs)
+mappings = ["random", "activity"]        # placement of members on forum personas (seed noise and protocol runs)
+
+# robustness variants (part 2 §3): name -> repetitions, mapping, visibility scenarios of darkties.experiments.e6.injection
+# (rp/rm = visibility of edges depending on the member's position: hubs more / less visible)
+[e6.variants]
+activity = ["100", "activity"]
+role = ["100", "random", "rp0.5,rp0.2,rp0.1,rm0.5,rm0.2,rm0.1"]
+
+# wrong seeds (part 2 §4; darkties.experiments.e6.seed_noise)
+[e6.seed_noise]
+reps = "100"
+
+# E6 through the evaluation protocol (part 2 §9; darkties.experiments.e6.protocol): repetitions, visibility levels,
+# scenarios (whole group / 30 members on the forum), permutations of the conditional test, full permutation tests
+[e6.protocol]
+reps = "100"
+visibility = "q1.0,q0.5,q0.2"
+scenarios = "whole,rand30"
+nperm = "2000"
+full_perm = "0"
+
+# calibration of the conditional test against the full permutation test, strong and weak signal (part 2 §9)
+[[e6.protocol.calibration]]
+name = "e6p_calibration"
+out = "e6p_calibration_rutor"
+forum = "rutor"
+reps = "20"
+mapping = "random"
+visibility = "q0.5,q0.2"
+scenarios = "whole"
+nperm = "2000"
+full_perm = "100"
+
+[[e6.protocol.calibration]]
+name = "e6p_calibration_weak"
+out = "e6p_calibration_weak_rutor"
+forum = "rutor"
+reps = "40"
+mapping = "random"
+visibility = "q1.0,q0.5"
+scenarios = "rand30"
+nperm = "2000"
+full_perm = "200"
+
+# E2b dry run on AZSecure: evaluation units (group x forum with >= 2 labelled actors) under different label settings
+# (part 2 §8, December report §3; darkties.evaluation.folds). `forums` names a forum list below; `args` = extra options.
+[e2b.forums]
+labelled = ["antichat", "damagelab", "rutor"]   # forums with labelled personas in the first review
+labelled_broad = ["antichat", "damagelab"]
+all = ["antichat", "crackingarena", "crackingfire", "damagelab", "garage4hackers", "hackhound", "rutor", "silkroad",
+       "wallstreet", "xakepok"]                  # every forum with a reply graph
+
+[[e2b.units]]
+name = "group_id"
+forums = "labelled"
+args = []
+
+[[e2b.units]]
+name = "attck"
+forums = "labelled"
+args = ["--unit", "attck"]
+
+[[e2b.units]]
+name = "broad"
+forums = "labelled_broad"
+args = ["--verdicts", "credible,possible", "--levels", "L2,L3"]
+
+[[e2b.units]]
+name = "a63_group"
+forums = "all"
+args = ["--schemes", "loo"]
+
+[[e2b.units]]
+name = "a63_group_broad"
+forums = "all"
+args = ["--schemes", "loo", "--verdicts", "credible,possible", "--levels", "L2,L3"]
+
+[[e2b.units]]
+name = "a63_class"
+forums = "all"
+args = ["--unit", "class", "--schemes", "loo,group", "--levels", "L2,L3"]
+
+[[e2b.units]]
+name = "a63_class_broad"
+forums = "all"
+args = ["--unit", "class", "--schemes", "loo,group", "--levels", "L2,L3", "--verdicts", "credible,possible"]
+
+[[e2b.units]]
+name = "a63_class_with_c"
+forums = "all"
+args = ["--unit", "class", "--schemes", "loo,group", "--levels", "L2,L3", "--verdicts", "credible,possible",
+        "--categories", "apt,collaboration,outside"]
