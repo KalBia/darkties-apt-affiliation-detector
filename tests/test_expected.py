@@ -17,7 +17,7 @@ import pytest
 
 from darkties import expected as E
 from darkties.common.io import sha256_file
-from darkties.reproduce import CONFIG, load_config
+from darkties.reproduce.config import CONFIG, load_config
 
 CFG = load_config(CONFIG)
 with open(E.DERIVED, encoding="utf-8") as _f:

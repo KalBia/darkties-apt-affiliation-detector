@@ -72,8 +72,9 @@ Hypotheses H1–H5 (discrimination, lead time, agentic advantage, component nece
   quote graph, time windows, label lock, new label sources)
 - [Evaluation protocol](docs/evaluation_protocol.md) — v0.1 draft for E1, E2b and E6 and the parts shared with E3–E5
   (not frozen yet)
-- [Reproduction guide](docs/reproduction.md) — data handling, every reproduction step, how to evaluate your own
-  pipeline with the same folds and metrics
+- [Reproduction guide](docs/reproduction.md) — data handling, every reproduction step, what `verify` checks
+- [Pipeline guide](docs/pipeline_guide.md) — how to evaluate your own ranking method or pipeline on the same folds and
+  metrics
 - [Package overview](src/darkties/README.md) — what each part of the code does, in pipeline order
 - [Contributing](CONTRIBUTING.md) — setup, branches and pull requests, checks, data rules
 
@@ -95,7 +96,7 @@ labels and statistical power. In short (details and numbers in the three feasibi
 Implemented in this repository: data acquisition, the forum corpus, labels and account linking, interaction graphs,
 reference ranking methods and the evaluation-protocol tools (fold generator, metrics, runner), together with the E6
 experiments. The agentic pipeline (communities, roles, LLM-extracted signals) is not implemented yet; it plugs into
-the same evaluation through one ranking file per fold ([reproduction guide §7](docs/reproduction.md)).
+the same evaluation through one ranking file per fold ([pipeline guide](docs/pipeline_guide.md)).
 
 ## Design decisions
 
@@ -151,25 +152,9 @@ documented at the top of the module. Before running anything on real data, read
 ├── configs/reproduce.toml           ← parameters of the reproduction steps (forums, repetitions, variants)
 ├── inputs/                          ← hand-made inputs (label tables: groups, actors, aliases; candidate lists; match file)
 ├── expected/                        ← published checksums and key numbers used by the verify step
-├── docs/
-│   ├── design_proposal.pdf          ← full design proposal (problem, hypotheses, experiments)
-│   ├── literature_review.md         ← annotated literature table aligned with the proposal
-│   ├── feasibility_tests_2026-11.md ← feasibility tests part 1: what we did, why, results, open decisions
-│   ├── feasibility_tests_2026-11_part2.md ← part 2: evaluation tooling, E6 robustness, protocol, E6 via protocol
-│   ├── feasibility_tests_2026-12.md ← part 3: account linking, contact identifiers, quote graph, label lock
-│   ├── evaluation_protocol.md       ← evaluation protocol v0.1 (draft, not frozen)
-│   └── reproduction.md              ← how to re-create the data, re-run every analysis, evaluate a pipeline
-├── src/darkties/                    ← the Python package (overview: src/darkties/README.md)
-│   ├── cli.py                       ← `darkties` command: one command per module, grouped as the packages below
-│   ├── reproduce.py                 ← reproduction driver (test → download → build → analyze → verify)
-│   ├── common/                      ← shared helpers: downloads with retries, checksums, Holm adjustment
-│   ├── acquisition/                 ← downloads: AZSecure (Wayback), Conti leak, DOJ releases and indictments, OFAC
-│   ├── corpus/                      ← SQLite corpus of the forum dumps, date normalisation
-│   ├── labels/                      ← seed list, seed matching, L1 account linking, contact identifiers
-│   ├── graphs/                      ← reply and quote graphs, time windows, Conti graph
-│   ├── ranking/                     ← ranking-method interface and registry, forum graph, reference methods
-│   ├── evaluation/                  ← fold generator, metrics, fold runner (evaluation protocol)
-│   └── experiments/                 ← semi-synthetic injection tests, quote-graph impact, E6 (e6/)
+├── docs/                            ← proposal, literature review, feasibility reports, protocol, guides (see Documentation)
+├── src/darkties/                    ← the Python package: one subpackage per pipeline stage, the `darkties` command and
+│                                       the reproduction driver (overview: src/darkties/README.md)
 └── tests/                           ← unit tests on synthetic data, command-line smoke tests
 ```
 

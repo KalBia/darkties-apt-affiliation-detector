@@ -2,7 +2,7 @@
 
 Code of the data pipeline, the reference ranking methods, the evaluation protocol and the feasibility experiments.
 The agentic pipeline described in the [design proposal](../../docs/design_proposal.pdf) is not here yet; it connects to
-the evaluation by writing one ranking file per fold ([reproduction guide §7](../../docs/reproduction.md)).
+the evaluation by writing one ranking file per fold ([pipeline guide](../../docs/pipeline_guide.md)).
 
 | Package | Purpose | `darkties` group |
 |---|---|---|
@@ -15,7 +15,7 @@ the evaluation by writing one ranking file per fold ([reproduction guide §7](..
 | [`experiments/`](experiments/README.md) | semi-synthetic injection tests, quote-graph impact, E6 (`e6/`) | `experiments` |
 | `common/` | shared helpers: download with retries (`download.py`), checksum and error exit (`io.py`), Holm adjustment (`stats.py`) | — |
 | `cli.py` | the `darkties` command: one command per module, grouped as above | — |
-| `reproduce.py` | reproduction driver: runs every step in order and checks the results against `expected/` | `reproduce` |
+| `reproduce/` | reproduction driver: `steps.py` (every step in order), `checks.py` (the `verify` checks against `expected/`), `config.py` (repository paths, step parameters), `__main__.py` (command line, running the steps) | `reproduce` |
 | `expected.py` | writes `expected/derived.json`: the label lock (`--labels-only`, after a label change) or all published checksums and key numbers from a full run | `expected` |
 
 ## Pipeline
@@ -39,15 +39,9 @@ acquire (Conti) ─► graphs (Conti) ─► experiments (E6: Conti structure in
 
 ## Interfaces for new code
 
-- **Ranking method** (`ranking/base.py`): subclass `RankingMethod`, set `name` (and `needs_seeds = False` if the
-  seeds are not used), implement `score(graph, seeds, rng_seed)` returning one float per graph node (higher = ranked
-  earlier, `nan` = no score), add an instance with `register()`. `rank(graph, name, seeds, rng_seed)` then calls it like
-  the reference methods. A method sees only the seeds of a fold, never its test rows.
-- **Forum graph** (`ranking/graph.py`): `Graph(path, forum)` reads an edge list (`source,target`) into an undirected
-  graph without weights and loops: `nodes` (persona ids `forum:nick`), `idx`, sparse adjacency `A`, degrees `deg`,
-  transition matrix `M`.
-- **Ranking file** (any pipeline, any language): `rankings/<method>/<unit>/<fold_id>.csv` with columns
-  `persona,score`; format and rules in [evaluation protocol §5](../../docs/evaluation_protocol.md).
+A new ranking method or pipeline connects through one ranking file per fold, or — a Python method on the forum graph —
+through `RankingMethod` (`ranking/base.py`) and `Graph` (`ranking/graph.py`): [pipeline guide](../../docs/pipeline_guide.md),
+rules in [evaluation protocol §5](../../docs/evaluation_protocol.md).
 
 ## Conventions of the modules
 

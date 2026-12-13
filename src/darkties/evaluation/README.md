@@ -17,14 +17,25 @@ labels + reviewed matches ─► folds.py ─► folds (seeds / test per fold)
 | `metrics.py` | `darkties evaluate metrics` | scores a single ranking against a label file: P@k, AP, nDCG, AUC with tie averaging, permutation test, worst-case label noise, matched negatives with balance diagnostics, strata | JSON with aggregates only; a table on screen |
 | `runner.py` | `darkties evaluate run` | step 3: reads the folds and the rankings of every method, computes R@k (R@50 primary), AUC and recall at a false-alarm budget per held-out persona, aggregates persona → actor → unit → overall, runs the conditional and the full permutation test, worst-case noise, the matched-negative test, paired comparisons between methods (sign flips, Holm) and the strata | JSON with aggregates only; `--per-block` values per actor (keep local) |
 
-How to use them for your own pipeline: [reproduction guide §7](../../../docs/reproduction.md). Rationale for every
+Parts used by the two steps (no command of their own; each documents its rules and sources at the top):
+
+| Module | Used by | Contents |
+|---|---|---|
+| `label_blocks.py` | `folds.py` | which labels are positives (unit, tier, level, group type and category, match verdict); actor blocks of a forum |
+| `fold_schemes.py` | `folds.py` | the split schemes of one unit and the validation of its folds |
+| `fold_scores.py` | `runner.py` | metric values of a method in one fold (R@k, AUC, R@FPb) and the aggregation persona → actor → unit → overall |
+| `permutation_tests.py` | `runner.py` | conditional and full permutation tests, worst-case noise, paired comparisons, the confirmatory family (Holm) |
+| `matched_negatives.py` | `runner.py` | matched negatives: features, greedy matching, balance, permutation test |
+| `strata.py` | `runner.py` | strata of every held-out persona (tier, seed centrality, reachability, tie to a seed) and the seed-count curve |
+
+How to use them for your own pipeline: [pipeline guide](../../../docs/pipeline_guide.md). Rationale for every
 choice (unit, split, metric, test, strata): protocol §1–§9; development and checks:
 [feasibility tests part 2](../../../docs/feasibility_tests_2026-11_part2.md) (§2 metrics, §5–§8 folds and runner).
 
 ## Rules
 
 - Folds are generated **once**, before any result is seen, and the same `--seed` always gives identical files;
-  `manifest.json` records the checksums of the inputs and of the generator.
+  `manifest.json` records the checksums of the inputs and of every module of the generator (`code_sha256`).
 - A block (one actor, or actors sharing a handle) is never seed and test in the same fold; in `loo` every block is
   tested exactly once. Labelled personas of other groups are removed from the population of a unit.
 - A missing ranking file for any evaluated fold is an error: a method cannot skip hard folds. Personas without a

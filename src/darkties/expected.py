@@ -7,8 +7,8 @@ Two uses:
         values are kept. Copy the changed inputs into <data>/seeds/ as well — `reproduce` never overwrites them.
     uv run darkties expected --data-dir data
         after a from-scratch run of `reproduce` (published results change only then): corpus counts, the derived
-        files that verify checks (the list of darkties.reproduce.derived_files), the 34 graphs, the E2b unit counts of
-        the fold manifests, and the label lock. A file missing in the data directory stops the run (nothing is
+        files that verify checks (the list of darkties.reproduce.checks.derived_files), the 34 graphs, the E2b unit
+        counts of the fold manifests, and the label lock. A file missing in the data directory stops the run (nothing is
         written), unless --keep-missing keeps its current value.
 
 --dry-run prints what would change and writes nothing. The raw-file manifests expected/{azsecure,conti,
@@ -22,7 +22,8 @@ import sqlite3
 import sys
 
 from darkties.common.io import sha256_file
-from darkties.reproduce import CONFIG, EXP, INPUTS, derived_files, load_config
+from darkties.reproduce.checks import derived_files
+from darkties.reproduce.config import CONFIG, EXP, INPUTS, load_config
 
 DERIVED = os.path.join(EXP, "derived.json")
 

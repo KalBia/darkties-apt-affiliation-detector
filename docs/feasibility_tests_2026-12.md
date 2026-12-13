@@ -4,11 +4,11 @@
 [`feasibility_tests_2026-11.md`](feasibility_tests_2026-11.md); part 2:
 [`feasibility_tests_2026-11_part2.md`](feasibility_tests_2026-11_part2.md). Protocol draft (now v0.1):
 [`evaluation_protocol.md`](evaluation_protocol.md). Reproduction: [`reproduction.md`](reproduction.md) — every number
-below is produced by a step of `src/darkties/reproduce.py` (step names in brackets). No forum or chat content is stored in
+below is produced by a step of `src/darkties/reproduce/` (step names in brackets). No forum or chat content is stored in
 this repository or printed by the scripts: only handles, identifiers, dates and counts.*
 
 *Update 2026-12-10: §1–§3 describe the labels of 2026-12-09 (214 seed aliases). New public sources then added one
-group and six aliases (§11); `src/darkties/reproduce.py` runs on the current labels, so it gives the numbers of §11 (e.g. 369
+group and six aliases (§11); `src/darkties/reproduce/` runs on the current labels, so it gives the numbers of §11 (e.g. 369
 instead of 262 L1 pairs). The earlier pairs are all still there; only the new aliases add pairs.*
 
 ## Summary
@@ -223,7 +223,7 @@ category `collaboration` (counted as L2, protocol §3.1); a provider with no suc
 (as the VPN service of §4). Added: 1 group, 2 actors (the two ZServers entries of the list), 6 aliases, and one
 credible match in `inputs/persona_matches.csv`.
 
-**Effect** (current numbers of `src/darkties/reproduce.py`):
+**Effect** (current numbers of `src/darkties/reproduce/`):
 - seeds 214 → 220; L1: **369 pairs, 89 of 220 aliases with a candidate**. The 262 pairs of §1 are unchanged; all 107
   new pairs come from four new aliases, 97 of them from ALEX560560, which after stripping its digits becomes the
   common name "alex" (all weak);

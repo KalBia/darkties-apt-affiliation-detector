@@ -1,6 +1,7 @@
-"""Tests of the step parameters in configs/reproduce.toml (darkties.reproduce): the default configuration describes the
-published runs (every derived file it implies has a checksum in expected/derived.json, every E2b variant an expected
-unit count), and the step list is built from the configuration, not from values in the code. Run:
+"""Tests of the step parameters in configs/reproduce.toml (darkties.reproduce.steps and .checks): the default
+configuration describes the published runs (every derived file it implies has a checksum in expected/derived.json,
+every E2b variant an expected unit count), and the step list is built from the configuration, not from values in the
+code. Run:
     uv run pytest tests/test_reproduce_config.py
 """
 
@@ -10,16 +11,18 @@ import os
 
 import pytest
 
-from darkties import reproduce as R
+from darkties.reproduce import steps as R
+from darkties.reproduce.checks import derived_files
+from darkties.reproduce.config import CONFIG, EXP, load_config
 
 
 @pytest.fixture
 def cfg():
-    return R.load_config(R.CONFIG)
+    return load_config(CONFIG)
 
 
 def published():
-    return json.load(open(os.path.join(R.EXP, "derived.json"), encoding="utf-8"))
+    return json.load(open(os.path.join(EXP, "derived.json"), encoding="utf-8"))
 
 
 def steps(cfg):
@@ -28,7 +31,7 @@ def steps(cfg):
 
 def test_default_config_matches_published_results(cfg):
     exp = published()
-    assert [k for k, *_ in R.derived_files(cfg) if k not in exp] == []
+    assert [k for k, *_ in derived_files(cfg) if k not in exp] == []
     assert sorted(u["name"] for u in cfg["e2b"]["units"]) == sorted(exp["e2b_units_azsecure"])
 
 

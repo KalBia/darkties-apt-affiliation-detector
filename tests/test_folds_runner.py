@@ -1,5 +1,6 @@
-"""Tests of the fold generator (darkties.evaluation.folds), reference methods (darkties.ranking.baselines) and the
-runner (darkties.evaluation.runner) on a synthetic world with a known answer. Run:
+"""Tests of the fold generator (darkties.evaluation.folds with label_blocks, fold_schemes), reference methods
+(darkties.ranking.baselines) and the runner (darkties.evaluation.runner with fold_scores, permutation_tests,
+matched_negatives, strata) on a synthetic world with a known answer. Run:
     uv run pytest tests/test_folds_runner.py
 The world, its folds (p/) and the reference rankings (r/) are built once per module (fixtures `world`, `rankings`).
 """
@@ -15,14 +16,17 @@ import numpy as np
 import pytest
 
 from darkties.common.io import sha256_file as sha
+from darkties.evaluation import fold_schemes as FSC
+from darkties.evaluation import fold_scores as FS
 from darkties.evaluation import folds as BF
+from darkties.evaluation import label_blocks as LB
 from darkties.evaluation import runner as EF
 from darkties.evaluation.metrics import evaluate
 from darkties.ranking import baselines as BR
 from darkties.ranking.graph import Graph
 
 PERM = 2000
-CLASS = BF.CLASS_UNIT
+CLASS = LB.CLASS_UNIT
 NULL = "null"
 
 
@@ -159,6 +163,9 @@ def test_generator(world):
     d, _ = world
     man = json.load(open(f"{d}/p/manifest.json", encoding="utf-8"))
     assert set(man["units"]) == {"f1__G1", "f1__G2"}, man["units"].keys()
+    # provenance: checksums of every module of the generator, each equal to the file on disk
+    code = {os.path.basename(p): sha(p) for p in (BF.__file__, LB.__file__, FSC.__file__)}
+    assert man["code_sha256"] == code
     rej = {o["unit"]: o for o in man["rejected"]}
     assert "f2__G1" in rej and "blocks 1" in rej["f2__G1"]["reason"]
     j = man["units"]["f1__G1"]
@@ -310,15 +317,15 @@ def test_validation_fails(world):
     d, _ = world
     fo = read(f"{d}/p/f1__G1/folds.csv")
     blocks = sorted({w["block"] for w in fo if w["block"]})
-    BF.validate(fo, blocks)
+    FSC.validate(fo, blocks)
     bad = [dict(w) for w in fo]
     for w in bad:  # leakage: a persona of a seed block in the test of the same fold
         if w["fold_id"] == "loo_b01" and w["role"] == "seed":
             w["role"] = "test"
             break
     for case in (bad, [w for w in fo if w["fold_id"] != "loo_b02"]):
-        with pytest.raises(BF.ValidationError):
-            BF.validate(case, blocks)
+        with pytest.raises(LB.ValidationError):
+            FSC.validate(case, blocks)
     # a match row whose pseudonym is not in the labels (written to a copy, the shared mt.csv stays intact)
     shutil.copy(f"{d}/mt.csv", f"{d}/mt_typo.csv")
     with open(f"{d}/mt_typo.csv", "a", encoding="utf-8") as f:
@@ -424,8 +431,8 @@ def test_agreement_with_metrics(rankings):
     fid = next(f for f, v in fd.items() if len(v["test"]) == 1)
     pop = [w["persona"] for w in read(f"{d}/p/f1__G1/population.csv")]
     for m in ("ppr0.5", "degree", "shortest"):
-        rk = EF.read_ranking(f"{d}/r/{m}/f1__G1/{fid}.csv")
-        P = EF.Fold(pop, fd[fid], rk, [10, 50, 200], [])
+        rk = FS.read_ranking(f"{d}/r/{m}/f1__G1/{fid}.csv")
+        P = FS.Fold(pop, fd[fid], rk, [10, 50, 200], [])
         E = [p for p in pop if p not in set(fd[fid]["seed"]) and p not in fd[fid]["excl"]]
         t = fd[fid]["test"][0][0]
         o = evaluate(
@@ -447,16 +454,16 @@ def test_counting_vs_sorting():
     pop = [f"f:p{i}" for i in range(300)]
     rk = {p: float(rng.integers(0, 12)) for p in pop[:250]}  # many ties + 50 without a score
     fd = {"seed": ["f:p0"], "test": [("f:p5", "b1"), ("f:p260", "b2")], "excl": {"f:p7"}, "seed_blocks": 1}
-    P = EF.Fold(pop, fd, rk, [10, 50, 200], [])
+    P = FS.Fold(pop, fd, rk, [10, 50, 200], [])
     E = [p for p in pop if p not in ("f:p0", "f:p7")]
     w_E = np.array([rk.get(p, -np.inf) for p in E])
     bad = 0
     for i in range(len(E)):
-        ab, ti = EF.persona_counts(w_E, w_E[i])
+        ab, ti = FS.persona_counts(w_E, w_E[i])
         for k in (10, 50, 200):
-            assert abs(EF.hit(k, ab, ti) - P.arr[f"R@{k}"][i]) < 1e-12
+            assert abs(FS.hit(k, ab, ti) - P.arr[f"R@{k}"][i]) < 1e-12
         ab2 = int((w_E >= w_E[i]).sum()) - 1
-        bad += any(abs(EF.hit(k, ab2, ti) - P.arr[f"R@{k}"][i]) > 1e-12 for k in (10, 50, 200))
+        bad += any(abs(FS.hit(k, ab2, ti) - P.arr[f"R@{k}"][i]) > 1e-12 for k in (10, 50, 200))
     assert bad > 0  # the mutation (>= instead of >) is detected
 
 

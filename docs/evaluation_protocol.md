@@ -3,7 +3,7 @@
 **Changes in v0.1 (2026-12-09):** decision 7 (APT definition, §3.1) and decision 1 (PPR as reference method, §8) are
 closed; sanctioned service providers not tied to a labelled group are not positives (§3.1); alias → persona matching
 now starts from the L1 linking module (§3.3); the label lock is implemented — every hand-made input has a SHA-256 that
-`src/darkties/reproduce.py verify` enforces (§3.5, §12); the interaction graphs of AZSecure (reply, quote and union) have checksums
+the `verify` step of `src/darkties/reproduce/` enforces (§3.5, §12); the interaction graphs of AZSecure (reply, quote and union) have checksums
 (§12); a time-window graph tool exists for E3/E5 (§2). Still open before v1: §14.
 
 **Status:** v0.1 = framework for team review; **not frozen**. Covers E1 (labels), E2b (affiliation ranking, H1) and E6
@@ -124,7 +124,7 @@ report uncorrected values as conservative.
    block spanning different groups is excluded from seeds and positives.
 5. **Label lock.** Every hand-made input in `inputs/` (the three label tables, the review outcomes, the custody
    periods, the contact identifiers and the candidate lists) has its SHA-256 in `expected/derived.json`
-   (`labels_lock_sha256`); `src/darkties/reproduce.py` verify fails if a file in `inputs/` or in the data directory differs or if
+   (`labels_lock_sha256`); the `verify` step of `src/darkties/reproduce/` fails if a file in `inputs/` or in the data directory differs or if
    `inputs/` holds an unlocked file. Changing a label therefore means re-locking in the same commit
    (`uv run darkties expected --labels-only`), with the reason in
    the commit message — and, after v1, an entry in the deviation log (§13). At v1 the lock values go into §12. Labels
@@ -167,6 +167,8 @@ another alias of the same person is a seed measures identity linkage (L1), not m
    uses the same unit definition.
 
 ## 5. Interface for pipelines (all experiments)
+
+Rules below; step-by-step commands: [`pipeline_guide.md`](pipeline_guide.md).
 
 - **Ranking file:** CSV `persona,score`; higher = more likely affiliated. The persona id is identical to the label
   tables (`<forum>:<handle>`), with no duplicates and finite scores. One file = one method × one fold.

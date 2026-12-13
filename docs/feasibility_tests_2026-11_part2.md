@@ -2,7 +2,7 @@
 
 *Status: exploratory feasibility work before implementation (not results for H1–H5). Part 1:
 [`feasibility_tests_2026-11.md`](feasibility_tests_2026-11.md). Protocol draft: [`evaluation_protocol.md`](evaluation_protocol.md).
-Reproduction: [`reproduction.md`](reproduction.md) — every number below is produced by a step of `src/darkties/reproduce.py`
+Reproduction: [`reproduction.md`](reproduction.md) — every number below is produced by a step of `src/darkties/reproduce/`
 (step names in brackets, e.g. `[e6_robustness]`).*
 
 ## Summary
@@ -112,7 +112,7 @@ A conclusion that depends on an arbitrary choice must be shown under alternative
   - W3: degree artefact;
   - W4: seed centrality.
 
-**Commands** (example; all in `src/darkties/reproduce.py`):
+**Commands** (example; all in `src/darkties/reproduce/`):
 ```
 uv run python -I -X utf8 -m darkties.experiments.e6.injection <data>/azsecure/graphs/rutor_eve_b.csv <data>/conti/conti_edges.csv <data>/seeds/seeds_v0.csv <data>/seeds/conti_roles_doj.txt <data>/conti/e6_rutor_activity.csv 100 activity
 uv run python -I -X utf8 -m darkties.experiments.e6.injection <same inputs> <data>/conti/e6_rutor_role.csv 100 random rp0.5,rp0.2,rp0.1,rm0.5,rm0.2,rm0.1
@@ -364,7 +364,7 @@ mappings):
   script, and checksums added by hand were overwritten. `verify` skipped missing keys without a warning. The export
   now computes all of them, and `verify` warns when a result file exists but has no expected checksum (tested by
   removing one key). After regeneration all checksums equal the ones recorded earlier, so the files did not change.
-- **Unit tests are a step group** (`test`) of `src/darkties/reproduce.py`, run first; they need no data. `scikit-learn` was added to
+- **Unit tests are a step group** (`test`) of `src/darkties/reproduce/`, run first; they need no data. `scikit-learn` was added to
   the dependencies (now the `dev` group of `pyproject.toml`), used only by the metric tests.
 - **`--jobs N`** runs the independent simulation runs in parallel. Run one after another, a full reproduction would
   take an estimated 4–5 hours (sum of the single-run times; not measured end to end); with `--jobs 8` it took ~77 min.
