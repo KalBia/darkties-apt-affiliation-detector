@@ -25,7 +25,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2  # the action publishes no moving major tag (v10), only full versions
         with:
           version: "0.13.15"
       - name: Install the pinned dependencies (fails if uv.lock is out of date)
