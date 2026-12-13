@@ -194,7 +194,8 @@ layers, a baseline) only has to produce one ranking file per fold.
    ```
    A method written in Python on the same graph can subclass `RankingMethod` from `src/darkties/ranking/base.py`
    (one method: `score(graph, seeds, rng_seed)` → a score per graph node) and be added with `register()`; it is then
-   called by name through `rank()` like the reference methods (`src/darkties/ranking/baselines.py` shows seven).
+   called by name through `rank()` like the reference methods (`src/darkties/ranking/baselines.py` shows seven; a
+   complete example that writes the ranking files is in [`src/darkties/ranking/README.md`](../src/darkties/ranking/README.md)).
 3. **Evaluate** all methods at once (paired comparisons between them are included):
    ```
    uv run python -I -X utf8 -m darkties.evaluation.runner --folds data/folds --rankings data/rankings --out result.json --graph <forum>=<reply graph csv> [--features features.csv] [--null-method ppr0.5] [--per-block per_actor.csv]

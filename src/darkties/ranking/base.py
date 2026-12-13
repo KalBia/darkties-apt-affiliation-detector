@@ -2,9 +2,12 @@
 
 A method gets the forum graph and the seed personas of one fold and returns a score for every graph node: higher =
 ranked earlier (more likely tied to the seeds' group); np.nan = no score (ranked after every scored persona). It never
-sees the test rows of the fold. A new method (e.g. a team pipeline) subclasses RankingMethod and is added with
-register(); the fold runner (darkties.evaluation.runner) and the reference-ranking command (darkties.ranking.baselines)
-then accept it by name. The built-in methods are registered when darkties.ranking.baselines is imported.
+sees the test rows of the fold. A new method on the same graph subclasses RankingMethod and is added with register();
+rank() then calls it by name like the built-in methods, which are registered when darkties.ranking.baselines is
+imported. To be evaluated, a method writes one ranking file per fold (read_folds, write_ranking and fold_seed in
+darkties.ranking.baselines; example in src/darkties/ranking/README.md); the fold runner (darkties.evaluation.runner)
+evaluates every method that has ranking files. The reference-ranking command and the runner's full permutation test
+(--null-method) cover only the built-in methods.
 """
 
 from abc import ABC, abstractmethod
