@@ -193,11 +193,12 @@ checked as warnings, as before.
 2. Still open from the protocol (§14): primary metric, seed/test scheme, FP-budget metric for H3, content version of
    E6, owners of E2a, E5, E7.
 
-## 11. New label sources (2026-12-10) `[doj_extended, forum_mentions, l1_linking, e2b_units_all_forums_*]`
+## 11. New label sources (2026-12-10) `[doj_extended, forum_mentions, ofac_pseudonyms, l1_linking_ofac, l1_linking, e2b_units_all_forums_*]`
 
 Before treating AZSecure as unusable for E2b we looked for labels that point at its forums. The DOJ search is
-reproduced by the steps `doj_extended` and `forum_mentions` (live API: a later run can find more releases); the
-consequences for the labels by `l1_linking` and the E2b unit steps.
+reproduced by the steps `doj_extended` and `forum_mentions`, the OFAC search by `ofac_pseudonyms` and
+`l1_linking_ofac` (both sources are live: a later run can differ); the consequences for the labels by `l1_linking`
+and the E2b unit steps.
 
 **DOJ press releases, full text.** The justice.gov API filters by title only (topic, component and body parameters
 are ignored; checked 2026-12-10) and returns at most 50 results per page. To the pool of part 1 (2,542 releases, 15
@@ -232,6 +233,16 @@ credible match in `inputs/persona_matches.csv`.
 
 The 94 pseudonyms are kept for matching against CrimeBB once we have access (which Russian-language forums it covers
 is still to be confirmed).
+
+**Rules and current numbers of the OFAC steps.** `ofac_pseudonyms` takes persons (type "individual") of the CYBER
+programs, without the BURMA programs; a pseudonym is an alternative name without a comma (OFAC writes real names as
+"SURNAME, Given") or a quoted "a.k.a." in the remarks, minus the current seeds; the group is the "Linked To:" target
+(a person target is written as its SDN entry number). The 94 pseudonyms and 157 pairs above were counted against the
+seed list before the ZServers addition (214 seeds). With the current seed list (220) the six ZServers aliases are
+seeds, so the step lists **88 pseudonyms of 36 persons**, and `l1_linking_ofac` finds **50 pairs for 20 of them**
+(strong 2, medium 18, weak 30); the difference of 107 pairs is exactly the ZServers aliases, now in `l1_linking`. Run
+against the 214-seed list, the module gives the same 94 pseudonyms and the same 157 pairs (checked 2026-12-13 on the
+OFAC list of 2026-12-06).
 
 ## References (new in part 3)
 

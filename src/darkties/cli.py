@@ -49,6 +49,7 @@ COMMANDS = {
             "link-accounts": "labels.account_linking",
             "profile-contacts": "labels.profile_contacts",
             "ofac-contacts": "labels.ofac_contacts",
+            "ofac-pseudonyms": "labels.ofac_pseudonyms",
             "search-contacts": "labels.contact_search",
             "conti-nicks": "labels.conti_nicks",
             "forum-mentions": "labels.forum_mentions",

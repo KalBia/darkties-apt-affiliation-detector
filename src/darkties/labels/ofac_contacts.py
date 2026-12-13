@@ -42,15 +42,30 @@ def value(s):
     return "" if s.strip() == EMPTY else s.strip()
 
 
+def remarks(folder, ents):
+    """ent_num -> full remarks for the entries `ents`. SDN_COMMENTS.CSV continues the Remarks of SDN.CSV at an
+    arbitrary character (also inside a word or an e-mail address), so the pieces are joined as they are: no
+    separator, no stripping."""
+    out = {}
+    with open(os.path.join(folder, "SDN.CSV"), encoding="utf-8", errors="replace", newline="") as f:
+        for r in csv.reader(f):
+            if r and r[0].strip() in ents and len(r) >= 12:
+                out[r[0].strip()] = "" if r[11].strip() == EMPTY else r[11]
+    with open(os.path.join(folder, "SDN_COMMENTS.CSV"), encoding="utf-8", errors="replace", newline="") as f:
+        for r in csv.reader(f):
+            if r and r[0].strip() in out and len(r) >= 2:
+                out[r[0].strip()] += r[1]
+    return out
+
+
 def cyber_entries(folder):
     """ent_num -> {'remarks': text, 'aka': set} for the CYBER programs."""
     entries = {}
     for r in read_rows(os.path.join(folder, "SDN.CSV")):
         if len(r) >= 12 and "CYBER" in r[3].upper():
-            entries[r[0]] = {"remarks": value(r[11]), "aka": set()}
-    for r in read_rows(os.path.join(folder, "SDN_COMMENTS.CSV")):
-        if r[0] in entries and len(r) >= 2:
-            entries[r[0]]["remarks"] += " " + value(r[1])
+            entries[r[0]] = {"remarks": "", "aka": set()}
+    for ent, text in remarks(folder, set(entries)).items():
+        entries[ent]["remarks"] = text
     for r in read_rows(os.path.join(folder, "ALT.CSV")):
         if r[0] in entries and len(r) >= 4 and value(r[3]):
             entries[r[0]]["aka"].add(value(r[3]))
