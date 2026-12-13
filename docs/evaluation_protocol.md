@@ -125,7 +125,8 @@ report uncorrected values as conservative.
 5. **Label lock.** Every hand-made input in `inputs/` (the three label tables, the review outcomes, the custody
    periods, the contact identifiers and the candidate lists) has its SHA-256 in `expected/derived.json`
    (`labels_lock_sha256`); `src/darkties/reproduce.py` verify fails if a file in `inputs/` or in the data directory differs or if
-   `inputs/` holds an unlocked file. Changing a label therefore means re-locking in the same commit, with the reason in
+   `inputs/` holds an unlocked file. Changing a label therefore means re-locking in the same commit
+   (`uv run darkties expected --labels-only`), with the reason in
    the commit message — and, after v1, an entry in the deviation log (§13). At v1 the lock values go into §12. Labels
    added after the freeze are used only in E3/E7, never in E2b final runs.
 

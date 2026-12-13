@@ -26,15 +26,15 @@
   "contact_matches_sha256": "843e171d3a3086aab6ee58fd25ef6ece1201bcb312b847bb0b55b1ebd9ed7d5b",
   "quotes_sha256": "b1e9dd23379dd0a74fda5a0c611b5108cae6a51da08aa316a131d4ac93e3f0eb",
   "labels_lock_sha256": {
-    "labels_groups.csv": "fb8031cc93098bf2efcea3f520321b2dff292083d8632d61856ddfd6d8271163",
-    "labels_actors.csv": "74e7e3c0b783b9b58833726eafda0baf78a07b85377468f7654f57110775cd4f",
-    "labels_aliases.csv": "bd439e9fb0c026917d9c839b67b56fb27ae40355c723ba2591cd663764afd5f2",
-    "conti_roles_doj.txt": "6e616523d87cf18c6ba6a3fa680cb6a7d7c23b8d4cdfdda988eca543ecac0d35",
     "candidates_metadata_review.txt": "d78bec1c2729e48a3aa2c2717257c0a73c667b60a33bb8f14098853e33aee617",
     "candidates_reply_graph.txt": "e733b6314be780b7b00db6c5ea6428d29d21cadd4736b2373e0c1f13bdb7cc84",
-    "persona_matches.csv": "fc74508609f2b21095db4b981306352bbc1b4ebe512267ef03af32c73db849f6",
+    "conti_roles_doj.txt": "6e616523d87cf18c6ba6a3fa680cb6a7d7c23b8d4cdfdda988eca543ecac0d35",
     "l1_constraints.csv": "5ef375f5ec2ca69f3cc914e3110bf88f776970b2e77243443b100fdf6853a2ca",
-    "manual_contacts.csv": "4b20790bd9b500d4a31138ab60eb45385967b2cfcb41cdd175bce250d5fdb4dc"
+    "labels_actors.csv": "74e7e3c0b783b9b58833726eafda0baf78a07b85377468f7654f57110775cd4f",
+    "labels_aliases.csv": "bd439e9fb0c026917d9c839b67b56fb27ae40355c723ba2591cd663764afd5f2",
+    "labels_groups.csv": "fb8031cc93098bf2efcea3f520321b2dff292083d8632d61856ddfd6d8271163",
+    "manual_contacts.csv": "4b20790bd9b500d4a31138ab60eb45385967b2cfcb41cdd175bce250d5fdb4dc",
+    "persona_matches.csv": "fc74508609f2b21095db4b981306352bbc1b4ebe512267ef03af32c73db849f6"
   },
   "graphs_sha256": {
     "antichat_eve_a.csv": "ff9e1e9ca5f1d33e18b4d0c37dd032c63060d1a74471632c3611306d500e3a01",

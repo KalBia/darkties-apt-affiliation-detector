@@ -31,11 +31,14 @@ every recipe in the `justfile` is a plain command that can be typed by hand.
 2. **Results.** If the change can affect a result (any module that writes a file the `verify` step checks), rerun
    the affected steps — or the full reproduction from an empty data directory — and run
    `uv run darkties reproduce --data-dir <data> --steps verify`. Unchanged results: say so in the pull request. Changed
-   results: explain why, and update `expected/` in the same pull request (the values there are generated from a full
-   run, not typed by hand — ask the data maintainer if you have not run it).
-3. **Labels.** A change in `inputs/` means re-locking: the new checksums in `expected/derived.json` in the same commit,
-   with the reason in the commit message ([evaluation protocol §3.5](docs/evaluation_protocol.md)). After the
-   protocol is frozen (v1), every change also needs an entry in the deviation log (§13).
+   results: explain why, and update `expected/derived.json` in the same pull request with
+   `uv run darkties expected --data-dir <data>` after a full run (the values are generated, never typed by hand; the
+   command stops if a result file is missing; `--dry-run` shows the changes first).
+3. **Labels.** A change in `inputs/` means re-locking in the same commit: `uv run darkties expected --labels-only`
+   writes the new checksums to `expected/derived.json`; copy the changed files into `<data>/seeds/` too (the
+   reproduction never overwrites them) and give the reason in the commit message
+   ([evaluation protocol §3.5](docs/evaluation_protocol.md)). After the protocol is frozen (v1), every change also
+   needs an entry in the deviation log (§13).
 4. **Dependencies** are pinned exactly in `pyproject.toml` because the checksums in `expected/` depend on the library
    versions. Changing a version means `uv lock`, a rerun and `verify`.
 

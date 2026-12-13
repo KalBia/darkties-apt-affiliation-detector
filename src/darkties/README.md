@@ -16,6 +16,7 @@ the evaluation by writing one ranking file per fold ([reproduction guide §7](..
 | `common/` | shared helpers: download with retries (`download.py`), checksum and error exit (`io.py`), Holm adjustment (`stats.py`) | — |
 | `cli.py` | the `darkties` command: one command per module, grouped as above | — |
 | `reproduce.py` | reproduction driver: runs every step in order and checks the results against `expected/` | `reproduce` |
+| `expected.py` | writes `expected/derived.json`: the label lock (`--labels-only`, after a label change) or all published checksums and key numbers from a full run | `expected` |
 
 ## Pipeline
 

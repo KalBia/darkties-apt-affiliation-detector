@@ -149,6 +149,7 @@ def plan(D, cfg):
     add("test", "tests_doj_press_releases", pytest_step("test_doj_press_releases.py"), batch="tests")
     add("test", "tests_forum_mentions", pytest_step("test_forum_mentions.py"), batch="tests")
     add("test", "tests_ofac_pseudonyms", pytest_step("test_ofac_pseudonyms.py"), batch="tests")
+    add("test", "tests_expected", pytest_step("test_expected.py"), batch="tests")
     # download
     add("download", "doj_sweep", [m("acquisition.doj_press_releases"), j("doj_2026-11-17")])
     # further title words for the full-text search of forum names (part 3 §11); live API, changes over time

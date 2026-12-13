@@ -30,5 +30,5 @@ candidates, contact identifiers, new label sources).
   without post content; the outcome (`credible`, `possible`, `excluded`) goes to `inputs/persona_matches.csv`, which
   the fold generator reads. Only `credible` matches are seeds or positives in the main analysis.
 - **Label lock.** Every file in `inputs/` has its SHA-256 in `expected/derived.json`; changing a label means
-  re-locking in the same commit (protocol §3.5).
+  re-locking in the same commit with `uv run darkties expected --labels-only` (protocol §3.5).
 - Handles, identifiers, dates and counts may be printed and committed; post content never.

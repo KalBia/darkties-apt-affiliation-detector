@@ -39,7 +39,8 @@ Nine small files were prepared by hand during the work and are versioned in `inp
 `src/darkties/reproduce.py` copies them into `data/seeds/` (an existing file there is never overwritten — a differing one stops the
 run with a warning). **All nine are locked by checksum** (`expected/derived.json` → `labels_lock_sha256`,
 protocol §3.5): `verify` fails if any of them differs, in `inputs/` or in the data directory, or if `inputs/` holds a
-file that is not locked. Changing a label means re-locking in the same commit.
+file that is not locked. Changing a label means re-locking in the same commit: `uv run darkties expected --labels-only`
+writes the new checksums (see `CONTRIBUTING.md`).
 
 The labels are stored as three linked tables (since 2026-11-27; before that one flat list), so that aliases of the same
 person, the forum where an alias is documented and the exact source page can be used by scripts. `src/darkties/labels/seeds.py`
@@ -88,7 +89,7 @@ Times of the simulation runs are per run, with up to 8 runs in parallel; a run a
 
 | Group | Step | Script | Output in `data/` | Approx. time |
 |---|---|---|---|---|
-| test | unit tests of the shared helpers (Holm, checksums, download retries without network) and of the ranking-method interface and registry; smoke tests of the `darkties` command (every command has a module, every module imports without side effects); the step parameters in `configs/reproduce.toml` match the published results | `tests/test_common.py`, `tests/test_ranking.py`, `tests/test_cli.py`, `tests/test_reproduce_config.py` | — (pytest summary) | ~1 s each |
+| test | unit tests of the shared helpers (Holm, checksums, download retries without network) and of the ranking-method interface and registry; smoke tests of the `darkties` command (every command has a module, every module imports without side effects); the step parameters in `configs/reproduce.toml` match the published results; the writer of `expected/derived.json` writes every key that `verify` checks | `tests/test_common.py`, `tests/test_ranking.py`, `tests/test_cli.py`, `tests/test_reproduce_config.py`, `tests/test_expected.py` | — (pytest summary) | ~1 s each |
 | test | unit tests of the metrics, folds and runner (synthetic data, no download) | `tests/test_metrics.py`, `tests/test_folds_runner.py` | — (pytest summary) | ~10 s + ~5 s |
 | test | unit tests of the quote parser, L1 linking, contact search, time-window graphs, DOJ pool building (without network), forum names in documents and OFAC pseudonyms (part 3) | `tests/test_quote_graph.py`, `tests/test_account_linking.py`, `tests/test_profile_contacts.py`, `tests/test_contact_search.py`, `tests/test_time_windows.py`, `tests/test_doj_press_releases.py`, `tests/test_forum_mentions.py`, `tests/test_ofac_pseudonyms.py` | — | seconds each |
 | download | DOJ press releases (15 title words) | `src/darkties/acquisition/doj_press_releases.py` | `doj_2026-11-17/` | ~2 min |

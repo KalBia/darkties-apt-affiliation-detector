@@ -98,7 +98,7 @@ COMMANDS = {
         },
     ),
 }
-TOP = {"reproduce": "reproduce"}  # commands without a group
+TOP = {"reproduce": "reproduce", "expected": "expected"}  # commands without a group
 FORWARD = {"allow_extra_args": True, "ignore_unknown_options": True, "help_option_names": []}
 
 
