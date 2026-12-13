@@ -20,6 +20,7 @@ E. Mechanism (--conti edges): share of members without any visible tie at a give
 """
 
 import csv
+import os
 import sys
 from collections import defaultdict
 
@@ -80,7 +81,7 @@ def main():
                 d = [m[met][x] - m[BASE][x] for x in rep]
                 tests.append(
                     (
-                        path.rsplit("/", 1)[-1],
+                        os.path.basename(path),
                         *cfg,
                         met,
                         float(np.mean(d)),
@@ -121,7 +122,7 @@ def main():
                 for mm in ("ppr_0.85_by_degree", "ppr_0.5", BASE)
             }
             log(
-                f"{path.rsplit('/', 1)[-1]:<20}{sc:<7}{vis:<6}{deg:>8.2f}{p['ppr_0.85_by_degree']:>13.3f}"
+                f"{os.path.basename(path):<20}{sc:<7}{vis:<6}{deg:>8.2f}{p['ppr_0.85_by_degree']:>13.3f}"
                 f"{p['ppr_0.5']:>13.3f}{p[BASE]:>12.3f}"
             )
 
@@ -140,7 +141,7 @@ def main():
                 hi = p[deg >= 20].mean() if (deg >= 20).any() else float("nan")
                 lo = p[deg <= 3].mean() if (deg <= 3).any() else float("nan")
                 log(
-                    f"{path.rsplit('/', 1)[-1]:<20}{met:<24}{vis:<6} rho {rho:+.2f} (p {pv:.2g}); "
+                    f"{os.path.basename(path):<20}{met:<24}{vis:<6} rho {rho:+.2f} (p {pv:.2g}); "
                     f"P@50 seed deg >= 20: {hi:.2f} (n {(deg >= 20).sum()}), deg <= 3: {lo:.2f} (n {(deg <= 3).sum()})"
                 )
 
@@ -149,8 +150,11 @@ def main():
         a1, a2 = read(repeat[0]), read(repeat[1])
         common = [k for k in a1[0] if k in a2[0]]
         diff = sum(1 for x, y in zip(a1, a2, strict=False) if any(x[k] != y[k] for k in common))
+        names = [os.path.basename(p) for p in repeat]
+        if names[0] == names[1]:  # the same file name in two runs: the directories tell them apart
+            names = [os.path.normpath(p) for p in repeat]
         log(
-            f"\n## D. Repeatability: {repeat[0]} vs {repeat[1]}: rows {len(a1)} / {len(a2)}, common columns "
+            f"\n## D. Repeatability: {names[0]} vs {names[1]}: rows {len(a1)} / {len(a2)}, common columns "
             f"{len(common)}, differing rows: {diff}"
         )
     # E

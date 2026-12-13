@@ -12,6 +12,7 @@ share of repetitions with p < 0.05 (hypergeometric test for the top-10). Check: 
 
 import csv
 import math
+import os
 import sys
 from collections import defaultdict
 
@@ -30,7 +31,7 @@ def main():
         groups = defaultdict(list)
         for r in csv.DictReader(open(path, encoding="utf-8")):
             groups[(int(r["s"]), int(r["g_per_member"]), int(r["k"]), r["method"])].append(r)
-        print(f"\n######## {path}")
+        print(f"\n######## {os.path.basename(path)}")  # file name only: the report must not depend on the data dir
         print("s  g/s  k  method            P@10 (95% CI)        AUC (95% CI)         power P@10  n")
         warnings = []
         for (s, g, k, met), rows in sorted(groups.items()):

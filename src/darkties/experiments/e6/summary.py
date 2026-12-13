@@ -10,6 +10,7 @@ visible edges inside the group. Check: the method "random" - AUC within 0.5 ± m
 
 import csv
 import math
+import os
 import sys
 from collections import defaultdict
 
@@ -28,7 +29,7 @@ def main():
         groups = defaultdict(list)
         for r in csv.DictReader(open(path, encoding="utf-8")):
             groups[(r["scenario"], r["visibility"], r["seeds"], r["method"])].append(r)
-        print(f"\n######## {path}")
+        print(f"\n######## {os.path.basename(path)}")  # file name only: the report must not depend on the data dir
         print(
             f"{'scen':<7}{'vis':<6}{'seeds':<10}{'method':<24}{'P@10':>6}{'P@50 (95% CI)':>17}{'P@200':>7}{'AUC':>7}"
             f"{'pow10':>7}{'pow50':>7}{'edges':>7}{'n':>5}"
