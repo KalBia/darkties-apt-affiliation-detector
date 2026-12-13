@@ -321,7 +321,7 @@ noise), plus 0.1 and 0.4 as sensitivity.
 | Item | Value |
 |---|---|
 | Code commit / tag | `protocol-v1` → (hash) |
-| `labels_groups.csv`, `labels_actors.csv`, `labels_aliases.csv` SHA-256 | current lock (2026-12-09, all 9 inputs): `expected/derived.json` → `labels_lock_sha256`; the three tables begin `26b7ad88dfd1`, `aadbe650f667`, `205802ab5184`. Final values at v1 |
+| `labels_groups.csv`, `labels_actors.csv`, `labels_aliases.csv` SHA-256 | current lock (all 9 inputs): `expected/derived.json` → `labels_lock_sha256`; the git history of that file records every re-lock. Final values copied here at v1 |
 | Forum graphs SHA-256 | AZSecure, 12 forums, variants b / a / ab (2026-12-09): `derived.json` → `graphs_sha256`; CrimeBB at v1 if used |
 | Units included (and excluded, with reason) | |
 | RNG seeds | evaluation 2026; others listed per script |

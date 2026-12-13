@@ -1,18 +1,18 @@
 nick,persona,verdict,actor_id,notes
-Gribodemon,damagelab:gribodemon,credible,,b0 2026-11-17 (w11 seed coverage)
-Ccstore,webkill:ccstore,credible,,b0 2026-11-17
-JekaProf,antichat:jekaprof,credible,,b0 2026-11-17
-Grandhost,antichat:GrandHost,possible,,b0 2026-11-17
-Grandhost,damagelab:GrandHost,possible,,b0 2026-11-17
-Aesculapius,exetools:Aesculapius,possible,,b0 2026-11-17 (L2 label)
-Boa,antichat:Boa,excluded,,b0 2026-11-17: person in custody since 2003
-BadB,antichat:bad_b,excluded,,b0 2026-11-17: person in custody since 2010
-EoGeneo,antichat:EoGeneo,credible,danabot_onix,review 2026-11-28: web vulnerabilities 2009-2018; the complaint links the pseudonym to the administrator through ICQ (not verifiable in AZSecure)
-Ronald 22,wallstreet:ronald22,possible,danabot_daveedo,A6.2 2026-12-06: Fraud section 2018 (bank drops; ANZ accounts); indictment: crdclub.cc and Australia DL
-Best4Best,crackingarena:best4best,possible,infraud_best4best,A6.2 2026-12-06: 1 post 2014; rare nick
-J.P. Morgan,antichat:JPMorgan,credible,ransom_cartel_jpmorgan,A6.2 2026-12-06: traffic/installs/loads section 2017 (sale of installs); DOJ press release 2024-08-12: sale of loads on Russian forums since 2005
-J.P. Morgan,antichat:J.P.MORGAN,credible,ransom_cartel_jpmorgan,A6.2 2026-12-06: the same section 2013 (buying traffic); as above
-J.P. Morgan,rutor:JPM0RGAN,possible,ransom_cartel_jpmorgan,A6.2 2026-12-06: 1 post 2015 (sale of cards)
-1nfected,antichat:1nf3c7ed,possible,,A6.2 2026-12-06: 11 posts 2014 (SEO; hosting; DDoS); timing consistent with Infraud
-Renegade11,wallstreet:Renegade5408,possible,,A6.2 2026-12-06: 2 posts 11.2018 (bank drop guide); common nick
-TRIPLEX560,antichat:triplex560,credible,zservers_triplex560,A6.5 2026-12-10: 8 posts 2010-03..2011-09 in 6 sections (incl. buy/sell); rare (42.8 bits) and unique nick; second SDN alias ALEX560560 with the same component 560; category B (D24)
+Gribodemon,damagelab:gribodemon,credible,,metadata review 2026-11-17 (part 1 §3)
+Ccstore,webkill:ccstore,credible,,metadata review 2026-11-17 (part 1 §3)
+JekaProf,antichat:jekaprof,credible,,metadata review 2026-11-17 (part 1 §3)
+Grandhost,antichat:GrandHost,possible,,metadata review 2026-11-17 (part 1 §3)
+Grandhost,damagelab:GrandHost,possible,,metadata review 2026-11-17 (part 1 §3)
+Aesculapius,exetools:Aesculapius,possible,,metadata review 2026-11-17 (part 1 §3; L2 label)
+Boa,antichat:Boa,excluded,,metadata review 2026-11-17 (part 1 §3): person in custody since 2003
+BadB,antichat:bad_b,excluded,,metadata review 2026-11-17 (part 1 §3): person in custody since 2010
+EoGeneo,antichat:EoGeneo,credible,danabot_onix,metadata review 2026-11-28 (part 2 §8): web vulnerabilities 2009-2018; the complaint links the pseudonym to the administrator through ICQ (not verifiable in AZSecure)
+Ronald 22,wallstreet:ronald22,possible,danabot_daveedo,metadata review 2026-12-06 (part 3 §2): Fraud section 2018 (bank drops; ANZ accounts); indictment: crdclub.cc and Australia DL
+Best4Best,crackingarena:best4best,possible,infraud_best4best,metadata review 2026-12-06 (part 3 §2): 1 post 2014; rare nick
+J.P. Morgan,antichat:JPMorgan,credible,ransom_cartel_jpmorgan,metadata review 2026-12-06 (part 3 §2): traffic/installs/loads section 2017 (sale of installs); DOJ press release 2024-08-12: sale of loads on Russian forums since 2005
+J.P. Morgan,antichat:J.P.MORGAN,credible,ransom_cartel_jpmorgan,metadata review 2026-12-06 (part 3 §2): the same section 2013 (buying traffic); as above
+J.P. Morgan,rutor:JPM0RGAN,possible,ransom_cartel_jpmorgan,metadata review 2026-12-06 (part 3 §2): 1 post 2015 (sale of cards)
+1nfected,antichat:1nf3c7ed,possible,,metadata review 2026-12-06 (part 3 §2): 11 posts 2014 (SEO; hosting; DDoS); timing consistent with Infraud
+Renegade11,wallstreet:Renegade5408,possible,,metadata review 2026-12-06 (part 3 §2): 2 posts 11.2018 (bank drop guide); common nick
+TRIPLEX560,antichat:triplex560,credible,zservers_triplex560,new label sources 2026-12-10 (part 3 §11): 8 posts 2010-03..2011-09 in 6 sections (incl. buy/sell); rare (42.8 bits) and unique nick; second SDN alias ALEX560560 with the same component 560; category B

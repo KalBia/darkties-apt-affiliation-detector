@@ -52,8 +52,8 @@ validates them (columns, allowed values, links between the tables, duplicates) a
 | `labels_actors.csv` | 71 actors (persons): id, role, document that links the aliases of one person | DOJ press releases, indictments, the FBI complaint in the DanaBot case, U.S. Treasury (OFAC) sanctions releases of 2023-02-09, 2023-09-07 and 2025-02-11 with the OFAC sanctions list (part 3 §11) |
 | `labels_aliases.csv` | 125 aliases: alias, actor, group, affiliation level, tier, channel (forum), document, page, public date, notes | read by hand in the same documents; the Infraud and GozNym seeds are added automatically later by `src/darkties/labels/seeds.py` (220 seeds in total) |
 | `conti_roles_doj.txt` | the 4 personas whose roles are named in the DOJ TrickBot/Conti release of 2023-09-07 | from that release |
-| `candidates_b0.txt` | 17 `NICK@forum` candidates selected for the metadata review (part 1 §3) | chosen by hand from the string matches of `src/darkties/labels/seed_matching.py` |
-| `candidates_w12.txt` | 8 `NICK@forum` candidates reported in the reply-graph statistics (part 1 §4) | subset of the above |
+| `candidates_metadata_review.txt` | 17 `NICK@forum` candidates selected for the metadata review (part 1 §3) | chosen by hand from the string matches of `src/darkties/labels/seed_matching.py` |
+| `candidates_reply_graph.txt` | 8 `NICK@forum` candidates reported in the reply-graph statistics (part 1 §4) | subset of the above |
 | `persona_matches.csv` | 17 rows `nick,persona,verdict,actor_id,notes`: outcome of the metadata reviews as input to the fold generator (7 `credible`, 8 `possible`, 2 `excluded`) | from the reviews in part 1 §3 and part 3 §2 and §11, including the DanaBot candidate of part 2 §8 |
 | `l1_constraints.csv` | 2 custody periods `actor_id,from,to,source` (when an actor could not have posted) | DOJ press releases (part 3 §1) |
 | `manual_contacts.csv` | 16 contact identifiers of DanaBot actors (ICQ, Jabber, e-mail) | read by hand in the DanaBot complaint, each checked on the page image (part 3 §4) |

@@ -29,10 +29,12 @@ Hand-made inputs are versioned in the repository (inputs/) and copied into <data
                           validates the three tables and writes the seed list; Infraud/GozNym seeds are added
                           automatically
     conti_roles_doj.txt   personas whose roles are named in the DOJ TrickBot/Conti release of 2023-09-07
-    candidates_b0.txt     NICK@forum candidates selected for the metadata review (part 1 §3)
-    candidates_w12.txt    NICK@forum candidates reported in the reply-graph statistics (part 1 §4)
-    persona_matches.csv   outcome of the metadata review of the seed-matching and L1 candidates (part 1 §3, part 3
-                          §2) as input to the fold generator:
+    candidates_metadata_review.txt
+                          NICK@forum candidates selected for the metadata review (part 1 §3)
+    candidates_reply_graph.txt
+                          NICK@forum candidates reported in the reply-graph statistics (part 1 §4)
+    persona_matches.csv   outcome of the metadata reviews of the seed-matching and L1 candidates (part 1 §3, part 2
+                          §8, part 3 §2 and §11) as input to the fold generator:
                           nick, forum persona, verdict (credible | possible | excluded) — working artefact, not an
                           attribution
     l1_constraints.csv    periods in which an actor could not have posted (e.g. custody), from the documents (L1 filter)
@@ -226,9 +228,9 @@ def plan(D, cfg):
             m("labels.candidate_metadata"),
             db,
             j("azsecure", "candidate_metadata.txt"),
-            ("@lines", j("seeds", "candidates_b0.txt")),
+            ("@lines", j("seeds", "candidates_metadata_review.txt")),
         ],
-        [j("seeds", "candidates_b0.txt")],
+        [j("seeds", "candidates_metadata_review.txt")],
     )
     # thread-structure profile and reply graphs, variant (b) (part 1 §4)
     add("analyze", "thread_profile", [m("graphs.thread_profile"), db, j("azsecure", "thread_profile.txt")])
@@ -240,9 +242,9 @@ def plan(D, cfg):
             db,
             j("azsecure", "graphs"),
             j("azsecure", "reply_graph_report.txt"),
-            ("@lines", j("seeds", "candidates_w12.txt")),
+            ("@lines", j("seeds", "candidates_reply_graph.txt")),
         ],
-        [j("seeds", "candidates_w12.txt")],
+        [j("seeds", "candidates_reply_graph.txt")],
     )
     # variant (a) of the reply graph (V quotes a post of W) from the HTML column of the raw dumps + union (a)+(b)
     # (part 3 §5)
