@@ -10,15 +10,17 @@ Usage:
         --variants data/conti/e6_rutor_activity.csv data/conti/e6_antichat_activity.csv \
         data/conti/e6_rutor_role.csv data/conti/e6_antichat_role.csv
 
-Analyses (fixed BEFORE looking at the variant results, 2026-11-28; C7):
+Analyses (fixed BEFORE looking at the variant results, 2026-11-28):
   W1. Level: mean P@50 (and P@10) of the methods ppr_0.5, ppr_0.85_by_degree, shortest_path, degree for the seeds
       rand5, doj_role4, doj10 (scenario "whole") and rand5 ("rand30"): variant vs base at the same expected visibility
       (rp/rm q <-> base q; activity vis <-> base vis).
-  W2. Paired comparison PPR vs shortest path (E6 conclusion 4a: "PPR alpha = 0.5 never worse, 0/96") - in each variant
-      file separately, difference in P@50 in the same repetitions, permutation test with sign flips (20 000) and Holm;
+  W2. Paired comparison PPR vs shortest path (E6 conclusion, part 1 §6: "PPR alpha = 0.5 never worse, 0/96") - in each
+      variant file separately, difference in P@50 in the same repetitions, permutation test with sign flips (20 000)
+      and Holm;
       FAMILY = all comparisons "ppr_0.5 or ppr_0.85_by_degree vs shortest_path" in all variant files (as
       darkties.experiments.e6.analysis A, but a separate family - a different conclusion: robustness).
-  W3. Degree artefact (lesson 32): in how many configurations the mean P@50 of the baseline "degree" >= ppr_0.5.
+  W3. Degree artefact (part 1 §5, "A lesson first"): in how many configurations the mean P@50 of the baseline
+      "degree" >= ppr_0.5.
   W4. Seed quality: Spearman(seed degree in Conti, P@50) for 1 random seed, scenario "whole", ppr_0.5.
 """
 

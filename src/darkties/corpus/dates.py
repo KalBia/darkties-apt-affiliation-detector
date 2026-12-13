@@ -1,4 +1,4 @@
-"""Normalise AZSecure post dates to ISO (W1.2, gotchas G10) + checks.
+"""Normalise AZSecure post dates to ISO + checks (dates in many formats; docs/feasibility_tests_2026-11.md §4).
 
 Usage:
     python -I -X utf8 -m darkties.corpus.dates data/azsecure/azsecure.sqlite

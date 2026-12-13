@@ -12,11 +12,13 @@ git-ignored):
 
 Steps: test (unit tests of the evaluation and linking tools, no data) → download (DOJ API, AZSecure via Wayback
 Machine, Conti leak from the paper's repository, DOJ indictments via Wayback, OFAC SDN list — live, changes over time)
-→ build (SQLite corpus, dates, seed list, Conti graph) → analyze (W1.1, L1 account linking, contact identifiers A6.4,
-W1.2, A7 quote graph and its impact, time-window graph regression, W1.3/W1.4, E6 with robustness variants, seed noise
-and the quote-graph host, E2b dry run on AZSecure, E6 through the evaluation protocol) → verify (raw files, label lock,
-graphs, key numbers). Reports: docs/feasibility_tests_2026-11.md (part 1), docs/feasibility_tests_2026-11_part2.md
-(part 2) and docs/feasibility_tests_2026-12.md (part 3); protocol: docs/evaluation_protocol.md.
+→ build (SQLite corpus, dates, seed list, Conti graph) → analyze (seed matching and metadata review of the candidates
+(part 1 §3), L1 account linking (part 3 §1), contact identifiers (part 3 §4), reply graphs (part 1 §4), quote graph and
+its impact (part 3 §5), time-window graph regression (part 3 §7), semi-synthetic injection (part 1 §5), E6 with
+robustness variants, seed noise and the quote-graph host (part 1 §6, part 2 §3-4, part 3 §5), E2b dry run on AZSecure
+(part 2 §8, part 3 §3), E6 through the evaluation protocol (part 2 §9)) → verify (raw files, label lock, graphs, key
+numbers). Reports: docs/feasibility_tests_2026-11.md (part 1), docs/feasibility_tests_2026-11_part2.md (part 2) and
+docs/feasibility_tests_2026-12.md (part 3); protocol: docs/evaluation_protocol.md.
 
 Hand-made inputs are versioned in the repository (inputs/) and copied into <data>/seeds/ by the step "inputs":
     labels_groups.csv     groups: id, name, type (financial | state | mixed), category (apt | collaboration | outside;
@@ -27,9 +29,10 @@ Hand-made inputs are versioned in the repository (inputs/) and copied into <data
                           validates the three tables and writes the seed list; Infraud/GozNym seeds are added
                           automatically
     conti_roles_doj.txt   personas whose roles are named in the DOJ TrickBot/Conti release of 2023-09-07
-    candidates_b0.txt     NICK@forum candidates selected for the metadata review (W1.1)
-    candidates_w12.txt    NICK@forum candidates reported in the graph statistics (W1.2)
-    persona_matches.csv   outcome of the metadata review of the W1.1/L1 candidates as input to the fold generator:
+    candidates_b0.txt     NICK@forum candidates selected for the metadata review (part 1 §3)
+    candidates_w12.txt    NICK@forum candidates reported in the reply-graph statistics (part 1 §4)
+    persona_matches.csv   outcome of the metadata review of the seed-matching and L1 candidates (part 1 §3, part 3
+                          §2) as input to the fold generator:
                           nick, forum persona, verdict (credible | possible | excluded) — working artefact, not an
                           attribution
     l1_constraints.csv    periods in which an actor could not have posted (e.g. custody), from the documents (L1 filter)
@@ -159,10 +162,12 @@ def plan(D, cfg):
     add("build", "conti_graph", [m("graphs.conti_graph"), j("conti", "raw"), seeds, j("conti")], [seeds])
     add("build", "conti_nicks", [m("labels.conti_nicks"), j("conti", "raw"), j("conti", "conti_nicks.csv")])
     # analyze
-    w11 = j("azsecure", "w11_matches.csv")
-    add("analyze", "w11_match", [m("labels.seed_matching"), seeds, db, w11], [seeds])
-    # A6.1: L1 account linking (transliteration, homoglyphs, leet, edit distance 1, profile slugs) with rarity of the
-    # nick (Perito et al. 2011) and the time-impossibility filter; regression against W1.1 pair by pair
+    # exact and normalised match of seed aliases to forum authors (part 1 §3)
+    seed_matches = j("azsecure", "seed_matches.csv")
+    add("analyze", "seed_matching", [m("labels.seed_matching"), seeds, db, seed_matches], [seeds])
+    # L1 account linking (transliteration, homoglyphs, leet, edit distance 1, profile slugs) with rarity of the nick
+    # (Perito et al. 2011) and the time-impossibility filter; regression against the seed matching pair by pair
+    # (part 3 §1)
     constraints = j("seeds", "l1_constraints.csv")
     add(
         "analyze",
@@ -177,13 +182,13 @@ def plan(D, cfg):
             j("azsecure", "l1_candidates.csv"),
             "--constraints",
             constraints,
-            "--w11",
-            w11,
+            "--seed-matches",
+            seed_matches,
         ],
-        [seeds, constraints, w11],
+        [seeds, constraints, seed_matches],
     )
-    # A6.4: known contact identifiers (DanaBot complaint by hand; e-mails of OFAC CYBER entries) in profile fields
-    # and posts
+    # known contact identifiers (DanaBot complaint by hand; e-mails of OFAC CYBER entries) in profile fields and posts
+    # (part 3 §4)
     contacts_m = j("seeds", "manual_contacts.csv")
     contacts_o = j("ofac", "ofac_cyber_contacts.csv")
     add(
@@ -208,47 +213,50 @@ def plan(D, cfg):
             contacts_m,
             contacts_o,
             "--out",
-            j("azsecure", "a64_contacts.csv"),
+            j("azsecure", "contact_matches.csv"),
         ],
         [contacts_m, contacts_o],
     )
+    # metadata profile of the candidates for the review by hand (part 1 §3);
     # ("@lines", path) = NICK@forum list read when the step runs
     add(
         "analyze",
-        "w11_b0",
+        "candidate_metadata",
         [
             m("labels.candidate_metadata"),
             db,
-            j("azsecure", "w11_b0_metadata.txt"),
+            j("azsecure", "candidate_metadata.txt"),
             ("@lines", j("seeds", "candidates_b0.txt")),
         ],
         [j("seeds", "candidates_b0.txt")],
     )
-    add("analyze", "w12_profile", [m("graphs.thread_profile"), db, j("azsecure", "w12_structure_profile.txt")])
+    # thread-structure profile and reply graphs, variant (b) (part 1 §4)
+    add("analyze", "thread_profile", [m("graphs.thread_profile"), db, j("azsecure", "thread_profile.txt")])
     add(
         "analyze",
-        "w12_graphs",
+        "reply_graphs",
         [
             m("graphs.reply_graph"),
             db,
             j("azsecure", "graphs"),
-            j("azsecure", "w12_graph.txt"),
+            j("azsecure", "reply_graph_report.txt"),
             ("@lines", j("seeds", "candidates_w12.txt")),
         ],
         [j("seeds", "candidates_w12.txt")],
     )
-    # A7: variant (a) of the reply graph (V quotes a post of W) from the HTML column of the raw dumps + union (a)+(b)
+    # variant (a) of the reply graph (V quotes a post of W) from the HTML column of the raw dumps + union (a)+(b)
+    # (part 3 §5)
     add(
         "analyze",
-        "a7_quote_structure",
-        [m("graphs.quote_structure"), j("azsecure"), j("azsecure", "a7_quote_structure.txt")],
+        "quote_structure",
+        [m("graphs.quote_structure"), j("azsecure"), j("azsecure", "quote_structure.txt")],
     )
-    add("analyze", "a7_quotes", [m("graphs.quote_graph"), j("azsecure")])
+    add("analyze", "quote_graph", [m("graphs.quote_graph"), j("azsecure")])
     matches = j("seeds", "persona_matches.csv")
     add(
         "analyze",
-        "a7_impact",
-        [m("experiments.quote_impact"), db, j("azsecure", "graphs"), matches, j("azsecure", "a7_impact.txt")],
+        "quote_impact",
+        [m("experiments.quote_impact"), db, j("azsecure", "graphs"), matches, j("azsecure", "quote_impact.txt")],
         [matches],
     )
     # time-windowed graphs (for E3/E5): without a window the tool must reproduce every full graph byte for byte
@@ -266,10 +274,10 @@ def plan(D, cfg):
 
     edges = j("conti", "conti_edges.csv")
     # --- heavy simulation runs: independent of each other (inputs: graphs, Conti edges, seeds), batch "runs" ---
-    w13 = []
+    synthetic = []  # semi-synthetic injection of a regular group (part 1 §5)
     for run in cfg["synthetic_injection"]:
         name, out = run["name"], j("azsecure", run["name"] + ".csv")
-        w13.append((name, out))
+        synthetic.append((name, out))
         add("analyze", name, [m("experiments.synthetic_injection"), g(run["forum"]), out] + run["args"], batch="runs")
     for forum in forums_e6:  # E6 base runs (part 1 §6)
         add(
@@ -279,7 +287,7 @@ def plan(D, cfg):
             [seeds, roles],
             batch="runs",
         )
-        # A7 step 5: the same E6 with the denser host graph (a)+(b) — cost of the additional quote ties
+        # the same E6 with the denser host graph (a)+(b) — cost of the additional quote ties (part 3 §5)
         add(
             "analyze",
             f"e6_{forum}_ab",
@@ -347,7 +355,7 @@ def plan(D, cfg):
             batch="runs",
         )
     # --- summaries and analyses of the runs above (fast) ---
-    for name, out in w13:
+    for name, out in synthetic:
         add(
             "analyze",
             name + "_summary",
@@ -445,8 +453,8 @@ def derived_files(cfg):
     out += [
         ("l1_candidates_sha256", ("azsecure", "l1_candidates.csv"), False),
         ("ofac_cyber_contacts_sha256", ("ofac", "ofac_cyber_contacts.csv"), False),
-        ("a64_contacts_sha256", ("azsecure", "a64_contacts.csv"), False),
-        ("a7_quotes_sha256", ("azsecure", "a7_quotes.csv"), True),
+        ("contact_matches_sha256", ("azsecure", "contact_matches.csv"), False),
+        ("quotes_sha256", ("azsecure", "quotes.csv"), True),
     ]
     return out
 

@@ -76,7 +76,7 @@ report uncorrected values as conservative.
 | Corpus | CrimeBB and/or AZSecure (DP 4.1) | **[DECISION 3]** role of AZSecure: main corpus or test bed only; CrimeBB pending |
 | Evaluation unit | one APT group on one forum (`forum × group_id`) | fixed |
 | Unit eligibility | ≥ 2 actors of the group with a credible persona on the forum (§3) | fixed — follows Navlakha & Kingsford 2010, who discard diseases with a single known gene because they cannot be validated |
-| Interaction graph | reply graph of the method of DP[18] (Pastrana et al.), as in feasibility step W1.2 | fixed; graph-construction variants belong to the graph owner (E3/E4b) and must be fixed in v1. Available (2026-12): (b) reply in a thread started by W (`src/darkties/graphs/reply_graph.py`), (a) explicit quote of W's post (`src/darkties/graphs/quote_graph.py`), (ab) their sum; any of them restricted to a time window (`src/darkties/graphs/time_windows.py`; an edge is dated by the replying/quoting post, the thread starter is taken from the whole history) |
+| Interaction graph | reply graph of the method of DP[18] (Pastrana et al.), as in feasibility part 1 §4 | fixed; graph-construction variants belong to the graph owner (E3/E4b) and must be fixed in v1. Available (2026-12): (b) reply in a thread started by W (`src/darkties/graphs/reply_graph.py`), (a) explicit quote of W's post (`src/darkties/graphs/quote_graph.py`), (ab) their sum; any of them restricted to a time window (`src/darkties/graphs/time_windows.py`; an edge is dated by the replying/quoting post, the thread starter is taken from the whole history) |
 | Candidate population | all personas of the forum in the evaluation window; personas without a score are placed last as one tie (`--population`), so a method that scores only part of the graph gains nothing from omissions | fixed |
 | Activity threshold | none by default; any threshold must be fixed in v1 | [proposal] |
 | Evaluation window | whole archive for E2b; time split is E3 | fixed |
@@ -111,14 +111,14 @@ report uncorrected values as conservative.
    (L3) claims only from gold. Every result is reported with its tier (§7).
 3. **Alias → forum persona.** An alias becomes a persona label only after (a) a candidate match on the forum and
    (b) a metadata review without post content (registration date, activity period, forum section). Candidates come
-   from the L1 linking module `src/darkties/labels/account_linking.py`: exact and normalised handles (as in feasibility W1.1),
+   from the L1 linking module `src/darkties/labels/account_linking.py`: exact and normalised handles (as in feasibility part 1 §3),
    homoglyphs, transliteration, leetspeak, stripped digits, edit distance 1, and decoded profile slugs on forums that
    store the author as a URL slug; each pair carries the rarity of the handle (Perito et al., PETS 2011) and a
    time-impossibility filter (custody periods from the documents). The module orders the review queue; it does not
    decide. Review outcomes go to `inputs/persona_matches.csv`. The outcomes are
-   *credible*, *possible* or *excluded*, as in feasibility step b0. Only credible matches are used as seeds or
-   positives; credible + possible is a sensitivity analysis. Reason: one wrong seed among k ≤ 5 is already ≥ 20%
-   seed noise (feasibility A4).
+   *credible*, *possible* or *excluded*, as in the metadata review of feasibility part 1 §3. Only credible matches
+   are used as seeds or positives; credible + possible is a sensitivity analysis. Reason: one wrong seed among k ≤ 5
+   is already ≥ 20% seed noise (feasibility part 2 §4).
 4. **Shared handles.** One handle can be attributed to several actors (e.g. "Bentley" in two OFAC notices). Rule: the
    blocking unit is a connected component of the actor–alias graph, so actors sharing a handle form one block (§4). A
    block spanning different groups is excluded from seeds and positives.
@@ -300,7 +300,7 @@ noise), plus 0.1 and 0.4 as sensitivity.
 
 ## 10. Relation to other experiments
 
-| Experiment | Owner (D13) | Uses from this protocol |
+| Experiment | Owner (team division of work) | Uses from this protocol |
 |---|---|---|
 | E2a component validation | unassigned | — (own ground truth) |
 | E3 temporal holdout (H2) | graph owner | ranking/fold format (§5), metrics (§6), strata (§7); own time split |

@@ -5,7 +5,7 @@ tests/test_time_windows.py):
       p. 7); thread author = author of the post with the smallest post_seq (tie - smallest rowid), computed from ALL
       posts of the thread, including those before the window;
   (a) darkties.graphs.quote_graph - V -> W when V explicitly quotes a post of W (methods post_id and nick_thread), from
-      the ready a7_quotes.csv;
+      the ready quotes.csv;
   (ab) sum of the weights of (a) and (b).
 
 Window: an edge is a reply/quote event dated by the replying (quoting) post - the graph gets the events dated within
@@ -15,7 +15,7 @@ a window is set and counted in the report. The choice "event date = reply date, 
 
 Usage:
     python -I -X utf8 -m darkties.graphs.time_windows --db data/azsecure/azsecure.sqlite \
-        --quotes data/azsecure/a7_quotes.csv --dir data/azsecure/graph_windows/to_2015 \
+        --quotes data/azsecure/quotes.csv --dir data/azsecure/graph_windows/to_2015 \
         [--from 2010] [--to 2015] [--forums antichat,rutor]
 
 Writes <dir>/<forum>_eve_b.csv, _eve_a.csv, _eve_ab.csv (source, target, weight) and <dir>/report.txt (parameters,
@@ -156,7 +156,7 @@ def run(db, quotes, folder, start=None, end=None, forums=None):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--db", required=True)
-    ap.add_argument("--quotes", required=True, help="a7_quotes.csv from a7_quotes.py")
+    ap.add_argument("--quotes", required=True, help="quotes.csv from darkties.graphs.quote_graph")
     ap.add_argument("--dir", required=True, help="output directory (not the directory of the full graphs)")
     ap.add_argument("--from", dest="start")
     ap.add_argument("--to", dest="end")

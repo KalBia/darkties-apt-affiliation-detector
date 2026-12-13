@@ -200,7 +200,8 @@ def test_generator(world):
 
 
 def test_categories(world):
-    """D15: category `outside` skipped, `collaboration` = L2; unit `class`; scheme `group` (leave one group out)."""
+    """Decision 7 (protocol §3.1): category `outside` skipped, `collaboration` = L2; unit `class`; scheme `group`
+    (leave one group out)."""
     d, _ = world
     FG = ["group_id", "name", "type", "category", "attck", "notes"]
 

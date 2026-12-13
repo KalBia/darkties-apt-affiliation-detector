@@ -152,7 +152,7 @@ def rebuild(raw, f):
 
 
 def cohesion(G, f):
-    log(f, "\n## C. Cohesion of the group (question from W1.3: how many internal ties does a member have?)")
+    log(f, "\n## C. Cohesion of the group (how many internal ties does a member have? cf. semi-synthetic test)")
     deg = np.array([d for _, d in G.degree()])
     log(
         f,

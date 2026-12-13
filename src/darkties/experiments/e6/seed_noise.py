@@ -15,7 +15,8 @@ Noise model - sources:
   - SybilRank (Cao et al., NSDI 2012, `[full text]` pp. 2, 4): many seeds limit the damage of a wrongly chosen seed.
   Variants (choice [Prediction]; the exact worst case over all personas is not computable):
     "rand_to_rand"  - r RANDOM seeds replaced by random personas outside the group (mechanism of DP 4.1);
-    "central_to_hub" - r MOST CENTRAL seeds (degree in the Conti graph; E6 W4: centrality carries the result)
+    "central_to_hub" - r MOST CENTRAL seeds (degree in the Conti graph; robustness analysis W4: centrality carries
+                       the result)
                        replaced by random forum HUBS outside the group (top 1% of degree).
   The smoke test (2026-11-28) showed that "central_to_hub" does not always hurt more - PPR mass from a hub is diluted,
   from a random persona it concentrates on its neighbours. Worst case in the analysis = minimum of both variants

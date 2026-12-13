@@ -1,8 +1,9 @@
-"""A7 step 1 - probe of the structure of quote markup in the HTML column of the AZSecure dumps (variant (a) of the
-graph, Characterizing Eve, DP[18] §4.2: edge V -> W when V explicitly quotes a post of W).
+"""Probe of the structure of quote markup in the HTML column of the AZSecure dumps, used to write the quote parser of
+darkties.graphs.quote_graph (variant (a) of the graph, Characterizing Eve, DP[18] §4.2: edge V -> W when V explicitly
+quotes a post of W). Report: docs/feasibility_tests_2026-12.md §5.
 
 Usage:
-    python -I -X utf8 -m darkties.graphs.quote_structure data/azsecure data/azsecure/a7_quote_structure.txt [--top 12]
+    python -I -X utf8 -m darkties.graphs.quote_structure data/azsecure data/azsecure/quote_structure.txt [--top 12]
 
 For each forum: posts with a quote marker -> HTML parsing (html.parser, nothing is executed) -> a window of tokens
 around the first marker -> a SKELETON without content:

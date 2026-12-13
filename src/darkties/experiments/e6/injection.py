@@ -1,6 +1,6 @@
 """E6 (Design Proposal 4.6): semi-synthetic injection of the REAL communication structure of a group (Conti) into a
-forum graph - extension of W1.3/W1.4 (darkties.experiments.synthetic_injection, mode "embedded"). Method:
-docs/feasibility_tests_2026-11.md.
+forum graph - extension of the semi-synthetic test with a synthetic group (darkties.experiments.synthetic_injection,
+mode "embedded"). Method: docs/feasibility_tests_2026-11.md §6.
 
 Sources: group structure - graph of Manatova, McGrath, Camp (J. Cybersecurity 2026, tyag014), verified and rebuilt by
 darkties.graphs.conti_graph; embedding among existing personas (planted partition) and change of the internal density

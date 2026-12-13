@@ -23,8 +23,8 @@
   "e6_antichat_ab_sha256": "797ace159d3427645c1ac269ab9528a11bd1940e3336d29e051626dcb26af197",
   "l1_candidates_sha256": "229364b275398a32acb0674c1bb05340f71c3b6a0871164e726bc6f0c97fc149",
   "ofac_cyber_contacts_sha256": "99a5c6940624d4d1622136217eb479c2e26476469bcd0ab490e3df98029b6936",
-  "a64_contacts_sha256": "843e171d3a3086aab6ee58fd25ef6ece1201bcb312b847bb0b55b1ebd9ed7d5b",
-  "a7_quotes_sha256": "b1e9dd23379dd0a74fda5a0c611b5108cae6a51da08aa316a131d4ac93e3f0eb",
+  "contact_matches_sha256": "843e171d3a3086aab6ee58fd25ef6ece1201bcb312b847bb0b55b1ebd9ed7d5b",
+  "quotes_sha256": "b1e9dd23379dd0a74fda5a0c611b5108cae6a51da08aa316a131d4ac93e3f0eb",
   "labels_lock_sha256": {
     "labels_groups.csv": "22ae1df4778d10f01304302fe0e7defb587b13b90027c6068d710774770eb49f",
     "labels_actors.csv": "74e7e3c0b783b9b58833726eafda0baf78a07b85377468f7654f57110775cd4f",
@@ -76,10 +76,10 @@
     "group_id": 0,
     "attck": 0,
     "broad": 0,
-    "a63_group": 0,
-    "a63_group_broad": 0,
-    "a63_class": 1,
-    "a63_class_broad": 1,
-    "a63_class_with_c": 3
+    "all_forums_group": 0,
+    "all_forums_group_broad": 0,
+    "all_forums_class": 1,
+    "all_forums_class_broad": 1,
+    "all_forums_class_with_outside": 3
   }
 }

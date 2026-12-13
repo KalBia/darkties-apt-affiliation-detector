@@ -1,8 +1,10 @@
-"""W1.1 (exploratory): match seed nicks to authors in the AZSecure database.
+"""Match seed nicks to authors in the AZSecure database (first, exploratory step; docs/feasibility_tests_2026-11.md §3).
+Superseded for the labels by the L1 account linking (darkties.labels.account_linking), which keeps this matching as its
+types 1-2 and checks it pair by pair.
 
 Usage:
     python -I -X utf8 -m darkties.labels.seed_matching data/seeds/seeds_v0.csv data/azsecure/azsecure.sqlite \
-        data/azsecure/w11_matches.csv
+        data/azsecure/seed_matches.csv
 
 Matching: exact (case-insensitive) and after normalisation (letters and digits only, at least 3 characters).
 Column `authors_with_name` = how many distinct (forum, author) pairs in the whole corpus have the same normalised

@@ -1,9 +1,9 @@
-"""Summary of the W1.3/W1.4 results (from darkties.experiments.synthetic_injection) + internal check of the random
-ranking.
+"""Summary of the semi-synthetic injection results (from darkties.experiments.synthetic_injection;
+docs/feasibility_tests_2026-11.md §5) + internal check of the random ranking.
 
 Usage:
-    python -I -X utf8 -m darkties.experiments.synthetic_injection_summary data/azsecure/w13_damagelab.csv \
-        [data/azsecure/w13_rutor.csv ...]
+    python -I -X utf8 -m darkties.experiments.synthetic_injection_summary \
+        data/azsecure/synthetic_injection_damagelab.csv [data/azsecure/synthetic_injection_rutor.csv ...]
 
 For every (s, g/s, k, method): mean precision in the top-10 and AUC with a 95% interval (mean ± 1.96·sd/√n) and power =
 share of repetitions with p < 0.05 (hypergeometric test for the top-10). Check: the method "random" must have AUC ≈ 0.5

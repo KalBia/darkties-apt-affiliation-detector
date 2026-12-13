@@ -1,7 +1,7 @@
 """Tests of the quote parser and resolution (darkties.graphs.quote_graph) on synthetic HTML built after the skeletons
 from the probe darkties.graphs.quote_structure (2026-12-06). Run:
     uv run pytest tests/test_quote_graph.py
-Mutation tests deliberately break the parser and check that the checks detect it (rule B2).
+Mutation tests deliberately break the parser and check that the checks detect it (a test must be able to fail).
 """
 
 import sqlite3
@@ -169,7 +169,7 @@ MUTATIONS = {
 
 @pytest.mark.parametrize("mutation", list(MUTATIONS))
 def test_mutation_detected(monkeypatch, mutation):
-    """Every mutation must make the checks fail (rule B2); monkeypatch restores the module afterwards."""
+    """Every mutation must make the checks fail (a test must be able to fail); monkeypatch restores the module."""
     MUTATIONS[mutation](monkeypatch)
     with pytest.raises(AssertionError):
         check_quotes()

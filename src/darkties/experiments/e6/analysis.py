@@ -12,7 +12,7 @@ A. Paired comparison (the same repetitions = the same graph, mapping and seeds):
    all comparisons "PPR vs shortest path" in E6 (2 PPR variants x all configurations x forums), fixed before the
    analysis; Holm correction (FWER; Holm 1979).
 B. Common axis: P@10 for 5 random seeds as a function of the mean visible internal degree (2·edges/s) - to compare with
-   the synthetic group of W1.3 (s = 30, k = 5).
+   the synthetic group of the semi-synthetic test (part 1 §5; s = 30, k = 5).
 C. Seed quality (when the column seed_deg_mean is present): Spearman correlation of the seed degree in the Conti graph
    with P@50 (1 random seed), separately for each visibility.
 D. Repeatability (--repeat A B): whether the common columns of both files are identical.
@@ -182,7 +182,7 @@ def main():
                     dd.update((u, v))
             iso.append(1 - len(dd) / 30)
         log(f"30 random members, full visibility: isolated on average {np.mean(iso):.2f} (500 draws)")
-        log("(synthetic group W1.3 - d-regular graph: isolated 0)")
+        log("(synthetic group of the semi-synthetic test - d-regular graph: isolated 0)")
     out.close()
 
 

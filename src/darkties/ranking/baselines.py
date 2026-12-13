@@ -2,7 +2,7 @@
 
 Methods (as in E6, darkties.experiments.e6.injection: scores(); sources there — SybilRank NSDI 2012 §4.3, DP 4.4.1):
   random        random score (RNG from the seed and the fold identifier — repeatable);
-  degree        degree in the graph (without seeds — reference point for the degree artefact, lesson 32);
+  degree        degree in the graph (without seeds — reference point for the degree artefact, part 1 §5);
   shortest      −(number of steps to the nearest seed); unreachable personas without a score (at the end);
   common        number of length-2 paths from the seeds (common neighbours with the seeds, with multiplicity),
                 = A·A·1_seeds;

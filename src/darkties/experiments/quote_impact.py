@@ -1,10 +1,10 @@
-"""A7 step 5: what variant (a) of the graph (quotes) adds to variant (b) (reply in a thread started by W) -
+"""What variant (a) of the graph (quotes) adds to variant (b) (reply in a thread started by W) -
 Characterizing Eve, DP[18] §4.2. Comparison of the graphs <forum>_eve_b.csv and <forum>_eve_ab.csv
-(darkties.graphs.quote_graph).
+(darkties.graphs.quote_graph). Report: docs/feasibility_tests_2026-12.md §5.
 
 Usage:
     python -I -X utf8 -m darkties.experiments.quote_impact data/azsecure/azsecure.sqlite data/azsecure/graphs \
-        data/seeds/persona_matches.csv data/azsecure/a7_impact.txt
+        data/seeds/persona_matches.csv data/azsecure/quote_impact.txt
 
 For every forum with both graphs: nodes, pairs (undirected), share of authors without an edge, largest connected
 component. For personas from persona_matches.csv (verdict credible | possible): degree (number of neighbours) in b and

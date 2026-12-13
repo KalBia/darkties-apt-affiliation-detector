@@ -1,10 +1,11 @@
-"""W1.2: reply graph per forum according to Characterizing Eve (Pastrana et al., RAID 2018, section 4.2), variant (b):
+"""Reply graph per forum according to Characterizing Eve (Pastrana et al., RAID 2018, section 4.2), variant (b):
 edge V -> W when V replies in a thread started by W. Thread author = author of the post with the smallest post_seq (on a
 tie - the smallest rowid). Weight = number of replies. No self-loops and no posts without an author.
+Report (part 1): docs/feasibility_tests_2026-11.md §4.
 
 Usage:
     python -I -X utf8 -m darkties.graphs.reply_graph data/azsecure/azsecure.sqlite data/azsecure/graphs \
-        data/azsecure/w12_graph.txt NICK@FORUM [...]
+        data/azsecure/reply_graph_report.txt NICK@FORUM [...]
 
 Writes edge lists <forum>_eve_b.csv (source, target, weight) and a report. Forums without usable threads (exetools,
 webkill) are skipped - profile: darkties.graphs.thread_profile.
@@ -23,7 +24,7 @@ TRUNCATED = {
     "crackingfire",
     "hackhound",
     "antichat",
-}  # jump in the number of threads at 20 posts (w12 truncation check)
+}  # jump in the number of threads at 20 posts (truncation check of the thread profile, part 1 §4)
 
 FIRST_POST = (
     "SELECT p.thread_id, p.author, (SELECT COUNT(*) FROM posts q WHERE q.forum=p.forum "

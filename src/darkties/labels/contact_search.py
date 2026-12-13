@@ -1,9 +1,10 @@
-"""A6.4 - contact-identifier bridge: searches the AZSecure posts for known ICQ / Jabber / e-mail identifiers.
+"""Contact-identifier bridge: searches the AZSecure posts for known ICQ / Jabber / e-mail identifiers
+(docs/feasibility_tests_2026-12.md §4).
 
 Usage:
     python -I -X utf8 -m darkties.labels.contact_search --azsecure data/azsecure --db data/azsecure/azsecure.sqlite \
         --contacts data/seeds/manual_contacts.csv data/ofac/ofac_cyber_contacts.csv \
-        --out data/azsecure/a64_contacts.csv
+        --out data/azsecure/contact_matches.csv
 
 Input:
 - raw dumps data/azsecure/raw/*/*.zip (members chosen as in the converter - corpus.azsecure_sqlite.archive_members);

@@ -152,6 +152,6 @@ MUTATIONS = {
 
 @pytest.mark.parametrize("mutation", list(MUTATIONS))
 def test_mutation_detected(world, monkeypatch, mutation):
-    """Every mutation must change the hits (rule B2); monkeypatch restores the module afterwards."""
+    """Every mutation must change the hits (a test must be able to fail); monkeypatch restores the module."""
     MUTATIONS[mutation](monkeypatch)
     assert check(world) != []

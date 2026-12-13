@@ -1,8 +1,9 @@
-"""W1.1 (b0): metadata profile of seed candidates - no post content.
+"""Metadata profile of seed candidates for the review by hand - no post content (docs/feasibility_tests_2026-11.md §3,
+docs/feasibility_tests_2026-12.md §2).
 
 Usage:
     python -I -X utf8 -m darkties.labels.candidate_metadata data/azsecure/azsecure.sqlite \
-        data/azsecure/w11_b0_metadata.txt NICK@FORUM [NICK@FORUM ...]
+        data/azsecure/candidate_metadata.txt NICK@FORUM [NICK@FORUM ...]
 
 For every (author, forum) pair: number of posts, rank, join date, range of (raw) dates, top subforums and top thread
 titles. Author matched case-insensitively.

@@ -10,22 +10,22 @@
 # darkties.experiments.synthetic_injection). One run per entry: host forum graph + extra positional arguments
 # (list of g/s values; "embedded" = the group is made of existing personas instead of new nodes).
 [[synthetic_injection]]
-name = "w13_damagelab"
+name = "synthetic_injection_damagelab"
 forum = "damagelab"
 args = ["1,3,10,30,100"]
 
 [[synthetic_injection]]
-name = "w13_damagelab_embedded"
+name = "synthetic_injection_damagelab_embedded"
 forum = "damagelab"
 args = ["1,2,4", "embedded"]
 
 [[synthetic_injection]]
-name = "w13_rutor"
+name = "synthetic_injection_rutor"
 forum = "rutor"
 args = []
 
 [[synthetic_injection]]
-name = "w13_rutor_embedded"
+name = "synthetic_injection_rutor_embedded"
 forum = "rutor"
 args = ["1,2,4", "embedded"]
 
@@ -78,6 +78,9 @@ full_perm = "200"
 
 # E2b dry run on AZSecure: evaluation units (group x forum with >= 2 labelled actors) under different label settings
 # (part 2 §8, December report §3; darkties.evaluation.folds). `forums` names a forum list below; `args` = extra options.
+# The first three units use the forums with labelled personas in the first review (part 2 §8); the `all_forums_*`
+# units use the reply graphs of all 10 forums as population, the group categories of decision 7 and the unit "class"
+# (December report §3).
 [e2b.forums]
 labelled = ["antichat", "damagelab", "rutor"]   # forums with labelled personas in the first review
 labelled_broad = ["antichat", "damagelab"]
@@ -100,27 +103,27 @@ forums = "labelled_broad"
 args = ["--verdicts", "credible,possible", "--levels", "L2,L3"]
 
 [[e2b.units]]
-name = "a63_group"
+name = "all_forums_group"
 forums = "all"
 args = ["--schemes", "loo"]
 
 [[e2b.units]]
-name = "a63_group_broad"
+name = "all_forums_group_broad"
 forums = "all"
 args = ["--schemes", "loo", "--verdicts", "credible,possible", "--levels", "L2,L3"]
 
 [[e2b.units]]
-name = "a63_class"
+name = "all_forums_class"
 forums = "all"
 args = ["--unit", "class", "--schemes", "loo,group", "--levels", "L2,L3"]
 
 [[e2b.units]]
-name = "a63_class_broad"
+name = "all_forums_class_broad"
 forums = "all"
 args = ["--unit", "class", "--schemes", "loo,group", "--levels", "L2,L3", "--verdicts", "credible,possible"]
 
 [[e2b.units]]
-name = "a63_class_with_c"
+name = "all_forums_class_with_outside"
 forums = "all"
 args = ["--unit", "class", "--schemes", "loo,group", "--levels", "L2,L3", "--verdicts", "credible,possible",
         "--categories", "apt,collaboration,outside"]

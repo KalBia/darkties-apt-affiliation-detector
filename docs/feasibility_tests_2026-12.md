@@ -16,7 +16,7 @@ instead of 262 L1 pairs). The earlier pairs are all still there; only the new al
 1. **An L1 account-linking module** (`src/darkties/labels/account_linking.py`) replaces exact handle matching: transliteration, homoglyphs,
    leetspeak, stripped digits, edit distance 1 and decoded profile slugs, each pair with the rarity of the handle
    (Perito et al., PETS 2011) and a custody-period filter. 214 seed aliases → 262 candidate pairs; 85 aliases have a
-   candidate (W1.1: 51), with full regression against W1.1 (78/78 pairs).
+   candidate (exact and normalised matching of part 1: 51), with full regression against that matching (78/78 pairs).
 2. **The metadata review of the new candidates added one credible actor** — J.P. Morgan (Ransom Cartel) on AntiChat —
    and five possible ones. **The main E2b test still has 0 evaluation units on AZSecure** (no group has two credible
    actors on one forum). The alternative unit "APT personas in general" (all groups of the positive class on one
@@ -37,9 +37,9 @@ instead of 262 L1 pairs). The earlier pairs are all still there; only the new al
 ## 1. L1 account linking `[tests_l1_linking, l1_linking]`
 
 DP 1.1 defines L1 as "same account" links. Part 1 matched seed aliases to forum authors only exactly or after removing
-punctuation (W1.1). The module adds the variants that appear in the label documents and on Russian-language forums,
-in order of strength (a pair keeps its strongest type): exact; normalised (as W1.1, so W1.1 is a strict subset — checked
-pair by pair on the data, 78/78); Cyrillic homoglyphs; transliteration (BGN/PCGN-like, no diacritics); leetspeak;
+punctuation (part 1 §3, `src/darkties/labels/seed_matching.py`). The module adds the variants that appear in the label
+documents and on Russian-language forums, in order of strength (a pair keeps its strongest type): exact; normalised (as
+in part 1, so the part 1 matches are a strict subset — checked pair by pair on the data, 78/78); Cyrillic homoglyphs; transliteration (BGN/PCGN-like, no diacritics); leetspeak;
 digits stripped at the ends (Perito et al. report appended digits as common, p. 9); Levenshtein distance 1 for keys of
 ≥ 6 characters (candidates from a symmetric-deletion index); and, on forums that store the author as a profile slug,
 the decoded slug (§6).
@@ -54,18 +54,18 @@ threshold is 30.85 bits, on the scale on which the paper reports surprisal (mean
 number of "strong" pairs: 12 (trigrams, default), 13 (4-grams), 9 (5-grams), 25 (W = 79,038).
 
 **Custody filter.** Periods in which an actor could not have posted (from DOJ releases; `inputs/l1_constraints.csv`)
-exclude accounts whose dated posts all fall inside the period: 2 pairs (Boa, bad_b), as already argued in part 1 (b0).
+exclude accounts whose dated posts all fall inside the period: 2 pairs (Boa, bad_b), as already argued in part 1 §3.
 
 | Quantity (`<data>/azsecure/l1_candidates_summary.txt`) | Value |
 |---|---|
 | candidate pairs (alias, account) | 262 |
 | by type | exact 56, normalised 22, homoglyph 1, transliteration 3, leet 21, digits stripped 81, edit distance 1 78, truncated slug 0 |
 | preliminary rating (orders the review queue, not a verdict) | strong 12, medium 87, weak 161, excluded 2 |
-| aliases with ≥ 1 candidate | 85 / 214 (types of W1.1: 51; only new types: 34) |
+| aliases with ≥ 1 candidate | 85 / 214 (exact and normalised types of part 1: 51; only new types: 34) |
 
 ## 2. Metadata review of the new candidates
 
-As in part 1 (b0): number of posts, rank, join date, forum sections and thread titles — no post content. Every
+As in part 1 §3: number of posts, rank, join date, forum sections and thread titles — no post content. Every
 candidate above the rarity threshold was reviewed on metadata, including variants of dictionary words (a first pass
 that dismissed those on the handle alone was wrong and was redone). Outcomes in `inputs/persona_matches.csv`
 (16 rows: 6 credible, 8 possible, 2 excluded), which is the match file of the fold generator.
@@ -78,7 +78,7 @@ that dismissed those on the handle alone was wrong and was redone). Outcomes in 
 
 These ratings are working artefacts derived from public documents and metadata, not attributions.
 
-## 3. Group categories and E2b units `[e2b_units_a63_*]`
+## 3. Group categories and E2b units `[e2b_units_all_forums_*]`
 
 Decision 7 (broad APT definition, protocol §3.1) is implemented as a `category` column in `labels_groups.csv`:
 `apt` (9 groups: APT27, Conti/TrickBot, TrickBot, DanaBot, fxmsp, LockBit, Ransom Cartel, the telecom extortion case,
@@ -100,7 +100,7 @@ actors (three folds, one test persona among ~27.9 thousand AntiChat personas) is
 power (part 2 §9: 20–69% power with 2–3 actors even for a cohesive injected group). Switching the main unit from
 "members of one group" to "personas of any group of the class" would change the research question (team decision).
 
-## 4. Contact identifiers (A6.4) `[tests_contact_fields, tests_contact_search, contact_fields, ofac, ofac_contacts, contact_search]`
+## 4. Contact identifiers `[tests_contact_fields, tests_contact_search, contact_fields, ofac, ofac_contacts, contact_search]`
 
 A persistent contact identifier is stronger evidence of identity than a handle; the DanaBot complaint (2:22-mj-00829,
 pp. 21–22) itself links two personas to the administrator through a shared ICQ number and e-mail. We searched for
@@ -120,7 +120,7 @@ pp. 21–22) itself links two personas to the administrator through a shared ICQ
   DanaBot identifiers were used (Exploit) is not in AZSecure. The OFAC list is downloaded live and changes over time;
   our copy is from 2026-12-06 (`expected/ofac.csv`), and a later download is reported as a warning.
 
-## 5. Quote graph (A7) `[tests_quotes, a7_quote_structure, a7_quotes, a7_impact, e6_*_ab, e6_ab_comparison]`
+## 5. Quote graph `[tests_quotes, quote_structure, quote_graph, quote_impact, e6_*_ab, e6_ab_comparison]`
 
 DP[18] (Pastrana et al., RAID 2018, §4.2) defines a reply edge V → W in two forms: (a) V explicitly quotes a post of
 W, (b) V replies in a thread started by W. Part 1 built only (b). A structure probe (tag skeletons, text masked)
@@ -134,7 +134,7 @@ account posted earlier in the same thread; a handle with no earlier post in the 
 accounts — §6), not wrong links. In Xakepok and DamageLab, posts with a quote are truncated at the quote header in the
 archive itself (Xakepok: 15,436 of 15,518), so those forums have almost no quote edges.
 
-**Effect** (`<data>/azsecure/a7_impact.txt`): undirected pairs +18.5% on AntiChat, +19.7% on RuTor, +10.0% on
+**Effect** (`<data>/azsecure/quote_impact.txt`): undirected pairs +18.5% on AntiChat, +19.7% on RuTor, +10.0% on
 WallStreet, ≤ 5.5% elsewhere; 0–2 new personas per forum. Between candidate personas (credible and possible matches)
 no new direct tie appears; the only change is one distance on WallStreet (3 → 2).
 
@@ -193,7 +193,7 @@ checked as warnings, as before.
 2. Still open from the protocol (§14): primary metric, seed/test scheme, FP-budget metric for H3, content version of
    E6, owners of E2a, E5, E7.
 
-## 11. New label sources (A6.5, 2026-12-10) `[l1_linking, e2b_units_a63_*]`
+## 11. New label sources (2026-12-10) `[l1_linking, e2b_units_all_forums_*]`
 
 Before treating AZSecure as unusable for E2b we looked for labels that point at its forums. The two search scripts
 of this step are not yet part of `src/darkties/reproduce.py`; their consequences for the labels are (the steps in brackets).

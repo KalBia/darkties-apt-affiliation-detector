@@ -1,17 +1,17 @@
-"""A7 steps 2-3: variant (a) of the reply graph according to Characterizing Eve (Pastrana et al., RAID 2018, DP[18]
+"""Quote graph: variant (a) of the reply graph according to Characterizing Eve (Pastrana et al., RAID 2018, DP[18]
 §4.2, p. 7): edge V -> W when V explicitly quotes a post of W. Complements variant (b) from darkties.graphs.reply_graph
-(V replies in a thread started by W).
+(V replies in a thread started by W). Report: docs/feasibility_tests_2026-12.md §5.
 
 Usage:
     python -I -X utf8 -m darkties.graphs.quote_graph data/azsecure
 
 Reads the HTML column (contentWithHTMLTag) from the raw dumps (data/azsecure/raw/*/*.zip; the same ZIP members as
 darkties.corpus.azsecure_sqlite) and post metadata from azsecure.sqlite. Writes:
-  data/azsecure/a7_quotes.csv            - one row per top-level quote (identifiers and nicks, no content);
+  data/azsecure/quotes.csv               - one row per top-level quote (identifiers and nicks, no content);
   data/azsecure/graphs/<forum>_eve_a.csv  - edges source, target, weight (resolved quotes, no self-loops);
   data/azsecure/graphs/<forum>_eve_ab.csv - combined graph: sum of the weights of (a) and (b) from <forum>_eve_b.csv
                                             (darkties.graphs.reply_graph - run it first; without graph b, (ab) = (a));
-  data/azsecure/a7_quotes.txt            - numeric report.
+  data/azsecure/quote_graph_report.txt   - numeric report.
 
 Recognition rules (from the markup structure probe darkties.graphs.quote_structure, 2026-12-06):
   XenForo (antichat, rutor, crackingfire): container class~bbCodeQuote, nick in data-author, link a.AttributionLink;
@@ -26,7 +26,7 @@ Only a top-level quote gives an edge (a quote inside a quote is a relation betwe
 Resolving the quoted W (in order):
   1. identifier of the quoted post from the link -> author of that post in azsecure.sqlite (method post_id);
   2. otherwise nick -> account with the same name (exact, then case-insensitive) that wrote in this thread earlier than
-     the quoting post (method nick_thread; check from the A7 plan, step 3);
+     the quoting post (method nick_thread);
   3. the nick exists on the forum but did not write earlier in the thread -> method nick_forum (separate column, NOT in
      the main graph);
   4. the rest -> unresolved.
@@ -309,7 +309,7 @@ def main():
     folder = os.path.join(target, "graphs")
     os.makedirs(folder, exist_ok=True)
     report, forums = [], {}
-    with open(os.path.join(target, "a7_quotes.csv"), "w", encoding="utf-8", newline="") as fo:
+    with open(os.path.join(target, "quotes.csv"), "w", encoding="utf-8", newline="") as fo:
         wr = csv.writer(fo)
         wr.writerow(QUOTES_HEADER)
         cur, F, L, G = None, None, None, None
@@ -409,7 +409,7 @@ def main():
             + (" [no graph b]" if not pairs_b else "")
         )
     text = "".join(report)
-    with open(os.path.join(target, "a7_quotes.txt"), "w", encoding="utf-8") as f:
+    with open(os.path.join(target, "quote_graph_report.txt"), "w", encoding="utf-8") as f:
         f.write(text.lstrip() + "\n")
     print(text)
 

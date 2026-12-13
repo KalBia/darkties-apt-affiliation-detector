@@ -1,6 +1,6 @@
-"""A7 step 5: E6 (injection of the Conti structure) with host eve_b vs eve_ab (graph with quotes) - comparison of P@50
-from the darkties.experiments.e6.summary summaries. Prints difference statistics and a markdown table to standard
-output.
+"""E6 (injection of the Conti structure) with host eve_b vs eve_ab (graph with quotes) - comparison of P@50 from the
+darkties.experiments.e6.summary summaries (docs/feasibility_tests_2026-12.md §5). Prints difference statistics and a
+markdown table to standard output.
 
 Usage:
     python -I -X utf8 -m darkties.experiments.e6.quote_host_comparison \

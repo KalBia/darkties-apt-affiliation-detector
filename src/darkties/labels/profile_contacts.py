@@ -1,11 +1,11 @@
 """Author contact fields (ICQ, e-mail, Jabber, Skype...) from the raw AZSecure dumps - metadata for account linking
-(L1, A6.4).
+(L1) and the contact bridge (docs/feasibility_tests_2026-12.md §4).
 
 Usage:
     python -I -X utf8 -m darkties.labels.profile_contacts data/azsecure data/azsecure/author_contacts.csv
 
-Replaces azsecure_icq.py (2026-11-28), which read only the `.sql` members of the archives and missed forums stored as
-CSV (gotchas G19). Here the archive members and forum names are chosen EXACTLY as in darkties.corpus.azsecure_sqlite
+Reading only the `.sql` members of the archives would miss the forums stored as CSV. Here the archive members and forum
+names are chosen EXACTLY as in darkties.corpus.azsecure_sqlite
 (`.sql` and `.csv`, CSV on duplicates; forum = file name without "posts"), so forum names agree with the database
 and with L1.
 

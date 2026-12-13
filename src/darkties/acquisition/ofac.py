@@ -1,6 +1,6 @@
 """Download the OFAC SDN sanctions list (U.S. Treasury) in the "legacy CSV" format: SDN.CSV (entries), ALT.CSV
 (aliases), SDN_COMMENTS.CSV (continuation of remarks). Source of TrickBot labels (aliases from the remarks of entries)
-and of e-mail addresses for A6.4.
+and of e-mail addresses for the contact bridge (docs/feasibility_tests_2026-12.md §4).
 
 Usage:
     python -I -X utf8 -m darkties.acquisition.ofac <target_dir>     e.g. data/ofac

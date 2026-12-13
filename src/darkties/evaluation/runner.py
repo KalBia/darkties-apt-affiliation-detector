@@ -7,7 +7,7 @@ Reads folds (darkties.evaluation.folds) and method rankings (`<rankings>/<method
 METRICS per test persona in its fold. Evaluated population = forum population − seeds − excluded personas.
 Ties = expected value over a random order of the tie (McSherry and Najork, ECIR 2008).
   R@k     recall in top-k: probability that the persona is among the first k (protocol §1: R@50 primary outcome,
-          D23; Kloumann, Ugander and Kleinberg, PNAS 2017 — recall on held-out members).
+          decided 2026-12-10; Kloumann, Ugander and Kleinberg, PNAS 2017 — recall on held-out members).
   AUC     share of the other personas of the evaluated population with a lower score (tie = 1/2); other test
           personas counted as negatives (difference of order 1/N).
   R@FPb   recall at a budget of b false alarms: P(fewer than b non-test personas precede the persona) — H3 "matched

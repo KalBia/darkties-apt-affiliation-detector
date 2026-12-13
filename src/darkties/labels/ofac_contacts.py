@@ -1,4 +1,5 @@
-"""E-mail addresses from OFAC SDN sanctions list entries (CYBER programs) - identifiers for the contact bridge (A6.4).
+"""E-mail addresses from OFAC SDN sanctions list entries (CYBER programs) - identifiers for the contact bridge
+(darkties.labels.contact_search; docs/feasibility_tests_2026-12.md §4).
 
 Usage:
     python -I -X utf8 -m darkties.labels.ofac_contacts data/ofac/raw data/seeds/labels_aliases.csv \

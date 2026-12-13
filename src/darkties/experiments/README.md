@@ -8,9 +8,9 @@ the design proposal (DP 4.6); its results are always reported separately, never 
 
 | Module | Command | What it does | Output (in the data directory) |
 |---|---|---|---|
-| `synthetic_injection.py` | `darkties experiments synthetic-injection` | a synthetic regular group in a forum reply graph, either attached as new nodes with g edges to the host (SybilRank, NSDI 2012) or embedded among existing personas (planted partition); seed-based ranking with PPR, shortest path, common neighbours and centrality; top-k precision with an exact permutation test, AUC | `azsecure/w13_*.csv` |
-| `synthetic_injection_summary.py` | `darkties experiments synthetic-injection-summary` | summary tables of the runs above and an internal check of the random ranking | `azsecure/w13_*_summary.txt` |
-| `quote_impact.py` | `darkties experiments quote-impact` | what the quote graph (a) adds to the reply graph (b): nodes, pairs, largest component, degrees of and distances between the reviewed personas | `azsecure/a7_impact.txt` |
+| `synthetic_injection.py` | `darkties experiments synthetic-injection` | a synthetic regular group in a forum reply graph, either attached as new nodes with g edges to the host (SybilRank, NSDI 2012) or embedded among existing personas (planted partition); seed-based ranking with PPR, shortest path, common neighbours and centrality; top-k precision with an exact permutation test, AUC | `azsecure/synthetic_injection_*.csv` |
+| `synthetic_injection_summary.py` | `darkties experiments synthetic-injection-summary` | summary tables of the runs above and an internal check of the random ranking | `azsecure/synthetic_injection_*_summary.txt` |
+| `quote_impact.py` | `darkties experiments quote-impact` | what the quote graph (a) adds to the reply graph (b): nodes, pairs, largest component, degrees of and distances between the reviewed personas | `azsecure/quote_impact.txt` |
 
 Method and results: [feasibility tests part 1 §5](../../../docs/feasibility_tests_2026-11.md) (synthetic group),
 [part 3 §5](../../../docs/feasibility_tests_2026-12.md) (quote graph).

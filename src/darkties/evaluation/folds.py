@@ -7,23 +7,25 @@ pipeline; gets only the seeds) → runner (darkties.evaluation.runner). Folds ar
 INPUTS
   --labels      seeds_v0.csv from darkties.labels.seeds (validated labels: nick, actor_id, group_id, level, tier,
                 source, …). Actor = one person from the source, without a real name.
-  --groups      labels_groups.csv (group_id, type, attck, optionally category). Category (D15): `apt` — in the
-                positive class with the level from the label; `collaboration` — in the class as L2 (collaboration,
-                DP 1.1), regardless of the level in the label; `outside` — outside the class (skipped by default,
-                `--categories`). No column = every group `apt` (backward compatibility).
+  --groups      labels_groups.csv (group_id, type, attck, optionally category). Category (decision 7, protocol §3.1):
+                `apt` — in the positive class with the level from the label; `collaboration` — in the class as L2
+                (collaboration, DP 1.1), regardless of the level in the label; `outside` — outside the class (skipped
+                by default, `--categories`). No column = every group `apt` (backward compatibility).
   --matches     CSV `nick,persona,verdict[,actor_id]` — match of a label pseudonym to an account on a corpus forum;
-                persona = `forum:nick_on_forum`; verdict ∈ {credible, possible, excluded} (metadata review b0, without
-                post content). Empty actor_id = every actor with this pseudonym (shared nicks join actors).
+                persona = `forum:nick_on_forum`; verdict ∈ {credible, possible, excluded} (metadata review without post
+                content, docs/feasibility_tests_2026-11.md §3 and docs/feasibility_tests_2026-12.md §2). Empty
+                actor_id = every actor with this pseudonym (shared nicks join actors).
   --population / --population-graph forum=edge_list.csv — the forum's personas (candidates). Labelled personas outside
                 the population are added to it (an account without interactions is still a forum persona) and counted
                 in the manifest.
 
 RULES (protocol §3–4; sources in the runner's docstring and in the protocol)
   - Unit = forum × group (`--unit group_id`) or forum × ATT&CK group (`--unit attck`; e.g. Conti and TrickBot =
-    G0102) or forum × the whole positive class (`--unit class` — "APT personas in general", A6.3; changes the question
-    from "members of this group" to "personas of any group in the class" [Prediction: needs a team decision before it
-    becomes the main test]). A label counts as a positive when tier ∈ --tiers, level (effective: L2 for category
-    `collaboration`) ∈ --levels, group type ∈ --types, category ∈ --categories.
+    G0102) or forum × the whole positive class (`--unit class` — "APT personas in general",
+    docs/feasibility_tests_2026-12.md §3; changes the question from "members of this group" to "personas of any group
+    in the class" [Prediction: needs a team decision before it becomes the main test]). A label counts as a positive
+    when tier ∈ --tiers, level (effective: L2 for category `collaboration`) ∈ --levels, group type ∈ --types,
+    category ∈ --categories.
   - Block = connected component of the persona–actor graph on one forum (all personas of one person; a shared nick
     joins persons). A block belongs to unit G when EVERY one of its actors has a qualifying label in G; when only some
     do — ambiguous block, excluded (manifest). A unit needs ≥ --min-blocks blocks (Navlakha and Kingsford 2010:

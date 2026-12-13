@@ -1,6 +1,6 @@
 """Tests of the L1 account linking module v0 (darkties.labels.account_linking) on a synthetic database. Run:
     uv run pytest tests/test_account_linking.py
-Mutation tests deliberately break the module and check that the checks detect it (rule B2).
+Mutation tests deliberately break the module and check that the checks detect it (a test must be able to fail).
 """
 
 import csv
@@ -26,7 +26,7 @@ SEEDS = [
     ("Boa", "g3", "a_boa", "2021"),
     ("Partial", "g3", "a_part", "2019"),
     ("user7", "g4", "a_user", ""),
-    # G21 - forums with slugs
+    # forums with profile slugs
     ("Re3z@l", "g5", "a_rez", ""),
     ("Белый Флаг", "g5", "a_flag", ""),
     ("vinnu", "g5", "a_vin", ""),
@@ -99,14 +99,14 @@ def world(folder):
 def check_linking():
     # unit keys
     assert L.key_translit("Гриб") == "grib"
-    assert L.key_homoglyph("Bеntley") == "bentley" and L.norm_w11("Bеntley") != "bentley"
+    assert L.key_homoglyph("Bеntley") == "bentley" and L.norm_alnum("Bеntley") != "bentley"
     assert L.key_leet("b3ntl3y") == "bentley" and L.key_leet("1234") == ""
     assert L.key_no_digits("24flint24") == "flint" and L.keys("ab12")["no_digits"] == ""
     assert L.levenshtein("bentley", "bentlee") == 1 and L.levenshtein("kitten", "sitting") == 3
-    # G21: slug decoding (examples from real A7 pairs) and the first component
+    # profile slugs: decoding (examples from real quote pairs) and the first component
     assert L.decode_slug("re3z_2540l") == "re3z@l" and L.decode_slug("_2540zazzor_2540") == "@zazzor@"
     assert L.decode_slug(SLUG_FLAG) == "Белый-флаг", L.decode_slug(SLUG_FLAG)
-    assert L.norm_w11(L.decode_slug("quot-vinnu-quot")) == "vinnu"
+    assert L.norm_alnum(L.decode_slug("quot-vinnu-quot")) == "vinnu"
     # the function is aggressive ("Mark_lt" -> "Mark_"), hence used only on SLUG_FORUMS - checked by the f1 account
     # below
     assert L.decode_slug("Mark_lt") == "Mark_"
@@ -134,7 +134,7 @@ def check_linking():
         assert kind("Bentley", "f2", "b3ntl3y") == "leet"
         assert kind("Bentley", "f2", "bentlee") == "edit1" and pairs[("Bentley", "f2", "bentlee")]["distance"] == 1
         assert kind("flint", "f1", "flint24") == "no_digits"
-        # G21: slug forums - keys from the decoded nick; on f1 the same strings are not decoded
+        # slug forums - keys from the decoded nick; on f1 the same strings are not decoded
         assert kind("Re3z@l", "crackingarena", "re3z_2540l") == "exact"
         assert pairs[("Re3z@l", "crackingarena", "re3z_2540l")]["author_decoded"] == "re3z@l"
         assert kind("Белый Флаг", "garage4hackers", SLUG_FLAG) == "normalized"
@@ -176,15 +176,15 @@ def check_linking():
         header = open(out, encoding="utf-8").readline()
         assert "content" not in header and "thread_title" not in header
         assert os.path.exists(os.path.join(folder, "l1_summary.txt"))
-        # regression: every W1.1 match (the real script) is in L1 with the same type
-        w11 = os.path.join(folder, "w11.csv")
+        # regression: every match of darkties.labels.seed_matching (the real module) is in L1 with the same type
+        seed_matches = os.path.join(folder, "seed_matches.csv")
         subprocess.run(
-            [sys.executable, "-I", "-X", "utf8", "-m", "darkties.labels.seed_matching", seeds, db, w11],
+            [sys.executable, "-I", "-X", "utf8", "-m", "darkties.labels.seed_matching", seeds, db, seed_matches],
             check=True,
             capture_output=True,
         )
-        old = list(csv.DictReader(open(w11, encoding="utf-8")))
-        assert old, "W1.1 matched nothing in the test world - the regression test would be empty"
+        old = list(csv.DictReader(open(seed_matches, encoding="utf-8")))
+        assert old, "seed matching found nothing in the test world - the regression test would be empty"
         for r in old:
             k = (r["seed_nick"], r["forum"], r["author"])
             assert k in pairs and pairs[k]["match_type"] == r["match"], (
@@ -192,6 +192,9 @@ def check_linking():
                 r["match"],
                 pairs.get(k, {}).get("match_type"),
             )
+        # the same regression as reported in the summary (option --seed-matches)
+        _, summary3 = L.run(seeds, db, os.path.join(folder, "l1c.csv"), constraints=cons, seed_matches=seed_matches)
+        assert f"rows {len(old)}; in L1 with the same type {len(old)}; differing 0" in summary3, summary3
 
 
 def test_linking():
@@ -209,7 +212,7 @@ MUTATIONS = {
 
 @pytest.mark.parametrize("mutation", list(MUTATIONS))
 def test_mutation_detected(monkeypatch, mutation):
-    """Every mutation must make the checks fail (rule B2); monkeypatch restores the module afterwards."""
+    """Every mutation must make the checks fail (a test must be able to fail); monkeypatch restores the module."""
     MUTATIONS[mutation](monkeypatch)
     with pytest.raises(AssertionError):
         check_linking()

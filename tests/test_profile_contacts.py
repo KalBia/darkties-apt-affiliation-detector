@@ -87,7 +87,7 @@ def test_contact_fields(world):
 
 
 def test_mutation_only_sql_detected(world, monkeypatch):
-    """Member selection as in the old azsecure_icq.py (only .sql) must be detected (rule B2)."""
+    """Reading only the .sql members of the archives (misses forums stored as CSV) must be detected."""
     monkeypatch.setattr(
         K, "archive_members", lambda zf: [m for m in zf.infolist() if m.filename.lower().endswith(".sql")]
     )

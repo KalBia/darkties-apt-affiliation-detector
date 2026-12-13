@@ -2,7 +2,7 @@
     uv run pytest tests/test_time_windows.py                                  # synthetic world + mutations
     uv run pytest tests/test_time_windows.py --azsecure-dir data/azsecure     # + regression on the data: without a
                                                                               #   window files identical to graphs/
-Mutation tests deliberately break the module and check that the checks detect it (rule B2).
+Mutation tests deliberately break the module and check that the checks detect it (a test must be able to fail).
 """
 
 import csv
@@ -105,7 +105,7 @@ def check_windows():
         rep = open(os.path.join(win, "report.txt"), encoding="utf-8").read()
         assert "undated 1" in rep and "from 2015 to 2015" in rep
         # regression: (b) without a window byte for byte as the real darkties.graphs.reply_graph on the same database
-        w12 = os.path.join(folder, "w12")
+        reply_dir = os.path.join(folder, "reply_graphs")
         subprocess.run(
             [
                 sys.executable,
@@ -115,13 +115,13 @@ def check_windows():
                 "-m",
                 "darkties.graphs.reply_graph",
                 db,
-                w12,
-                os.path.join(folder, "w12.txt"),
+                reply_dir,
+                os.path.join(folder, "reply_graph_report.txt"),
             ],
             check=True,
             capture_output=True,
         )
-        assert filecmp.cmp(os.path.join(w12, "f1_eve_b.csv"), os.path.join(full, "f1_eve_b.csv"), shallow=False)
+        assert filecmp.cmp(os.path.join(reply_dir, "f1_eve_b.csv"), os.path.join(full, "f1_eve_b.csv"), shallow=False)
         # wrong date -> exit 2
         r = subprocess.run(
             [
@@ -158,7 +158,7 @@ MUTATIONS = {
 
 @pytest.mark.parametrize("mutation", list(MUTATIONS))
 def test_mutation_detected(monkeypatch, mutation):
-    """Every mutation must make the checks fail (rule B2); monkeypatch restores the module afterwards."""
+    """Every mutation must make the checks fail (a test must be able to fail); monkeypatch restores the module."""
     MUTATIONS[mutation](monkeypatch)
     with pytest.raises(AssertionError):
         check_windows()
@@ -169,7 +169,7 @@ def test_full_graphs_on_data(azsecure_dir, tmp_path):
     files are identical to the full graphs from darkties.graphs.reply_graph and darkties.graphs.quote_graph."""
     full_dir = os.path.join(azsecure_dir, "graphs")
     folder = str(tmp_path)
-    G.run(os.path.join(azsecure_dir, "azsecure.sqlite"), os.path.join(azsecure_dir, "a7_quotes.csv"), folder)
+    G.run(os.path.join(azsecure_dir, "azsecure.sqlite"), os.path.join(azsecure_dir, "quotes.csv"), folder)
     files = sorted(n for n in os.listdir(folder) if n.endswith(".csv"))
     assert files, "no graph files were written"
     assert files == sorted(n for n in os.listdir(full_dir) if n.endswith(".csv")), "different set of files"

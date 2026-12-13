@@ -52,8 +52,8 @@ validates them (columns, allowed values, links between the tables, duplicates) a
 | `labels_actors.csv` | 71 actors (persons): id, role, document that links the aliases of one person | DOJ press releases, indictments, the FBI complaint in the DanaBot case, U.S. Treasury (OFAC) sanctions releases of 2023-02-09, 2023-09-07 and 2025-02-11 with the OFAC sanctions list (part 3 §11) |
 | `labels_aliases.csv` | 125 aliases: alias, actor, group, affiliation level, tier, channel (forum), document, page, public date, notes | read by hand in the same documents; the Infraud and GozNym seeds are added automatically later by `src/darkties/labels/seeds.py` (220 seeds in total) |
 | `conti_roles_doj.txt` | the 4 personas whose roles are named in the DOJ TrickBot/Conti release of 2023-09-07 | from that release |
-| `candidates_b0.txt` | 17 `NICK@forum` candidates selected for the metadata review (W1.1) | chosen by hand from the W1.1 string matches |
-| `candidates_w12.txt` | 8 `NICK@forum` candidates reported in the graph statistics (W1.2) | subset of the above |
+| `candidates_b0.txt` | 17 `NICK@forum` candidates selected for the metadata review (part 1 §3) | chosen by hand from the string matches of `src/darkties/labels/seed_matching.py` |
+| `candidates_w12.txt` | 8 `NICK@forum` candidates reported in the reply-graph statistics (part 1 §4) | subset of the above |
 | `persona_matches.csv` | 17 rows `nick,persona,verdict,actor_id,notes`: outcome of the metadata reviews as input to the fold generator (7 `credible`, 8 `possible`, 2 `excluded`) | from the reviews in part 1 §3 and part 3 §2 and §11, including the DanaBot candidate of part 2 §8 |
 | `l1_constraints.csv` | 2 custody periods `actor_id,from,to,source` (when an actor could not have posted) | DOJ press releases (part 3 §1) |
 | `manual_contacts.csv` | 16 contact identifiers of DanaBot actors (ICQ, Jabber, e-mail) | read by hand in the DanaBot complaint, each checked on the page image (part 3 §4) |
@@ -102,13 +102,13 @@ Times of the simulation runs are per run, with up to 8 runs in parallel; a run a
 | build | seed list | `src/darkties/labels/seeds.py` | `seeds/seeds_v0.csv` | < 1 s |
 | build | Conti graph check and rebuild | `src/darkties/graphs/conti_graph.py` | `conti/conti_structure.txt`, `conti/conti_edges.csv` | ~1 s |
 | build | Conti name list | `src/darkties/labels/conti_nicks.py` | `conti/conti_nicks.csv` | ~1 s |
-| analyze | W1.1 seed matching, metadata review of the candidates | `src/darkties/labels/seed_matching.py`, `src/darkties/labels/candidate_metadata.py` | `azsecure/w11_*` | ~1 s |
+| analyze | seed matching, metadata profile of the candidates for the review (part 1 §3) | `src/darkties/labels/seed_matching.py`, `src/darkties/labels/candidate_metadata.py` | `azsecure/seed_matches.csv`, `azsecure/candidate_metadata.txt` | ~1 s |
 | analyze | L1 account linking with handle rarity and custody filter (part 3 §1) | `src/darkties/labels/account_linking.py` | `azsecure/l1_candidates.csv`, `_summary.txt` | seconds |
-| analyze | contact identifiers: profile fields, OFAC e-mails, search in posts (part 3 §4) | `src/darkties/labels/profile_contacts.py`, `src/darkties/labels/ofac_contacts.py`, `src/darkties/labels/contact_search.py` | `azsecure/author_contacts.csv`, `ofac/ofac_cyber_contacts.csv`, `azsecure/a64_contacts.csv` | minutes (reads the raw dumps) |
-| analyze | W1.2 structure profile, reply graphs | `src/darkties/graphs/thread_profile.py`, `src/darkties/graphs/reply_graph.py` | `azsecure/w12_*`, `azsecure/graphs/` | ~10 s |
-| analyze | A7 quote structure probe, quote graph (a) and union (ab), impact (part 3 §5) | `src/darkties/graphs/quote_structure.py`, `src/darkties/graphs/quote_graph.py`, `src/darkties/experiments/quote_impact.py` | `azsecure/a7_*`, `azsecure/graphs/*_eve_{a,ab}.csv` | minutes (reads the raw dumps) |
+| analyze | contact identifiers: profile fields, OFAC e-mails, search in posts (part 3 §4) | `src/darkties/labels/profile_contacts.py`, `src/darkties/labels/ofac_contacts.py`, `src/darkties/labels/contact_search.py` | `azsecure/author_contacts.csv`, `ofac/ofac_cyber_contacts.csv`, `azsecure/contact_matches.csv` | minutes (reads the raw dumps) |
+| analyze | thread-structure profile, reply graphs (b) (part 1 §4) | `src/darkties/graphs/thread_profile.py`, `src/darkties/graphs/reply_graph.py` | `azsecure/thread_profile.txt`, `azsecure/reply_graph_report.txt`, `azsecure/graphs/*_eve_b.csv` | ~10 s |
+| analyze | quote structure probe, quote graph (a) and union (ab), impact (part 3 §5) | `src/darkties/graphs/quote_structure.py`, `src/darkties/graphs/quote_graph.py`, `src/darkties/experiments/quote_impact.py` | `azsecure/quote_structure.txt`, `azsecure/quotes.csv`, `azsecure/quote_graph_report.txt`, `azsecure/quote_impact.txt`, `azsecure/graphs/*_eve_{a,ab}.csv` | minutes (reads the raw dumps) |
 | analyze | time-window graph tool: regression against all full graphs (part 3 §7) | `tests/test_time_windows.py --azsecure-dir` | — | ~1 min |
-| analyze | W1.3/W1.4 synthetic injection (4 runs) + summaries | `src/darkties/experiments/synthetic_injection.py`, `src/darkties/experiments/synthetic_injection_summary.py` | `azsecure/w13_*` | 20 s – 3.5 min per run |
+| analyze | semi-synthetic injection of a regular group (4 runs) + summaries (part 1 §5) | `src/darkties/experiments/synthetic_injection.py`, `src/darkties/experiments/synthetic_injection_summary.py` | `azsecure/synthetic_injection_*` | 20 s – 3.5 min per run |
 | analyze | E6 Conti injection (RuTor, AntiChat) + summaries | `src/darkties/experiments/e6/injection.py`, `src/darkties/experiments/e6/summary.py` | `conti/e6_*` | ~12 min / ~43 min per run |
 | analyze | E6 with the union graph (ab) as host (2 runs) + summaries + comparison with (b) (part 3 §5) | `src/darkties/experiments/e6/injection.py`, `src/darkties/experiments/e6/summary.py`, `src/darkties/experiments/e6/quote_host_comparison.py` | `conti/e6_{rutor,antichat}_ab*`, `conti/e6_ab_comparison.txt` | as the E6 base runs |
 | analyze | E6 analysis (paired tests, mechanism, seed quality) | `src/darkties/experiments/e6/analysis.py` | `conti/e6_analysis.txt` | ~5 s |
@@ -118,7 +118,7 @@ Times of the simulation runs are per run, with up to 8 runs in parallel; a run a
 | analyze | seed-noise analysis (S1–S4) | `src/darkties/experiments/e6/seed_noise_analysis.py` | `conti/e6_noise_analysis.txt` | seconds |
 | analyze | E6 through the evaluation protocol (4 runs) + summary (part 2 §9) | `src/darkties/experiments/e6/protocol.py`, `src/darkties/experiments/e6/protocol_summary.py` | `conti/e6p_{rutor,antichat}_{random,activity}.csv` (+ `_comparisons.csv`), `conti/e6p_summary.txt` | ~8 min (RuTor) / ~28 min (AntiChat) per run |
 | analyze | E2b dry run on AZSecure, 3 variants (part 2 §8) | `src/darkties/evaluation/folds.py` | `folds_azsecure_{group_id,attck,broad}/manifest.json` | seconds |
-| analyze | E2b units after L1 and the review, with group categories and the unit "class", 5 variants (part 3 §3) | `src/darkties/evaluation/folds.py` | `folds_azsecure_a63_*/manifest.json` | seconds |
+| analyze | E2b units after L1 and the review, with group categories and the unit "class", 5 variants (part 3 §3) | `src/darkties/evaluation/folds.py` | `folds_azsecure_all_forums_*/manifest.json` | seconds |
 | analyze | calibration of the conditional vs the full permutation test (2 runs) | `src/darkties/experiments/e6/protocol.py` | `conti/e6p_calibration_rutor.csv`, `conti/e6p_calibration_weak_rutor.csv` | ~3 min / ~1 min |
 | verify | checksums and key numbers | (built in) | — | seconds |
 
@@ -126,7 +126,7 @@ Note on times: without `--jobs` the steps run one after another (estimated 4–5
 whole run took ~77 min (section 8).
 
 Useful options: `--dry-run` (print commands only), `--steps download,build` (selected groups), `--only e6_rutor`
-(one step; names are printed by `--dry-run`), `--jobs 8` (run the 20 independent simulation runs — W1.3, E6 base,
+(one step; names are printed by `--dry-run`), `--jobs 8` (run the 20 independent simulation runs — synthetic injection, E6 base,
 robustness, wrong seeds, E6 through the protocol, calibration — and the two unit tests in parallel; the output of each
 run goes to `<data>/logs/<step>.log`; summaries run after all runs have finished). Every script seeds its own random
 generator, so `--jobs` does not change any result. Every step can also be run by hand — the exact command is printed before
@@ -138,7 +138,7 @@ it runs and is documented at the top of each script.
   the OFAC list against `expected/ofac.csv` (soft check: the list changes over time; ours is from 2026-12-06);
 - **label lock:** the 9 hand-made inputs, in `inputs/` and in the data directory, against `labels_lock_sha256`; no
   unlocked file in `inputs/` (hard check);
-- **graphs:** the 34 reply/quote graph files of AZSecure against `graphs_sha256`, and the quote table `a7_quotes.csv`
+- **graphs:** the 34 reply/quote graph files of AZSecure against `graphs_sha256`, and the quote table `quotes.csv`
   (hard check);
 - the corpus: 671,585 posts in 12 forums (hard check);
 - the Conti graph: all rebuild stages equal to the paper (2,426 → 1,490 → 1,456 conversations, 301 members, 19,039
@@ -231,15 +231,16 @@ uv run python -I -X utf8 -m darkties.reproduce --data-dir <empty directory> --jo
 - **Result:** `verify: 0 failure(s), 1 warning(s)`:
   - the warning is expected: the OFAC list downloaded on the day of the test matched our 2026-12-06 copy in 1 of 3
     files (the list changes over time). The cyber-related contacts extracted from it were still identical byte for
-    byte, and so were the A6.4 contact matches;
+    byte, and so were the contact matches in the posts;
   - the 9 locked label tables match their checksums, both in `inputs/` and in the data directory, and `inputs/` holds
     no unlocked table;
   - all 34 reply / quote graphs (variants b, a, ab) are identical byte for byte, and the time-window tool rebuilds
     them unchanged;
-  - the L1 candidate list and the A7 quote table are identical byte for byte;
-  - the E2b dry run gives 0 units in the three earlier variants and 0, 0, 1, 1, 3 units in the five A6.3 variants
-    (group / group broad / class / class broad / class with category C). The A6.3 steps were added after the run had
-    started; they were run afterwards on the same data directory with `--only`, followed by `--steps verify`.
+  - the L1 candidate list and the quote table are identical byte for byte;
+  - the E2b dry run gives 0 units in the three earlier variants and 0, 0, 1, 1, 3 units in the five variants over all
+    forums (group / group broad / class / class broad / class with category C, part 3 §3). These five steps were added
+    after the run had started; they were run afterwards on the same data directory with `--only`, followed by
+    `--steps verify`.
 
 The previous full test (2026-11-29, part 2) took ~77 min with the result below.
 

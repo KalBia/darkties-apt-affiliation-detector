@@ -1,4 +1,5 @@
-"""Build the seed list (pseudonyms from official DOJ attribution) from the three label tables - W0.2.
+"""Build the seed list (pseudonyms from official DOJ attribution) from the three label tables
+(docs/feasibility_tests_2026-11.md §3, docs/feasibility_tests_2026-11_part2.md §1).
 
 Usage:
     python -I -X utf8 -m darkties.labels.seeds data/doj_2026-11-17/doj_candidates.json data/seeds \
@@ -6,8 +7,9 @@ Usage:
 
 Inputs (directory with the label tables; in the repository: inputs/):
 - labels_groups.csv   group_id, name, type (financial | state | mixed), category (apt | collaboration | outside -
-                      decision D15: A in the positive class, B in the class as L2, C outside the class; read by the
-                      fold generator, not included in the seed list), attck (group ID in MITRE ATT&CK), notes
+                      decision 7, protocol §3.1: A in the positive class, B in the class as L2, C outside the class;
+                      read by the fold generator, not included in the seed list), attck (group ID in MITRE ATT&CK),
+                      notes
 - labels_actors.csv   actor_id, description (role, NO real names), link_source (document linking the aliases of one
                       person)
 - labels_aliases.csv  alias, actor_id, group_id, level (L1|L2|L3), tier (gold|silver|bronze), channel (forum or other

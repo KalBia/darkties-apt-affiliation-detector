@@ -1,4 +1,5 @@
-"""W1.3/W1.4: semi-synthetic test of seed-based ranking - method: docs/feasibility_tests_2026-11.md.
+"""Semi-synthetic test of seed-based ranking with a synthetic regular group - method and results:
+docs/feasibility_tests_2026-11.md §5.
 
 Sources: group injection (regular graph d=4, g random edges to the host, many repetitions, AUC) - Cao et al.,
 SybilRank, NSDI 2012, §6.1; seed-based ranking and PPR - Kloumann, Ugander, Kleinberg (arXiv:1607.03483); baselines
@@ -7,11 +8,11 @@ SybilRank, NSDI 2012, §6.1; seed-based ranking and PPR - Kloumann, Ugander, Kle
 
 Usage:
     python -I -X utf8 -m darkties.experiments.synthetic_injection data/azsecure/graphs/rutor_eve_b.csv \
-        data/azsecure/w13_rutor.csv
+        data/azsecure/synthetic_injection_rutor.csv
     python -I -X utf8 -m darkties.experiments.synthetic_injection data/azsecure/graphs/damagelab_eve_b.csv \
-        data/azsecure/w13_damagelab.csv 1,3,10,30,100
+        data/azsecure/synthetic_injection_damagelab.csv 1,3,10,30,100
     python -I -X utf8 -m darkties.experiments.synthetic_injection data/azsecure/graphs/damagelab_eve_b.csv \
-        data/azsecure/w13_damagelab_embedded.csv 1,2,4 embedded
+        data/azsecure/synthetic_injection_damagelab_embedded.csv 1,2,4 embedded
 
 Parameters (s, g/s, k, alpha, repetitions) in the constants below - choices without a source marked [Prediction] in
 the note.

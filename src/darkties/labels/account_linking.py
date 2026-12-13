@@ -1,17 +1,19 @@
-"""L1 account linking module v0 (A6.1, D18): label pseudonyms -> accounts (forum, author) in AZSecure, with reasons.
+"""L1 account linking module v0: label pseudonyms -> accounts (forum, author) in AZSecure, with reasons.
+Report (part 3): docs/feasibility_tests_2026-12.md §1 (profile slugs §6, new label sources §11).
 
 Usage:
     python -I -X utf8 -m darkties.labels.account_linking --seeds data/seeds/seeds_v0.csv \
         --db data/azsecure/azsecure.sqlite --out data/azsecure/l1_candidates.csv \
-        [--constraints data/seeds/l1_constraints.csv] [--order 3]
+        [--constraints data/seeds/l1_constraints.csv] [--order 3] [--seed-matches data/azsecure/seed_matches.csv]
 
 Output: CSV of (seed, account) pairs + `<out without .csv>_summary.txt`. Only nicks, counts and metadata (dates,
 subforums), no post content.
 
 Match keys (strongest first; a pair gets the strongest type that matches):
-  1 exact          - nick, case-insensitive (as W1.1);
-  2 normalized     - Latin/Cyrillic letters and digits only, >= 3 characters (exactly the W1.1 normalisation, so the
-                     result of types 1-2 is a superset of W1.1 - checked by the regression test);
+  1 exact          - nick, case-insensitive (as darkties.labels.seed_matching);
+  2 normalized     - Latin/Cyrillic letters and digits only, >= 3 characters (exactly the normalisation of
+                     darkties.labels.seed_matching, so the result of types 1-2 is a superset of its matches - checked
+                     by the regression test, option --seed-matches);
   3 homoglyph      - NFKC + Cyrillic letters similar to Latin ones -> Latin;
   4 translit       - NFKC + transliteration of Cyrillic to Latin (table approximating BGN/PCGN without diacritics
                      [Prediction]; informal variants, e.g. х -> h instead of kh, are caught only by `edit1`);
@@ -27,10 +29,11 @@ Match keys (strongest first; a pair gets the strongest type that matches):
                      the component is rare (I(u) > log2 W, below) - otherwise every "Super ..." would match the
                      account "super" (user decision 2026-12-09).
 
-Forums where the author is stored as the profile URL slug (SLUG_FORUMS: crackingarena, garage4hackers; vault gotchas
-G21): account keys are computed from the raw slug AND from the decoded nick (decode_slug: "_25XX" = double-encoded %XX
+Forums where the author is stored as the profile URL slug (SLUG_FORUMS: crackingarena, garage4hackers; part 3 §6):
+account keys are computed from the raw slug AND from the decoded nick (decode_slug: "_25XX" = double-encoded %XX
 in UTF-8, leftover numeric entities "1075;" = &#1075;, named entities "quot/amp/lt/gt" as components).
-Measured on the A7 pairs (nick in a quote vs author of the post the link points to, a7_quotes.csv, 2026-12-09):
+Measured on the quote pairs (nick in a quote vs author of the post the link points to, quotes.csv of
+darkties.graphs.quote_graph, 2026-12-09):
 mismatches explained by the normalized/translit key - crackingarena 5 -> 13 of 131 after decoding, garage4hackers
 109 -> 124 of 154; truncation to the first component explains another 28 and 15. Rest: accounts merged from several
 people, empty names, nick changes - unrecoverable from the nick alone.
@@ -58,13 +61,13 @@ Time-impossibility filter (optional file `actor_id,from,to,source`; ISO dates or
 2019-05): all dated posts of the account inside the actor's windows -> `excluded`; some -> flag in the column
 `in_window`.
 
-Preliminary verdict (orders the metadata review queue A6.2, not a verdict) [Prediction]:
+Preliminary verdict (orders the metadata review queue, part 3 §2; not a verdict) [Prediction]:
   excluded - impossible in time;
   strong   - type 1-4, authors_with_key <= --max-authors (default 1), rare, key >= 5 characters;
   medium   - type 1-4 in the other cases or type 5-7 with a rare key;
   weak     - the rest.
 
-Place for stylometry (Konrad, E2a; D18): a similarity function of the account pair added as another verdict column;
+Place for stylometry (Konrad, E2a): a similarity function of the account pair added as another verdict column;
 with too short a history - "too little text".
 """
 
@@ -85,7 +88,7 @@ RANK = {t: i + 1 for i, t in enumerate(TYPES)}
 MIN_LEN = {"normalized": 3, "homoglyph": 3, "translit": 3, "leet": 3, "no_digits": 4}
 MIN_LEN_EDIT = 6
 MIN_LEN_SLUG = 4
-SLUG_FORUMS = {"crackingarena", "garage4hackers"}  # author = profile URL slug (gotchas G21; measured, see above)
+SLUG_FORUMS = {"crackingarena", "garage4hackers"}  # author = profile URL slug (part 3 §6; measured, see above)
 _SLUG_PCT = re.compile(r"_25(?=[0-9A-Fa-f]{2})")
 _SLUG_NUM_ENT = re.compile(r"(?<![0-9])(\d{2,5});")
 _SLUG_NAMED_ENT = re.compile(r"(^|[-_])(quot|amp|lt|gt)(?=[-_]|$)")
@@ -135,8 +138,8 @@ TRANSLIT = {
 LEET = str.maketrans({"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s"})
 
 
-def norm_w11(s):
-    """Normalisation from W1.1 (darkties.labels.seed_matching) - unchanged, to keep the regression."""
+def norm_alnum(s):
+    """Normalisation of darkties.labels.seed_matching (letters and digits only) - unchanged, to keep the regression."""
     return re.sub(r"[^0-9a-zа-яё]", "", (s or "").lower())
 
 
@@ -162,7 +165,7 @@ def key_no_digits(s):
 
 
 KEY_FUNCTIONS = {
-    "normalized": norm_w11,
+    "normalized": norm_alnum,
     "homoglyph": key_homoglyph,
     "translit": key_translit,
     "leet": key_leet,
@@ -171,7 +174,8 @@ KEY_FUNCTIONS = {
 
 
 def decode_slug(author):
-    """Nick recovered from the profile URL slug (G21), e.g. 're3z_2540l' -> 're3z@l', 'quot-vinnu-quot' -> '-vinnu-'."""
+    """Nick recovered from the profile URL slug (part 3 §6), e.g. 're3z_2540l' -> 're3z@l',
+    'quot-vinnu-quot' -> '-vinnu-'."""
     s = author or ""
     if _SLUG_PCT.search(s):
         s = urllib.parse.unquote(_SLUG_PCT.sub("%", s), errors="replace")
@@ -324,15 +328,15 @@ def metadata(con, forum, author):
     }
 
 
-def run(seeds_csv, db, out, constraints=None, order=3, population=None, max_authors=1, w11=None):
+def run(seeds_csv, db, out, constraints=None, order=3, population=None, max_authors=1, seed_matches=None):
     con = sqlite3.connect(pathlib.Path(db).resolve().as_uri() + "?mode=ro", uri=True)  # read-only
     try:
-        return _run(con, seeds_csv, out, constraints, order, population, max_authors, w11)
+        return _run(con, seeds_csv, out, constraints, order, population, max_authors, seed_matches)
     finally:
         con.close()
 
 
-def _run(con, seeds_csv, out, constraints, order, population, max_authors, w11):
+def _run(con, seeds_csv, out, constraints, order, population, max_authors, seed_matches):
     seeds = list(csv.DictReader(open(seeds_csv, encoding="utf-8")))
     accounts = [
         tuple(r)
@@ -426,7 +430,7 @@ def _run(con, seeds_csv, out, constraints, order, population, max_authors, w11):
         w = csv.DictWriter(f, fieldnames=fields, lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
-    summary = summarize(rows, seeds, accounts, model, W, threshold, order, w11)
+    summary = summarize(rows, seeds, accounts, model, W, threshold, order, seed_matches)
     summary_path = re.sub(r"\.csv$", "", out) + "_summary.txt"
     open(summary_path, "w", encoding="utf-8").write(summary + "\n")
     return rows, summary
@@ -442,7 +446,7 @@ def count_actors(rows, verdicts):
     return len({r["actor_id"] for r in rows if r["verdict"] in verdicts})
 
 
-def summarize(rows, seeds, accounts, model, W, threshold, order, w11=None):
+def summarize(rows, seeds, accounts, model, W, threshold, order, seed_matches=None):
     bits = {k: model.bits(k) for k in model.counts}
     surpr = list(bits.values())
     L = [
@@ -470,10 +474,10 @@ def summarize(rows, seeds, accounts, model, W, threshold, order, w11=None):
         + ", ".join(f"{o} {sum(r['verdict'] == o for r in rows)}" for o in ("strong", "medium", "weak", "excluded"))
     )
     hit = {r["seed_nick"] for r in rows}
-    hit_w11 = {r["seed_nick"] for r in rows if r["match_type"] in ("exact", "normalized")}
+    hit_basic = {r["seed_nick"] for r in rows if r["match_type"] in ("exact", "normalized")}
     L.append(
-        f"seeds with >= 1 hit: {len(hit)}/{len(seeds)}; with W1.1 types only (exact, normalized): "
-        f"{len(hit_w11)}; new (types 3-7 only): {len(hit - hit_w11)}"
+        f"seeds with >= 1 hit: {len(hit)}/{len(seeds)}; with the seed-matching types only (exact, normalized): "
+        f"{len(hit_basic)}; new (types 3-7 only): {len(hit - hit_basic)}"
     )
     for o in ("strong", "medium"):
         L.append(f'seeds with >= 1 "{o}" pair: {len({r["seed_nick"] for r in rows if r["verdict"] == o})}')
@@ -488,12 +492,12 @@ def summarize(rows, seeds, accounts, model, W, threshold, order, w11=None):
             f"  {g:<24} {count_actors(rr, ('strong',))} / {count_actors(rr, ('medium',))} / "
             f"{len({r['actor_id'] for r in rr})}; forums: {len(forums)}"
         )
-    if w11:
-        old = list(csv.DictReader(open(w11, encoding="utf-8")))
+    if seed_matches:
+        old = list(csv.DictReader(open(seed_matches, encoding="utf-8")))
         types = {(r["seed_nick"], r["forum"], r["author"]): r["match_type"] for r in rows}
         diff = [r for r in old if types.get((r["seed_nick"], r["forum"], r["author"])) != r["match"]]
         L.append(
-            f"\nregression against W1.1 ({w11}): W1.1 rows {len(old)}; in L1 with the same type "
+            f"\nregression against the seed matching ({seed_matches}): rows {len(old)}; in L1 with the same type "
             f"{len(old) - len(diff)}; differing {len(diff)}"
         )
         L += [f"  differing: {r['seed_nick']} @ {r['forum']} / {r['author']} ({r['match']})" for r in diff]
@@ -511,9 +515,11 @@ def main(argv=None):
         "--population", type=int, help="W in the formulas of Perito et al.; default 1.93 bn as in the paper (p. 11)"
     )
     ap.add_argument("--max-authors", type=int, default=1)
-    ap.add_argument("--w11", help="CSV from darkties.labels.seed_matching for a pair-by-pair comparison (regression)")
+    ap.add_argument(
+        "--seed-matches", help="CSV from darkties.labels.seed_matching for a pair-by-pair comparison (regression)"
+    )
     a = ap.parse_args(argv)
-    _, summary = run(a.seeds, a.db, a.out, a.constraints, a.order, a.population, a.max_authors, a.w11)
+    _, summary = run(a.seeds, a.db, a.out, a.constraints, a.order, a.population, a.max_authors, a.seed_matches)
     print(summary)
 
 

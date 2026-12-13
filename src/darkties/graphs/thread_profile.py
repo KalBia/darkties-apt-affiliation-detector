@@ -1,8 +1,9 @@
-"""W1.2 step 1: data structure profile of AZSecure per forum (no post content).
+"""Data structure profile of AZSecure per forum, checked before building the reply graphs (no post content).
+Report: docs/feasibility_tests_2026-11.md §4.
 
 Usage:
     python -I -X utf8 -m darkties.graphs.thread_profile data/azsecure/azsecure.sqlite \
-        data/azsecure/w12_structure_profile.txt
+        data/azsecure/thread_profile.txt
 
 For each forum: missing thread_id / author / post_seq, distribution of posts per thread, share of single-post threads,
 duplicate post_seq within a thread, date format patterns (digits -> 9, Latin letters -> a, Cyrillic -> я).

@@ -1,5 +1,5 @@
 """List of pseudonyms from the Conti leak in the seed file format (as data/seeds/seeds_v0.csv) - for matching with the
-forum corpora by W1.1 (darkties.labels.seed_matching).
+forum corpora (darkties.labels.seed_matching).
 
 Usage:
     python -I -X utf8 -m darkties.labels.conti_nicks data/conti/raw data/conti/conti_nicks.csv
