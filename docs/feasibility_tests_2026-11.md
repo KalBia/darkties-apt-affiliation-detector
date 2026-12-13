@@ -1,7 +1,7 @@
 # DarkTies — feasibility tests, November 2026: what we did and why
 
 *Status: exploratory feasibility work before implementation (not results for H1–H5). Reproduction:
-[`docs/reproduction.md`](reproduction.md). Scripts: [`scripts/`](../scripts/). Continued in
+[`docs/reproduction.md`](reproduction.md). Code: [`src/darkties/`](../src/darkties/). Continued in
 [`feasibility_tests_2026-11_part2.md`](feasibility_tests_2026-11_part2.md) (evaluation tooling, robustness of E6, wrong
 seeds, the evaluation protocol, E6 through the protocol); this part is kept as the record of 2026-11-17 … 22.*
 
@@ -53,7 +53,7 @@ checksums, aggregate numbers and a few hand-made input lists (seed pseudonyms, c
 forum posts and no chat contents. We did not bypass anti-bot protections
 or paywalls; where a page blocked automated access we used an official API, an open-access copy or the Internet Archive.
 
-## 3. Labels (feasibility test W0.2 / W1.1)
+## 3. Labels: seed list and seed matching
 
 **Seed list.** 155 pseudonyms from official attribution (DOJ releases and indictments), each with group, group type
 (state-linked / financial), affiliation level (L1–L3), tier and public-attribution date. The two largest blocks are
@@ -66,7 +66,7 @@ TrickBot/Conti indictments).
   not forum activity. Forums are named mostly for financially motivated groups (carding, access brokers, ransomware).
 - **The labelled forums (e.g. Exploit, XSS, Darkode, Infraud) are in neither corpus** — neither in AZSecure nor in the
   2018 CrimeBB forum list.
-- **AZSecure string matching (W1.1):** 37 of 155 seeds match an author name; most are common words or first names.
+- **AZSecure string matching (exact and normalised, `src/darkties/labels/seed_matching.py`):** 37 of 155 seeds match an author name; most are common words or first names.
   A metadata-only review (post counts, ranks, join dates, sub-forums, thread titles — no post content) leaves 3
   plausible and 2 possible candidates; 2 matches were excluded because the person was demonstrably in custody when
   the posts were written. Such a *temporal-impossibility filter* (arrest, death, account creation) is cheap and strong
@@ -79,21 +79,21 @@ TrickBot/Conti indictments).
 **Update (2026-11-27): seed list extended to 195.** After reading the DanaBot indictment (C.D. Cal. 2:22-cr-00429) and
 the FBI complaint against its administrator (2:22-mj-00829), and the TrickBot indictment (N.D. Ohio, 2023), we added 33
 DanaBot pseudonyms and 7 TrickBot monikers to the hand-made labels, now stored as three linked tables (groups, actors,
-aliases — `inputs/etykiety_*.csv`, see `docs/reproduction.md` §3). Unlike the TrickBot/Conti documents, which
+aliases — `inputs/labels_*.csv`, see `docs/reproduction.md` §3). Unlike the TrickBot/Conti documents, which
 name no forum, the DanaBot documents name the forum: dated posts by the group on **Exploit** (2015–2022), the
 administrator's forum handles, and affiliates with Jabber accounts on the forum's server. Exploit is in neither of our
-corpora. W1.1 on the extended list: 45 of 195 seeds match an author name in AZSecure (8 new, all DanaBot). On
+corpora. String matching on the extended list: 45 of 195 seeds match an author name in AZSecure (8 new, all DanaBot). On
 2026-11-28 we added 19 TrickBot monikers from the U.S. Treasury (OFAC) sanctions of 2023-02-09 and 2023-09-07 (214 seeds;
-W1.1: 51 of 214, the new matches are common words or single posts). Six of them are nodes of the Conti communication
+string matching: 51 of 214, the new matches are common words or single posts). Six of them are nodes of the Conti communication
 graph that had no official label before; both releases state that members of the group are associated with Russian
 intelligence services, which matters for the definition of "APT" (decision 1 in §8). The numbers
-above refer to the 155-seed version (seed-list checksum `4062b422b111`, reproducible from `inputs/ziarna_reczne.csv`
-in the git history, commit `5e2b8aa`). The Conti seeds are unchanged, so the E6 results below are not affected.
+above refer to the 155-seed version (seed-list checksum `4062b422b111`, reproducible from the hand-made seed list
+of commit `5e2b8aa` in the git history). The Conti seeds are unchanged, so the E6 results below are not affected.
 
 **Consequence.** The decisive open question is the definition of "APT" (team decision): if financially motivated
 groups count, gold labels exist; if only state-sponsored groups count, the forum-based positive class is close to empty.
 
-## 4. Interaction graphs (W1.2)
+## 4. Interaction graphs
 
 **Method** — Pastrana et al., *Characterizing Eve*, RAID 2018, §4.2: directed edge V → W when V replies in a thread
 started by W (variant b; variant a, quotes, needs the HTML and is not done yet). Thread order comes from the post
@@ -119,7 +119,7 @@ broken; Silk Road has ambiguous thread starters.
 The graph gate is met on 8 forums (Silk Road uncertain; ExeTools and Webkill unusable). All candidate seeds lie in the
 giant component.
 
-## 5. Semi-synthetic test with a synthetic group (W1.3 / W1.4)
+## 5. Semi-synthetic test with a synthetic group
 
 **Design.** Injection as in SybilRank (Cao et al., NSDI 2012, §6.1: regular group graph with d = 4, varying attack
 edges, repeated runs, AUC) combined with seed set expansion in a planted-partition model (Kloumann, Ugander & Kleinberg,
@@ -230,9 +230,9 @@ top-10 precision with 5 seeds falls from 0.28 (q = 1) to 0.06 (q = 0.1).
 
 ## 10. Assumptions without a literature source
 
-Group sizes 10 / 30 and degrees d in W1.3; mapping members to random personas; visibility levels q and weight
-thresholds in E6; the 30-member scenario; anchoring relative dates at each forum's latest date (< 1% of posts);
-50 instead of 100 runs in W1.3; Spearman correlation as the seed-quality measure.
+Group sizes 10 / 30 and degrees d in the semi-synthetic test (§5); mapping members to random personas; visibility
+levels q and weight thresholds in E6; the 30-member scenario; anchoring relative dates at each forum's latest date
+(< 1% of posts); 50 instead of 100 runs in the semi-synthetic test; Spearman correlation as the seed-quality measure.
 
 ## References
 
