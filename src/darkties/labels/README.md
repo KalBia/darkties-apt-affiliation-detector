@@ -13,6 +13,7 @@ and [reproduction guide §3](../../../docs/reproduction.md).
 | `profile_contacts.py` | `darkties labels profile-contacts` | contact fields of authors (ICQ, e-mail, Jabber, Skype, …) from the raw dumps; only author, column and value are read | `azsecure/author_contacts.csv` |
 | `ofac_contacts.py` | `darkties labels ofac-contacts` | e-mail addresses of OFAC SDN entries of the cyber programs | `ofac/ofac_cyber_contacts.csv` |
 | `contact_search.py` | `darkties labels search-contacts` | searches the posts of the raw dumps for known ICQ / Jabber / e-mail identifiers (from `inputs/manual_contacts.csv` and the OFAC table); prints only matches with forum, author, date and identifier | `azsecure/contact_matches.csv` |
+| `forum_mentions.py` | `darkties labels forum-mentions` | names of the 12 AZSecure forums in the full text of the DOJ press releases (both pools), with the pseudonyms and state markers of each release; drug markets counted separately | `doj_extended/forum_mentions.json`, `forum_mentions.txt` |
 | `conti_nicks.py` | `darkties labels conti-nicks` | pseudonyms from the Conti leak in the seed-list format, for matching with other corpora | `conti/conti_nicks.csv` |
 
 Results and the reviews: [feasibility tests part 1 §3](../../../docs/feasibility_tests_2026-11.md) (seed matching,

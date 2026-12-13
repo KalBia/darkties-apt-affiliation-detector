@@ -10,10 +10,11 @@ git-ignored):
     uv run python -I -X utf8 -m darkties.reproduce --data-dir data --dry-run       # print the commands, run nothing
     uv run python -I -X utf8 -m darkties.reproduce --data-dir data --jobs 8        # parallel simulation runs
 
-Steps: test (unit tests of the evaluation and linking tools, no data) → download (DOJ API, AZSecure via Wayback
-Machine, Conti leak from the paper's repository, DOJ indictments via Wayback, OFAC SDN list — live, changes over time)
-→ build (SQLite corpus, dates, seed list, Conti graph) → analyze (seed matching and metadata review of the candidates
-(part 1 §3), L1 account linking (part 3 §1), contact identifiers (part 3 §4), reply graphs (part 1 §4), quote graph and
+Steps: test (unit tests of the evaluation and linking tools, no data) → download (DOJ API in two pools, AZSecure via
+Wayback Machine, Conti leak from the paper's repository, DOJ indictments via Wayback, OFAC SDN list — DOJ and OFAC are
+live and change over time) → build (SQLite corpus, dates, seed list, Conti graph) → analyze (seed matching and metadata
+review of the candidates (part 1 §3), L1 account linking (part 3 §1), contact identifiers (part 3 §4), forum names in
+DOJ press releases (part 3 §11), reply graphs (part 1 §4), quote graph and
 its impact (part 3 §5), time-window graph regression (part 3 §7), semi-synthetic injection (part 1 §5), E6 with
 robustness variants, seed noise and the quote-graph host (part 1 §6, part 2 §3-4, part 3 §5), E2b dry run on AZSecure
 (part 2 §8, part 3 §3), E6 through the evaluation protocol (part 2 §9)) → verify (raw files, label lock, graphs, key
@@ -145,8 +146,12 @@ def plan(D, cfg):
     add("test", "tests_contact_fields", pytest_step("test_profile_contacts.py"), batch="tests")
     add("test", "tests_contact_search", pytest_step("test_contact_search.py"), batch="tests")
     add("test", "tests_graph_windows", pytest_step("test_time_windows.py"), batch="tests")
+    add("test", "tests_doj_press_releases", pytest_step("test_doj_press_releases.py"), batch="tests")
+    add("test", "tests_forum_mentions", pytest_step("test_forum_mentions.py"), batch="tests")
     # download
     add("download", "doj_sweep", [m("acquisition.doj_press_releases"), j("doj_2026-11-17")])
+    # further title words for the full-text search of forum names (part 3 §11); live API, changes over time
+    add("download", "doj_extended", [m("acquisition.doj_press_releases_extended"), j("doj_extended")])
     add("download", "azsecure", [m("acquisition.azsecure"), j("azsecure")])
     add("download", "conti", [m("acquisition.conti"), j("conti")])
     add(
@@ -218,6 +223,15 @@ def plan(D, cfg):
             j("azsecure", "contact_matches.csv"),
         ],
         [contacts_m, contacts_o],
+    )
+    # names of the AZSecure forums in the full text of both pools of DOJ press releases (part 3 §11)
+    doj_pools = [j("doj_2026-11-17", "doj_raw.json"), j("doj_extended", "doj_raw.json")]
+    add(
+        "analyze",
+        "forum_mentions",
+        [m("labels.forum_mentions"), "--releases", *doj_pools, "--out", j("doj_extended", "forum_mentions.json")],
+        doj_pools,
+        out=j("doj_extended", "forum_mentions.txt"),
     )
     # metadata profile of the candidates for the review by hand (part 1 §3);
     # ("@lines", path) = NICK@forum list read when the step runs

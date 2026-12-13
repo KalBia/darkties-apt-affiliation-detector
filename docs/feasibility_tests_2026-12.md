@@ -193,10 +193,11 @@ checked as warnings, as before.
 2. Still open from the protocol (§14): primary metric, seed/test scheme, FP-budget metric for H3, content version of
    E6, owners of E2a, E5, E7.
 
-## 11. New label sources (2026-12-10) `[l1_linking, e2b_units_all_forums_*]`
+## 11. New label sources (2026-12-10) `[doj_extended, forum_mentions, l1_linking, e2b_units_all_forums_*]`
 
-Before treating AZSecure as unusable for E2b we looked for labels that point at its forums. The two search scripts
-of this step are not yet part of `src/darkties/reproduce.py`; their consequences for the labels are (the steps in brackets).
+Before treating AZSecure as unusable for E2b we looked for labels that point at its forums. The DOJ search is
+reproduced by the steps `doj_extended` and `forum_mentions` (live API: a later run can find more releases); the
+consequences for the labels by `l1_linking` and the E2b unit steps.
 
 **DOJ press releases, full text.** The justice.gov API filters by title only (topic, component and body parameters
 are ignored; checked 2026-12-10) and returns at most 50 results per page. To the pool of part 1 (2,542 releases, 15

@@ -8,7 +8,7 @@ the evaluation by writing one ranking file per fold ([reproduction guide §7](..
 |---|---|---|
 | [`acquisition/`](acquisition/README.md) | download the raw data; archives and documents checked by SHA-256 and stored read-only | `acquire` |
 | [`corpus/`](corpus/README.md) | one SQLite database with all AZSecure forum posts; normalised post dates | `corpus` |
-| [`labels/`](labels/README.md) | seed list from the label tables, alias → forum account candidates, contact identifiers | `labels` |
+| [`labels/`](labels/README.md) | seed list from the label tables, alias → forum account candidates, contact identifiers, forum names in official documents | `labels` |
 | [`graphs/`](graphs/README.md) | forum interaction graphs (reply, quote, union, time windows) and the Conti tie graph | `graphs` |
 | [`ranking/`](ranking/README.md) | ranking-method interface and registry, forum graph for the methods, reference methods | `rank` |
 | [`evaluation/`](evaluation/README.md) | evaluation protocol: fold generator, metrics, fold runner | `evaluate` |

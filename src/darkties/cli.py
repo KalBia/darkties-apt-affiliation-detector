@@ -27,6 +27,7 @@ COMMANDS = {
             "azsecure": "acquisition.azsecure",
             "conti": "acquisition.conti",
             "doj-press-releases": "acquisition.doj_press_releases",
+            "doj-press-releases-extended": "acquisition.doj_press_releases_extended",
             "doj-indictments": "acquisition.doj_indictments",
             "ofac": "acquisition.ofac",
             "verify-copies": "acquisition.verify_copies",
@@ -40,7 +41,7 @@ COMMANDS = {
         },
     ),
     "labels": (
-        "Seed list, seed matching, account linking and contact identifiers.",
+        "Seed list, seed matching, account linking, contact identifiers and forum names in documents.",
         {
             "seeds": "labels.seeds",
             "match-seeds": "labels.seed_matching",
@@ -50,6 +51,7 @@ COMMANDS = {
             "ofac-contacts": "labels.ofac_contacts",
             "search-contacts": "labels.contact_search",
             "conti-nicks": "labels.conti_nicks",
+            "forum-mentions": "labels.forum_mentions",
         },
     ),
     "graphs": (

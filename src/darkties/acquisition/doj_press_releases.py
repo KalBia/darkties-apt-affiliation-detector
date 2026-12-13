@@ -1,4 +1,11 @@
 """Sweep of DOJ press releases (official API) for forum nicknames.
+
+The justice.gov API filters by title only (topic, component and body parameters are ignored; checked 2026-12-10) and
+returns at most 50 results per page, so the pool is built from title keywords. A page that cannot be fetched stops
+the run (an incomplete pool must not pass silently); a keyword whose fetched count differs from the count declared by
+the API is reported. The pattern of a pseudonym (ALIAS_RE) and of state markers (STATE_RE) is shared with
+darkties.labels.forum_mentions, so the two searches use one definition.
+
 Usage: python -I -X utf8 -m darkties.acquisition.doj_press_releases <output_dir>
 Writes: doj_raw.json (all releases), doj_candidates.json and doj_candidates.md (with a forum + a pseudonym)."""
 
@@ -92,51 +99,76 @@ STATE_RE = re.compile(
 )
 
 
-def fetch(kw, page):
-    url = API + urllib.parse.urlencode({"parameters[title]": kw, "pagesize": PAGESIZE, "page": page})
+def caseless(s):
+    """Sort key: case-insensitive, ties ("HANSA", "Hansa") by the string itself, so the order does not depend on the
+    iteration order of a set (which changes with the hash seed of each process)."""
+    return (s.lower(), s)
+
+
+def html_text(html):
+    """Plain text of the HTML body of a release (tags removed, entities decoded, whitespace collapsed)."""
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", unescape(html or "")))
+
+
+def fetch(word, page, attempts=4):
+    """One result page for a title word; raises after `attempts` failures (a missing page = incomplete pool)."""
+    url = API + urllib.parse.urlencode({"parameters[title]": word, "pagesize": PAGESIZE, "page": page})
     req = urllib.request.Request(url, headers=USER_AGENT)
-    for _attempt in range(3):
+    for attempt in range(attempts):
         try:
-            with urllib.request.urlopen(req, timeout=90) as r:
+            with urllib.request.urlopen(req, timeout=120) as r:
                 return json.load(r)
         except Exception as e:
-            print(f"  error {kw} page {page}: {e}; retrying", flush=True)
-            time.sleep(10)
-    return {"results": [], "metadata": {"resultset": {"count": "0"}}}
+            print(f"  error {word!r} page {page}: {e}; retrying", flush=True)
+            time.sleep(15 * (attempt + 1))
+    raise RuntimeError(f"could not fetch {word!r} page {page}")
 
 
-def main():
-    out = sys.argv[1]
-    os.makedirs(out, exist_ok=True)  # 2026-11-22: the missing step was found by the reproduction test on an empty dir
+def fetch_pool(words):
+    """All releases whose title contains one of `words`, without duplicates: {uuid or url: release}."""
     releases = {}
-    for kw in KEYWORDS:
-        page, total = 0, None
+    for word in words:
+        page, n = 0, 0
         while True:
-            d = fetch(kw, page)
+            d = fetch(word, page)
             total = int(d.get("metadata", {}).get("resultset", {}).get("count", 0))
             for p in d.get("results", []):
                 releases[p.get("uuid") or p.get("url")] = p
+                n += 1
             page += 1
             if page * PAGESIZE >= total or not d.get("results"):
                 break
             time.sleep(1.5)
-        print(f"{kw!r}: {total} (unique so far: {len(releases)})", flush=True)
+        print(f"{word!r}: API {total}, fetched {n} (unique so far: {len(releases)})", flush=True)
+        if n != total:
+            print(f"  WARNING: fetched {n}, the API declares {total}", flush=True)
         time.sleep(1.5)
+    return releases
 
-    with open(f"{out}/doj_raw.json", "w", encoding="utf-8") as f:
+
+def save_pool(releases, out):
+    """Write the pool as <out>/doj_raw.json (one JSON list of full records, field `body` included)."""
+    os.makedirs(out, exist_ok=True)  # 2026-11-22: the missing step was found by the reproduction test on an empty dir
+    with open(os.path.join(out, "doj_raw.json"), "w", encoding="utf-8") as f:
         json.dump(list(releases.values()), f, ensure_ascii=False)
+
+
+def main():
+    out = sys.argv[1]
+    releases = fetch_pool(KEYWORDS)
+    save_pool(releases, out)
 
     cands = []
     for p in releases.values():
-        body = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", unescape(p.get("body") or "")))
+        body = html_text(p.get("body"))
         forums = sorted(
             {m.group(1) for m in FORUM_RE.finditer(body)} | {m.group(0) for m in FORUM_WORD.finditer(body)},
-            key=str.lower,
+            key=caseless,
         )
         aliases = sorted({m.group(1).strip() for m in ALIAS_RE.finditer(body)})
         if not forums or not aliases:
             continue
-        state = sorted({m.group(1) for m in STATE_RE.finditer(body)}, key=str.lower)
+        state = sorted({m.group(1) for m in STATE_RE.finditer(body)}, key=caseless)
         date = time.strftime("%Y-%m-%d", time.gmtime(int(p.get("date") or 0)))
         snippets = []
         for m in FORUM_RE.finditer(body):
