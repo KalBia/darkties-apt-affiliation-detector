@@ -3,6 +3,7 @@
 (test_baselines: agreement with networkx). Run:
     uv run pytest tests/test_ranking.py
 """
+
 import numpy as np
 import pytest
 

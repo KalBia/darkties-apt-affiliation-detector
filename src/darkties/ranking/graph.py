@@ -3,6 +3,7 @@
 Undirected, without weights and loops (as in E6). Persona identifiers are `forum:nick`, so graphs of several forums
 never share nodes.
 """
+
 import csv
 
 import numpy as np

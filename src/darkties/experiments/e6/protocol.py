@@ -1,5 +1,6 @@
 """E6 through evaluation protocol v0: injection of the Conti structure into a forum graph, then EXACTLY the same path as
-E2b - fold generator (darkties.evaluation.folds) and runner (darkties.evaluation.runner), baselines from darkties.ranking.baselines.
+E2b - fold generator (darkties.evaluation.folds) and runner (darkties.evaluation.runner), baselines from
+darkties.ranking.baselines.
 
 Question: if Conti were on this forum (at a given visibility of relations and mapping of members to personas), would
 the E2b protocol - knowing only the members with LABELS (pseudonyms from the label tables of groups of ATT&CK G0102:
@@ -14,27 +15,56 @@ or depending on the position (rp*/rm*). Scenarios: whole (301 members on the for
 assumption without a source, as in E6). Choices without a source are marked in the E6 report.
 
 Usage (one forum x one mapping; result CSV + comparisons file):
-    python -I -X utf8 -m darkties.experiments.e6.protocol data/azsecure/graphs/rutor_eve_b.csv rutor data/conti/conti_edges.csv
-        data/seeds/seeds_v0.csv data/seeds/labels_groups.csv data/conti/e6p_rutor_random.csv 30 random
-        [q1.0,q0.5,q0.2] [whole,rand30] [perm 2000] [null 0]
+    python -I -X utf8 -m darkties.experiments.e6.protocol data/azsecure/graphs/rutor_eve_b.csv rutor \
+        data/conti/conti_edges.csv data/seeds/seeds_v0.csv data/seeds/labels_groups.csv \
+        data/conti/e6p_rutor_random.csv 30 random [q1.0,q0.5,q0.2] [whole,rand30] [perm 2000] [null 0]
 Intermediate files (graph with the injection, folds) in a temporary directory next to the output, removed at the end.
 """
-import contextlib, csv, io, os, shutil, sys, tempfile, time
+
+import contextlib
+import csv
+import io
+import os
+import shutil
+import sys
+import tempfile
+import time
+
 import networkx as nx
 import numpy as np
 
-from darkties.experiments.e6.injection import visible, map_members, p_role, SEED, MAPPINGS
 from darkties.evaluation import folds as PB
+from darkties.evaluation import runner as EF
+from darkties.experiments.e6.injection import MAPPINGS, SEED, map_members, p_role, visible
 from darkties.ranking import baselines as RB
 from darkties.ranking.graph import Graph
-from darkties.evaluation import runner as EF
 
 ATTCK = "G0102"
-FIELDS = ["forum", "mapping", "visibility", "scenario", "rep", "members_on_forum", "inner_edges",
-          "labels_on_forum", "unit", "blocks", "method", "R@10", "R@50", "R@200", "AUC", "p_R@50", "p_AUC",
-          "noise02_R@50", "noise02_p", "reachable", "tie_to_seed", "p_full_R@50"]
-FIELDS_CMP = ["forum", "mapping", "visibility", "scenario", "rep", "a", "b", "diff_R@50", "p_R@50",
-              "diff_AUC", "p_AUC"]
+FIELDS = [
+    "forum",
+    "mapping",
+    "visibility",
+    "scenario",
+    "rep",
+    "members_on_forum",
+    "inner_edges",
+    "labels_on_forum",
+    "unit",
+    "blocks",
+    "method",
+    "R@10",
+    "R@50",
+    "R@200",
+    "AUC",
+    "p_R@50",
+    "p_AUC",
+    "noise02_R@50",
+    "noise02_p",
+    "reachable",
+    "tie_to_seed",
+    "p_full_R@50",
+]
+FIELDS_CMP = ["forum", "mapping", "visibility", "scenario", "rep", "a", "b", "diff_R@50", "p_R@50", "diff_AUC", "p_AUC"]
 
 
 def main():
@@ -66,10 +96,18 @@ def main():
         deg_conti[u] = deg_conti.get(u, 0) + 1
         deg_conti[v] = deg_conti.get(v, 0) + 1
     gr = {g["group_id"]: g for g in csv.DictReader(open(groups_csv, encoding="utf-8-sig"))}
-    labelled = sorted({w["nick"].lower() for w in csv.DictReader(open(seeds_csv, encoding="utf-8-sig"))
-                       if gr[w["group_id"]]["attck"] == ATTCK} & set(members))
-    print(f"{forum}: host {n0} nodes, {len(edges_h)} edges; Conti {len(members)} members; with a label {len(labelled)}",
-          flush=True)
+    labelled = sorted(
+        {
+            w["nick"].lower()
+            for w in csv.DictReader(open(seeds_csv, encoding="utf-8-sig"))
+            if gr[w["group_id"]]["attck"] == ATTCK
+        }
+        & set(members)
+    )
+    print(
+        f"{forum}: host {n0} nodes, {len(edges_h)} edges; Conti {len(members)} members; with a label {len(labelled)}",
+        flush=True,
+    )
     p_vis = {w: p_role(edges, deg_conti, w[:2], float(w[2:])) for w in vis_list if w[:2] in ("rp", "rm")}
     host_order = None
     if mapping == "activity":
@@ -78,8 +116,10 @@ def main():
     rng = np.random.default_rng(SEED + 11)
     tmp = tempfile.mkdtemp(prefix="e6p_", dir=os.path.dirname(os.path.abspath(out)))
     try:
-        with open(out, "w", encoding="utf-8", newline="") as f, \
-                open(out.replace(".csv", "_comparisons.csv"), "w", encoding="utf-8", newline="") as fc:
+        with (
+            open(out, "w", encoding="utf-8", newline="") as f,
+            open(out.replace(".csv", "_comparisons.csv"), "w", encoding="utf-8", newline="") as fc,
+        ):
             wr = csv.DictWriter(f, fieldnames=FIELDS, lineterminator="\n")
             wc = csv.DictWriter(fc, fieldnames=FIELDS_CMP, lineterminator="\n")
             wr.writeheader()
@@ -88,7 +128,9 @@ def main():
                 for vis in vis_list:
                     t0 = time.time()
                     for r in range(R):
-                        group_n = members if sc == "whole" else sorted(rng.choice(members, size=30, replace=False).tolist())
+                        group_n = (
+                            members if sc == "whole" else sorted(rng.choice(members, size=30, replace=False).tolist())
+                        )
                         zb = set(group_n)
                         ew = [(u, v) for u, v in visible(edges, vis, rng, p_vis) if u in zb and v in zb]
                         mp = map_members(group_n, n0, rng, mapping, deg_conti, host_order)
@@ -102,15 +144,38 @@ def main():
                             w = csv.writer(g, lineterminator="\n")
                             w.writerow(["nick", "persona", "verdict", "actor_id"])
                             w.writerows((x, f"{forum}:{names[mp[x]]}", "credible", "") for x in on_forum)
-                        base = {"forum": forum, "mapping": mapping, "visibility": vis, "scenario": sc, "rep": r,
-                                "members_on_forum": len(group_n), "inner_edges": len(ew),
-                                "labels_on_forum": len(on_forum)}
+                        base = {
+                            "forum": forum,
+                            "mapping": mapping,
+                            "visibility": vis,
+                            "scenario": sc,
+                            "rep": r,
+                            "members_on_forum": len(group_n),
+                            "inner_edges": len(ew),
+                            "labels_on_forum": len(on_forum),
+                        }
                         shutil.rmtree(f"{tmp}/p", ignore_errors=True)
                         with contextlib.redirect_stdout(io.StringIO()):
-                            PB.main(["--labels", seeds_csv, "--groups", groups_csv, "--matches", f"{tmp}/matches.csv",
-                                     "--population-graph", f"{forum}={tmp}/graph.csv", "--out", f"{tmp}/p",
-                                     "--unit", "attck",
-                                     "--schemes", "loo" + (",null" if null else ""), "--null", str(null)])
+                            PB.main(
+                                [
+                                    "--labels",
+                                    seeds_csv,
+                                    "--groups",
+                                    groups_csv,
+                                    "--matches",
+                                    f"{tmp}/matches.csv",
+                                    "--population-graph",
+                                    f"{forum}={tmp}/graph.csv",
+                                    "--out",
+                                    f"{tmp}/p",
+                                    "--unit",
+                                    "attck",
+                                    "--schemes",
+                                    "loo" + (",null" if null else ""),
+                                    "--null",
+                                    str(null),
+                                ]
+                            )
                         u = f"{forum}__{ATTCK}"
                         if not os.path.exists(f"{tmp}/p/{u}/folds.csv"):
                             wr.writerow({**base, "unit": 0, "blocks": 0})
@@ -121,25 +186,48 @@ def main():
                         def provider(m, uu, fid, G=G, folds=folds):
                             z = [G.idx[p] for p in folds[fid]["seed"] if p in G.idx]
                             s = RB.rank(G, m, z, RB.fold_seed(uu, fid))
-                            return {p: float(x) for p, x in zip(G.nodes, s) if not np.isnan(x)}
+                            return {p: float(x) for p, x in zip(G.nodes, s, strict=True) if not np.isnan(x)}
 
-                        W = EF.evaluate(["--folds", f"{tmp}/p", "--methods", ",".join(RB.METHODS), "--schemes", "loo",
-                                         "--perm", str(nperm), "--noise", "0.2", "--quiet"]
-                                        + (["--null-method", "ppr0.5"] if null else []),
-                                        provider=provider, graphs={forum: G})
+                        W = EF.evaluate(
+                            [
+                                "--folds",
+                                f"{tmp}/p",
+                                "--methods",
+                                ",".join(RB.METHODS),
+                                "--schemes",
+                                "loo",
+                                "--perm",
+                                str(nperm),
+                                "--noise",
+                                "0.2",
+                                "--quiet",
+                            ]
+                            + (["--null-method", "ppr0.5"] if null else []),
+                            provider=provider,
+                            graphs={forum: G},
+                        )
                         for m in RB.METHODS:
                             e = W["methods"][m]["schemes"]["loo"]
                             st = e["strata"]
                             rows = e["rows"]
-                            wr.writerow({**base, "unit": 1, "blocks": e["blocks"], "method": m,
-                                         **{k: round(e["descriptive"][k], 6) for k in ("R@10", "R@50", "R@200", "AUC")},
-                                         "p_R@50": e["conditional_test"]["R@50"]["p_conditional"],
-                                         "p_AUC": e["conditional_test"]["AUC"]["p_conditional"],
-                                         "noise02_R@50": round(e["worst_case_noise"]["0.2"]["R@50"].get("value", float("nan")), 6),
-                                         "noise02_p": e["worst_case_noise"]["0.2"]["R@50"].get("p_conditional"),
-                                         "reachable": round(st["reachable"].get("yes", {}).get("rows", 0) / rows, 4),
-                                         "tie_to_seed": round(st["tie_to_seed"].get("yes", {}).get("rows", 0) / rows, 4),
-                                         "p_full_R@50": e.get("full_test", {}).get("R@50", {}).get("p_full")})
+                            wr.writerow(
+                                {
+                                    **base,
+                                    "unit": 1,
+                                    "blocks": e["blocks"],
+                                    "method": m,
+                                    **{k: round(e["descriptive"][k], 6) for k in ("R@10", "R@50", "R@200", "AUC")},
+                                    "p_R@50": e["conditional_test"]["R@50"]["p_conditional"],
+                                    "p_AUC": e["conditional_test"]["AUC"]["p_conditional"],
+                                    "noise02_R@50": round(
+                                        e["worst_case_noise"]["0.2"]["R@50"].get("value", float("nan")), 6
+                                    ),
+                                    "noise02_p": e["worst_case_noise"]["0.2"]["R@50"].get("p_conditional"),
+                                    "reachable": round(st["reachable"].get("yes", {}).get("rows", 0) / rows, 4),
+                                    "tie_to_seed": round(st["tie_to_seed"].get("yes", {}).get("rows", 0) / rows, 4),
+                                    "p_full_R@50": e.get("full_test", {}).get("R@50", {}).get("p_full"),
+                                }
+                            )
                         cmp = {}
                         for kl in ("loo|R@50", "loo|AUC"):
                             for o in W["comparisons"].get(kl, []):
@@ -147,12 +235,17 @@ def main():
                         for (a_, b_), v in sorted(cmp.items()):
                             if "ppr0.5" not in (a_, b_):
                                 continue
-                            wc.writerow({**{k: base[k] for k in ("forum", "mapping", "visibility", "scenario", "rep")},
-                                         "a": a_, "b": b_,
-                                         "diff_R@50": round(v["loo|R@50"]["diff_a_minus_b"], 6),
-                                         "p_R@50": v["loo|R@50"]["p_two_sided"],
-                                         "diff_AUC": round(v["loo|AUC"]["diff_a_minus_b"], 6),
-                                         "p_AUC": v["loo|AUC"]["p_two_sided"]})
+                            wc.writerow(
+                                {
+                                    **{k: base[k] for k in ("forum", "mapping", "visibility", "scenario", "rep")},
+                                    "a": a_,
+                                    "b": b_,
+                                    "diff_R@50": round(v["loo|R@50"]["diff_a_minus_b"], 6),
+                                    "p_R@50": v["loo|R@50"]["p_two_sided"],
+                                    "diff_AUC": round(v["loo|AUC"]["diff_a_minus_b"], 6),
+                                    "p_AUC": v["loo|AUC"]["p_two_sided"],
+                                }
+                            )
                     f.flush()
                     fc.flush()
                     print(f"  {sc} {vis}: {R} reps, {time.time() - t0:.0f} s", flush=True)

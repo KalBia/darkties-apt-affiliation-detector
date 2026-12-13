@@ -8,7 +8,8 @@ darkties.graphs.conti_graph; embedding among existing personas (planted partitio
 - SybilRank §4.3; baselines, precision in the top-k (10, 50, 200), permutation test - DP 4.4.1, 4.2.2.
 
 Usage:
-    python -I -X utf8 -m darkties.experiments.e6.injection data/azsecure/graphs/rutor_eve_b.csv data/conti/conti_edges.csv data/seeds/seeds_v0.csv data/seeds/conti_roles_doj.txt data/conti/e6_rutor.csv
+    python -I -X utf8 -m darkties.experiments.e6.injection data/azsecure/graphs/rutor_eve_b.csv \
+        data/conti/conti_edges.csv data/seeds/seeds_v0.csv data/seeds/conti_roles_doj.txt data/conti/e6_rutor.csv
 
 conti_roles_doj.txt - hand-made file (in the repository: inputs/): pseudonyms with roles named in the DOJ press release
 of 2023-09-07, one per line (seed set "doj_role4").
@@ -18,7 +19,8 @@ the relations on the forum (VISIBILITY); the scenario "30 members on the forum".
 Robustness variants (sensitivity of the conclusion to two assumptions without a source; report part 2 §3) - optional
 arguments 7 and 8; without them the result is identical to before:
     python -I -X utf8 -m darkties.experiments.e6.injection <host> <edges> <seeds> <roles> <out> 100 activity
-    python -I -X utf8 -m darkties.experiments.e6.injection <host> <edges> <seeds> <roles> <out> 100 random rp0.5,rp0.2,rp0.1,rm0.5,rm0.2,rm0.1
+    python -I -X utf8 -m darkties.experiments.e6.injection <host> <edges> <seeds> <roles> <out> 100 random \
+        rp0.5,rp0.2,rp0.1,rm0.5,rm0.2,rm0.1
   argument 7 - mapping of members to forum personas: "random" (default) or "activity": stratified sampling by degree
     quantiles - the member with the i-th largest degree in the Conti graph (of s members) goes to a random persona
     from the i-th quantile bin of the forum degree (group hubs -> active forum personas) [Prediction: direction
@@ -29,7 +31,11 @@ arguments 7 and 8; without them the result is identical to before:
     Degree in the full Conti graph as a proxy of the role [Prediction]; GMM clusters from the paper of Manatova et al.
     2026 (graph_clusters.graphml) - only after reading the full text (cluster names unconfirmed except "Managers").
 """
-import csv, sys, time
+
+import csv
+import sys
+import time
+
 import networkx as nx
 import numpy as np
 from scipy.stats import hypergeom, rankdata
@@ -94,22 +100,24 @@ def visible(edges, vis, rng, p_vis=None):
         return [(u, v) for u, v, _ in edges if rng.random() < q]
     if vis[:2] in ("rp", "rm"):
         keep = rng.random(len(edges)) < p_vis[vis]
-        return [(u, v) for (u, v, _), z in zip(edges, keep) if z]
+        return [(u, v) for (u, v, _), z in zip(edges, keep, strict=True) if z]
     threshold = int(vis[1:])
     return [(u, v) for u, v, w in edges if w >= threshold]
 
 
 def map_members(members, n0, rng, mode, deg_conti, host_order):
     if mode == "random":
-        return dict(zip(members, (int(x) for x in rng.choice(n0, size=len(members), replace=False))))
+        return dict(zip(members, (int(x) for x in rng.choice(n0, size=len(members), replace=False)), strict=True))
     # "activity": the i-th member (descending by degree in Conti, ties at random) -> a random persona from the i-th
     # quantile bin of the forum degree (host_order: personas descending by degree)
     s = len(members)
     tie = rng.random(s)
     order = sorted(range(s), key=lambda i: (-deg_conti[members[i]], tie[i]))
     bounds = np.linspace(0, n0, s + 1).astype(int)
-    return {members[i]: int(host_order[rng.integers(bounds[j], max(bounds[j + 1], bounds[j] + 1))])
-            for j, i in enumerate(order)}
+    return {
+        members[i]: int(host_order[rng.integers(bounds[j], max(bounds[j + 1], bounds[j] + 1))])
+        for j, i in enumerate(order)
+    }
 
 
 def main():
@@ -122,19 +130,27 @@ def main():
         sys.exit(f"unknown mapping: {mapping}")
     if len(sys.argv) > 8:
         VISIBILITY = sys.argv[8].split(",")
-    # pseudonyms with roles named in the DOJ press release of 2023-09-07 - hand-made file from inputs/ (one nick per line)
+    # pseudonyms with roles named in the DOJ press release of 2023-09-07 - hand-made file from inputs/
+    # (one nick per line)
     roles_doj = [x.strip().lower() for x in open(roles_txt, encoding="utf-8") if x.strip()]
     G = read_host(inp)
     n0 = G.number_of_nodes()
     edges = [(r["u"], r["v"], int(r["weight"])) for r in csv.DictReader(open(conti_csv, encoding="utf-8"))]
     members = sorted({u for u, v, _ in edges} | {v for u, v, _ in edges})
-    doj = sorted({r["nick"].lower() for r in csv.DictReader(open(seeds_csv, encoding="utf-8"))
-                  if "Conti" in r["group"]} & set(members))
-    print(f"host: {n0} nodes, {G.number_of_edges()} edges; Conti: {len(members)} members, {len(edges)} edges; "
-          f"DOJ seeds in the graph: {len(doj)} {doj}", flush=True)
+    doj = sorted(
+        {r["nick"].lower() for r in csv.DictReader(open(seeds_csv, encoding="utf-8")) if "Conti" in r["group"]}
+        & set(members)
+    )
+    print(
+        f"host: {n0} nodes, {G.number_of_edges()} edges; Conti: {len(members)} members, {len(edges)} edges; "
+        f"DOJ seeds in the graph: {len(doj)} {doj}",
+        flush=True,
+    )
     rng = np.random.default_rng(SEED)
-    scenarios = {"whole": {"rand1": 1, "rand5": 5, "rand10": 10, "doj_role4": roles_doj, "doj10": doj},
-                 "rand30": {"rand1": 1, "rand3": 3, "rand5": 5}}
+    scenarios = {
+        "whole": {"rand1": 1, "rand5": 5, "rand10": 10, "doj_role4": roles_doj, "doj10": doj},
+        "rand30": {"rand1": 1, "rand3": 3, "rand5": 5},
+    }
     deg_conti = {}  # degree in the full Conti graph (before limiting visibility) - for the seed quality analysis
     for u, v, _ in edges:
         deg_conti[u] = deg_conti.get(u, 0) + 1
@@ -148,8 +164,11 @@ def main():
         deg_h = np.array([G.degree(i) for i in range(n0)], float)
         host_order = np.lexsort((r2.random(n0), -deg_h))
         print("mapping: activity (forum degree quantiles)", flush=True)
-    fields = ["scenario", "visibility", "seeds", "rep", "s", "inner_edges", "seed_deg_mean", "seed_deg_max", "method",
-              "auc"] + [f"p{k}" for k in TOPK] + [f"pval{k}" for k in TOPK]
+    fields = (
+        ["scenario", "visibility", "seeds", "rep", "s", "inner_edges", "seed_deg_mean", "seed_deg_max", "method", "auc"]
+        + [f"p{k}" for k in TOPK]
+        + [f"pval{k}" for k in TOPK]
+    )
     with open(out, "w", encoding="utf-8", newline="") as f:
         wr = csv.DictWriter(f, fieldnames=fields)
         wr.writeheader()
@@ -177,11 +196,18 @@ def main():
                             sco = sco[cand] + rng.random(N) * 1e-12
                             order = np.argsort(-sco)
                             rk = rankdata(sco)
-                            row = {"scenario": sc, "visibility": vis, "seeds": name, "rep": r, "s": len(group),
-                                   "inner_edges": len(ew), "method": method,
-                                   "seed_deg_mean": round(float(np.mean([deg_conti[x] for x in zn])), 2),
-                                   "seed_deg_max": max(deg_conti[x] for x in zn),
-                                   "auc": round((rk[y].sum() - m * (m + 1) / 2) / (m * (N - m)), 5)}
+                            row = {
+                                "scenario": sc,
+                                "visibility": vis,
+                                "seeds": name,
+                                "rep": r,
+                                "s": len(group),
+                                "inner_edges": len(ew),
+                                "method": method,
+                                "seed_deg_mean": round(float(np.mean([deg_conti[x] for x in zn])), 2),
+                                "seed_deg_max": max(deg_conti[x] for x in zn),
+                                "auc": round((rk[y].sum() - m * (m + 1) / 2) / (m * (N - m)), 5),
+                            }
                             for k in TOPK:
                                 h = int(y[order[:k]].sum())
                                 row[f"p{k}"] = h / k

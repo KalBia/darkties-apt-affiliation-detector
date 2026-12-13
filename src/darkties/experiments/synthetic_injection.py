@@ -6,24 +6,31 @@ SybilRank, NSDI 2012, §6.1; seed-based ranking and PPR - Kloumann, Ugander, Kle
 4.4.1 and 4.2.2. P-value for precision in the top-k = hypergeometric distribution (exact permutation test).
 
 Usage:
-    python -I -X utf8 -m darkties.experiments.synthetic_injection data/azsecure/graphs/rutor_eve_b.csv data/azsecure/w13_rutor.csv
-    python -I -X utf8 -m darkties.experiments.synthetic_injection data/azsecure/graphs/damagelab_eve_b.csv data/azsecure/w13_damagelab.csv 1,3,10,30,100
-    python -I -X utf8 -m darkties.experiments.synthetic_injection data/azsecure/graphs/damagelab_eve_b.csv data/azsecure/w13_damagelab_embedded.csv 1,2,4 embedded
+    python -I -X utf8 -m darkties.experiments.synthetic_injection data/azsecure/graphs/rutor_eve_b.csv \
+        data/azsecure/w13_rutor.csv
+    python -I -X utf8 -m darkties.experiments.synthetic_injection data/azsecure/graphs/damagelab_eve_b.csv \
+        data/azsecure/w13_damagelab.csv 1,3,10,30,100
+    python -I -X utf8 -m darkties.experiments.synthetic_injection data/azsecure/graphs/damagelab_eve_b.csv \
+        data/azsecure/w13_damagelab_embedded.csv 1,2,4 embedded
 
 Parameters (s, g/s, k, alpha, repetitions) in the constants below - choices without a source marked [Prediction] in
 the note.
 """
-import csv, sys, time
+
+import csv
+import sys
+import time
+
 import networkx as nx
 import numpy as np
 from scipy.stats import hypergeom, rankdata
 
-S_LIST = [10, 30]          # group size [Prediction]
-G_RATIO = [1, 3, 10]       # edges to the host per member [Prediction]
-K_LIST = [1, 3, 5, 10]     # number of seeds [Prediction]
+S_LIST = [10, 30]  # group size [Prediction]
+G_RATIO = [1, 3, 10]  # edges to the host per member [Prediction]
+K_LIST = [1, 3, 5, 10]  # number of seeds [Prediction]
 ALPHAS = [0.5, 0.85, 0.95]  # PPR: probability of continuing the walk (NetworkX alpha) - sensitivity
-D = 4                      # SybilRank §6.1
-REPS = 50                  # SybilRank: 100 - reduced [Prediction]
+D = 4  # SybilRank §6.1
+REPS = 50  # SybilRank: 100 - reduced [Prediction]
 SEED = 2026
 
 
@@ -106,9 +113,20 @@ def main():
                             h10, h50 = int(y[order[:10]].sum()), int(y[order[:50]].sum())
                             rk = rankdata(sc)
                             auc = (rk[y].sum() - m * (m + 1) / 2) / (m * (N - m))
-                            wr.writerow({"s": s, "g_per_member": gr, "k": k, "rep": r, "method": method,
-                                         "p10": h10 / 10, "p50": h50 / 50, "auc": round(auc, 5),
-                                         "pval10": hypergeom.sf(h10 - 1, N, m, 10), "pval50": hypergeom.sf(h50 - 1, N, m, 50)})
+                            wr.writerow(
+                                {
+                                    "s": s,
+                                    "g_per_member": gr,
+                                    "k": k,
+                                    "rep": r,
+                                    "method": method,
+                                    "p10": h10 / 10,
+                                    "p50": h50 / 50,
+                                    "auc": round(auc, 5),
+                                    "pval10": hypergeom.sf(h10 - 1, N, m, 10),
+                                    "pval50": hypergeom.sf(h50 - 1, N, m, 50),
+                                }
+                            )
                     print(f"s={s} g/s={gr} k={k}: {time.time() - t0:.0f} s", flush=True)
 
 

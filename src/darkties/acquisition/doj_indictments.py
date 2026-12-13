@@ -8,7 +8,12 @@ Manifest: columns case, file, source_url, wayback_timestamp, sha256 (generated f
 data/doj_indictments/MANIFEST.csv). Files go to <dir>/<case>/<file>, read-only; sha256 must match the manifest (exit 1
 on a mismatch). The PDFs are untrusted - the script neither runs nor parses anything in them.
 """
-import csv, hashlib, os, stat, sys
+
+import csv
+import hashlib
+import os
+import stat
+import sys
 
 from darkties.common.download import fetch
 

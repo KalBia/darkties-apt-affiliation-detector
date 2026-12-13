@@ -9,7 +9,10 @@ Exit code 0 = everything matches; 1 = differences (printed).
 Manifests: azsecure/MANIFEST.csv (columns dataset, file, sha256 -> raw/<dataset>/<file>),
            doj_indictments/MANIFEST.csv (columns case, file, sha256 -> <case>/<file>).
 """
-import csv, os, sys
+
+import csv
+import os
+import sys
 
 from darkties.common.io import sha256_file
 
@@ -39,8 +42,10 @@ def main():
             same += 1
     print(f"files: source {len(A)}, copy {len(B)}, identical {same}")
 
-    for man, key, path in (("azsecure/MANIFEST.csv", "dataset", "azsecure/raw/{}/{}"),
-                           ("doj_indictments/MANIFEST.csv", "case", "doj_indictments/{}/{}")):
+    for man, key, path in (
+        ("azsecure/MANIFEST.csv", "dataset", "azsecure/raw/{}/{}"),
+        ("doj_indictments/MANIFEST.csv", "case", "doj_indictments/{}/{}"),
+    ):
         mp = os.path.join(dst, man)
         if not os.path.exists(mp):
             errors.append(f"no manifest in the copy: {man}")

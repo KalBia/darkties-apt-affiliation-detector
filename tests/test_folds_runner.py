@@ -1,19 +1,25 @@
-"""Tests of the fold generator (darkties.evaluation.folds), reference methods (darkties.ranking.baselines) and the runner
-(darkties.evaluation.runner) on a synthetic world with a known answer. Run:
+"""Tests of the fold generator (darkties.evaluation.folds), reference methods (darkties.ranking.baselines) and the
+runner (darkties.evaluation.runner) on a synthetic world with a known answer. Run:
     uv run pytest tests/test_folds_runner.py
 The world, its folds (p/) and the reference rankings (r/) are built once per module (fixtures `world`, `rankings`).
 """
-import csv, json, math, os, shutil
+
+import csv
+import json
+import math
+import os
+import shutil
+
 import networkx as nx
 import numpy as np
 import pytest
 
 from darkties.common.io import sha256_file as sha
 from darkties.evaluation import folds as BF
-from darkties.ranking import baselines as BR
-from darkties.ranking.graph import Graph
 from darkties.evaluation import runner as EF
 from darkties.evaluation.metrics import evaluate
+from darkties.ranking import baselines as BR
+from darkties.ranking.graph import Graph
 
 PERM = 2000
 CLASS = BF.CLASS_UNIT
@@ -49,44 +55,79 @@ def build_world(d):
     write(f"{d}/f1.csv", ["source", "target", "weight"], [(u, v, 1) for u, v in sorted(edges)])
     write(f"{d}/f2.csv", ["source", "target", "weight"], [("g1x", "v1", 1), ("v1", "v2", 1)])
     F = ["nick", "group", "group_type", "level", "tier", "source", "public_date", "actor_id", "group_id"]
-    lab = [("A1", "G1", "financial", "L3", "gold", "indictment X para. 3 p. 2", "2020", "a1", "G1"),
-           ("A1b", "G1", "financial", "L3", "gold", "indictment X para. 4 p. 2", "2020", "a1", "G1"),
-           ("A2", "G1", "financial", "L3", "gold", "indictment X para. 5", "2020", "a2", "G1"),
-           ("A3", "G1", "financial", "L3", "gold", "OFAC press release 2023 (j1)", "2023", "a3", "G1"),
-           ("Dup", "G1", "financial", "L3", "gold", "complaint Y p. 9", "2021", "a4", "G1"),
-           ("Dup", "G1", "financial", "L3", "gold", "DOJ press release 2020", "2020", "a5", "G1b"),
-           ("A6", "G1", "financial", "L3", "gold", "OFAC press release 2023 (j1)", "2023", "a6", "G1"),
-           ("A7", "G1", "financial", "L3", "gold", "indictment Z", "2020", "a7", "G1"),
-           ("A8", "G1", "financial", "L3", "gold", "indictment Z", "2020", "a8", "G1"),
-           ("A9", "G1", "financial", "L2", "gold", "indictment Z", "2020", "a9", "G1"),
-           ("Mix", "G1", "financial", "L3", "gold", "indictment W", "2020", "x1", "G1"),
-           ("Mix", "G2", "state", "L3", "gold", "indictment V", "2020", "y1", "G2"),
-           ("C1", "G2", "state", "L3", "gold", "DOJ press release 2019", "2019", "c1", "G2"),
-           ("C2", "G2", "state", "L3", "gold", "DOJ press release 2018", "2018", "c2", "G2")]
+    lab = [
+        ("A1", "G1", "financial", "L3", "gold", "indictment X para. 3 p. 2", "2020", "a1", "G1"),
+        ("A1b", "G1", "financial", "L3", "gold", "indictment X para. 4 p. 2", "2020", "a1", "G1"),
+        ("A2", "G1", "financial", "L3", "gold", "indictment X para. 5", "2020", "a2", "G1"),
+        ("A3", "G1", "financial", "L3", "gold", "OFAC press release 2023 (j1)", "2023", "a3", "G1"),
+        ("Dup", "G1", "financial", "L3", "gold", "complaint Y p. 9", "2021", "a4", "G1"),
+        ("Dup", "G1", "financial", "L3", "gold", "DOJ press release 2020", "2020", "a5", "G1b"),
+        ("A6", "G1", "financial", "L3", "gold", "OFAC press release 2023 (j1)", "2023", "a6", "G1"),
+        ("A7", "G1", "financial", "L3", "gold", "indictment Z", "2020", "a7", "G1"),
+        ("A8", "G1", "financial", "L3", "gold", "indictment Z", "2020", "a8", "G1"),
+        ("A9", "G1", "financial", "L2", "gold", "indictment Z", "2020", "a9", "G1"),
+        ("Mix", "G1", "financial", "L3", "gold", "indictment W", "2020", "x1", "G1"),
+        ("Mix", "G2", "state", "L3", "gold", "indictment V", "2020", "y1", "G2"),
+        ("C1", "G2", "state", "L3", "gold", "DOJ press release 2019", "2019", "c1", "G2"),
+        ("C2", "G2", "state", "L3", "gold", "DOJ press release 2018", "2018", "c2", "G2"),
+    ]
     write(f"{d}/lab.csv", F, lab)
     # G1b: a second group_id with the same ATT&CK id as G1 (like conti_trickbot / trickbot)
-    write(f"{d}/gr.csv", ["group_id", "name", "type", "attck", "notes"],
-          [("G1", "G1", "financial", "G9001", ""), ("G1b", "G1b", "financial", "G9001", ""),
-           ("G2", "G2", "state", "", "")])
-    mt = [("A1", "f1:g1a", "credible", ""), ("A1b", "f1:g1b", "credible", ""),
-          ("A1", "f2:g1x", "credible", ""), ("A2", "f1:g2", "credible", ""),
-          ("A3", "f1:g3", "credible", ""), ("Dup", "f1:dup", "credible", ""),
-          ("A6", "f1:g6", "credible", ""), ("A7", "f1:g7", "possible", ""),
-          ("A8", "f1:u005", "excluded", ""), ("A9", "f1:g9", "credible", ""),
-          ("Mix", "f1:mix", "credible", ""), ("C1", "f1:c1", "credible", ""),
-          ("C2", "f1:c2", "credible", "")]
+    write(
+        f"{d}/gr.csv",
+        ["group_id", "name", "type", "attck", "notes"],
+        [
+            ("G1", "G1", "financial", "G9001", ""),
+            ("G1b", "G1b", "financial", "G9001", ""),
+            ("G2", "G2", "state", "", ""),
+        ],
+    )
+    mt = [
+        ("A1", "f1:g1a", "credible", ""),
+        ("A1b", "f1:g1b", "credible", ""),
+        ("A1", "f2:g1x", "credible", ""),
+        ("A2", "f1:g2", "credible", ""),
+        ("A3", "f1:g3", "credible", ""),
+        ("Dup", "f1:dup", "credible", ""),
+        ("A6", "f1:g6", "credible", ""),
+        ("A7", "f1:g7", "possible", ""),
+        ("A8", "f1:u005", "excluded", ""),
+        ("A9", "f1:g9", "credible", ""),
+        ("Mix", "f1:mix", "credible", ""),
+        ("C1", "f1:c1", "credible", ""),
+        ("C2", "f1:c2", "credible", ""),
+    ]
     write(f"{d}/mt.csv", ["nick", "persona", "verdict", "actor_id"], mt)
     G = nx.Graph()
     G.add_edges_from((f"f1:{u}", f"f1:{v}") for u, v in edges)
-    write(f"{d}/features.csv", ["persona", "posts", "tenure"],
-          [(p, 3 * G.degree(p) + int(rng.integers(5)), int(rng.integers(30, 3000))) for p in sorted(G.nodes)])
+    write(
+        f"{d}/features.csv",
+        ["persona", "posts", "tenure"],
+        [(p, 3 * G.degree(p) + int(rng.integers(5)), int(rng.integers(30, 3000))) for p in sorted(G.nodes)],
+    )
     return G
 
 
 def generate(d, out, *extra, matches="mt.csv"):
-    return BF.main(["--labels", f"{d}/lab.csv", "--groups", f"{d}/gr.csv", "--matches", f"{d}/{matches}",
-                    "--population-graph", f"f1={d}/f1.csv", "--population-graph", f"f2={d}/f2.csv",
-                    "--out", out, "--null", "20", *extra])
+    return BF.main(
+        [
+            "--labels",
+            f"{d}/lab.csv",
+            "--groups",
+            f"{d}/gr.csv",
+            "--matches",
+            f"{d}/{matches}",
+            "--population-graph",
+            f"f1={d}/f1.csv",
+            "--population-graph",
+            f"f2={d}/f2.csv",
+            "--out",
+            out,
+            "--null",
+            "20",
+            *extra,
+        ]
+    )
 
 
 def code(fun, *args, **kw):
@@ -144,8 +185,10 @@ def test_generator(world):
     assert j["folds"]["document"] == 2  # {a1, a2} (indictment X) and {a3, a6} (OFAC j1)
     nul = read(f"{d}/p/f1__G1/folds_null.csv")
     assert len({w["fold_id"] for w in nul}) == 20 * 4
-    sets = [{w["persona"] for w in nul if w["fold_id"].startswith(f"{NULL}{r:04d}_") and w["role"] == "test"}
-            for r in (1, 2)]
+    sets = [
+        {w["persona"] for w in nul if w["fold_id"].startswith(f"{NULL}{r:04d}_") and w["role"] == "test"}
+        for r in (1, 2)
+    ]
     labelled = {"f1:g1a", "f1:g1b", "f1:g2", "f1:g3", "f1:g6", "f1:c1", "f1:c2", "f1:mix", "f1:g7", "f1:g9", "f1:dup"}
     assert sets[0] != sets[1] and not (sets[0] & labelled)
     # ATT&CK unit: G1 and G1b = G9001 → the dup block returns (5 blocks); G2 without attck → key G2
@@ -162,13 +205,36 @@ def test_categories(world):
     FG = ["group_id", "name", "type", "category", "attck", "notes"]
 
     def gen(cat_g2, mt, out, *extra):
-        write(f"{d}/gr_cat.csv", FG, [("G1", "G1", "financial", "apt", "G9001", ""),
-                                      ("G1b", "G1b", "financial", "apt", "G9001", ""),
-                                      ("G2", "G2", "state", cat_g2, "", "")])
-        return BF.main(["--labels", f"{d}/lab.csv", "--groups", f"{d}/gr_cat.csv", "--matches", mt,
-                        "--population-graph", f"f1={d}/f1.csv", "--out", f"{d}/{out}", "--null", "0", *extra])
+        write(
+            f"{d}/gr_cat.csv",
+            FG,
+            [
+                ("G1", "G1", "financial", "apt", "G9001", ""),
+                ("G1b", "G1b", "financial", "apt", "G9001", ""),
+                ("G2", "G2", "state", cat_g2, "", ""),
+            ],
+        )
+        return BF.main(
+            [
+                "--labels",
+                f"{d}/lab.csv",
+                "--groups",
+                f"{d}/gr_cat.csv",
+                "--matches",
+                mt,
+                "--population-graph",
+                f"f1={d}/f1.csv",
+                "--out",
+                f"{d}/{out}",
+                "--null",
+                "0",
+                *extra,
+            ]
+        )
 
-    man = lambda out: json.load(open(f"{d}/{out}/manifest.json", encoding="utf-8"))
+    def man(out):
+        return json.load(open(f"{d}/{out}/manifest.json", encoding="utf-8"))
+
     # 1. G2 "outside" → no G2 unit; its personas are still excluded (not negatives)
     assert gen("outside", f"{d}/mt.csv", "k1", "--schemes", "loo") == 0
     assert set(man("k1")["units"]) == {"f1__G1"}
@@ -181,18 +247,34 @@ def test_categories(world):
     j = man("k3")["units"]
     assert set(j) == {"f1__G1", "f1__G2"} and j["f1__G2"]["blocks"] == 2 and j["f1__G1"]["blocks"] == 5  # + a9 (L2)
     # 3. unit "class": G1, G1b and G2 together; dup (a4 G1 + a5 G1b) and mix (x1 G1 + y1 G2) are ordinary blocks
-    assert gen("collaboration", f"{d}/mt.csv", "k4", "--unit", "class", "--levels", "L2,L3",
-               "--schemes", "loo,group") == 0
+    assert (
+        gen("collaboration", f"{d}/mt.csv", "k4", "--unit", "class", "--levels", "L2,L3", "--schemes", "loo,group") == 0
+    )
     j = man("k4")["units"][f"f1__{CLASS}"]
     assert j["blocks"] == 9 and j["block_groups"] == ["G1", "G1b", "G2"], j
     assert j["folds"]["group"] == 0  # mix joins G1 and G2 → one superblock → no leakage-free fold
     bl = read(f"{d}/k4/f1__{CLASS}/blocks.csv")
     assert {w["groups"] for w in bl if w["persona"] == "f1:mix"} == {"G1|G2"}
     # 4. without the actor joining groups → 2 superblocks: {G1, G1b} and {G2}
-    write(f"{d}/mt_no_mix.csv", ["nick", "persona", "verdict", "actor_id"],
-          [r for r in csv.reader(open(f"{d}/mt.csv", encoding="utf-8")) if r[0] not in ("nick", "Mix")])
-    assert gen("collaboration", f"{d}/mt_no_mix.csv", "k5", "--unit", "class", "--levels", "L2,L3",
-               "--schemes", "loo,group") == 0
+    write(
+        f"{d}/mt_no_mix.csv",
+        ["nick", "persona", "verdict", "actor_id"],
+        [r for r in csv.reader(open(f"{d}/mt.csv", encoding="utf-8")) if r[0] not in ("nick", "Mix")],
+    )
+    assert (
+        gen(
+            "collaboration",
+            f"{d}/mt_no_mix.csv",
+            "k5",
+            "--unit",
+            "class",
+            "--levels",
+            "L2,L3",
+            "--schemes",
+            "loo,group",
+        )
+        == 0
+    )
     j = man("k5")["units"][f"f1__{CLASS}"]
     assert j["blocks"] == 8 and j["folds"]["group"] == 2
     fo = read(f"{d}/k5/f1__{CLASS}/folds.csv")
@@ -201,8 +283,15 @@ def test_categories(world):
         if w["scheme"] == "group":
             gr_f.setdefault(w["fold_id"], {}).setdefault(w["role"], set()).add(w["persona"])
     test_g2 = [x for x in gr_f.values() if x.get("test") == {"f1:c1", "f1:c2"}]
-    assert len(test_g2) == 1 and test_g2[0]["seed"] == {"f1:g1a", "f1:g1b", "f1:g2", "f1:g3", "f1:dup", "f1:g6",
-                                                         "f1:g9"}, test_g2
+    assert len(test_g2) == 1 and test_g2[0]["seed"] == {
+        "f1:g1a",
+        "f1:g1b",
+        "f1:g2",
+        "f1:g3",
+        "f1:dup",
+        "f1:g6",
+        "f1:g9",
+    }, test_g2
     # 5. bad category → exit code 2
     assert code(gen, "unknown", f"{d}/mt.csv", "k6") == 2
 
@@ -259,20 +348,32 @@ def test_baselines(world):
 
 
 def oracle(d, folds_dir, out):
-    """"Oracle" ranking: the fold's test personas on top — to check R@k = 1."""
+    """ "Oracle" ranking: the fold's test personas on top — to check R@k = 1."""
     man = json.load(open(f"{folds_dir}/manifest.json", encoding="utf-8"))
     for u in man["units"]:
         os.makedirs(f"{out}/oracle/{u}", exist_ok=True)
         pop = [w["persona"] for w in read(f"{folds_dir}/{u}/population.csv")]
         for fid, fd in BR.read_folds(f"{folds_dir}/{u}/folds.csv").items():
             t = {p for p, _ in fd["test"]}
-            write(f"{out}/oracle/{u}/{fid}.csv", ["persona", "score"],
-                  [(p, 1.0 if p in t else 0.0) for p in pop])
+            write(f"{out}/oracle/{u}/{fid}.csv", ["persona", "score"], [(p, 1.0 if p in t else 0.0) for p in pop])
 
 
 def run_eval(d, *extra):
-    return EF.main(["--folds", f"{d}/p", "--rankings", f"{d}/r", "--out", f"{d}/w.json",
-                    "--perm", str(PERM), "--graph", f"f1={d}/f1.csv", *extra])
+    return EF.main(
+        [
+            "--folds",
+            f"{d}/p",
+            "--rankings",
+            f"{d}/r",
+            "--out",
+            f"{d}/w.json",
+            "--perm",
+            str(PERM),
+            "--graph",
+            f"f1={d}/f1.csv",
+            *extra,
+        ]
+    )
 
 
 def test_runner(rankings):
@@ -326,8 +427,12 @@ def test_agreement_with_metrics(rankings):
         P = EF.Fold(pop, fd[fid], rk, [10, 50, 200], [])
         E = [p for p in pop if p not in set(fd[fid]["seed"]) and p not in fd[fid]["excl"]]
         t = fd[fid]["test"][0][0]
-        o = evaluate(np.array([rk.get(p, -np.inf) for p in E]), np.array([1.0 if p == t else 0.0 for p in E]),
-                     [10, 50, 200], nperm=10)["metrics"]
+        o = evaluate(
+            np.array([rk.get(p, -np.inf) for p in E]),
+            np.array([1.0 if p == t else 0.0 for p in E]),
+            [10, 50, 200],
+            nperm=10,
+        )["metrics"]
         i = P.test[0][2]
         for k in (10, 50, 200):
             assert abs(P.arr[f"R@{k}"][i] - o[f"P@{k}"]["value"] * k) < 1e-12
@@ -345,7 +450,7 @@ def test_counting_vs_sorting():
     E = [p for p in pop if p not in ("f:p0", "f:p7")]
     w_E = np.array([rk.get(p, -np.inf) for p in E])
     bad = 0
-    for i, p in enumerate(E):
+    for i in range(len(E)):
         ab, ti = EF.persona_counts(w_E, w_E[i])
         for k in (10, 50, 200):
             assert abs(EF.hit(k, ab, ti) - P.arr[f"R@{k}"][i]) < 1e-12
@@ -384,17 +489,30 @@ def test_in_memory_provider(rankings):
     def provider(m, u, fid):
         z = [G.idx[p] for p in fo[u][fid]["seed"] if p in G.idx]
         s = BR.rank(G, m, z, BR.fold_seed(u, fid))
-        return {p: float(x) for p, x in zip(G.nodes, s) if not np.isnan(x)}
+        return {p: float(x) for p, x in zip(G.nodes, s, strict=True) if not np.isnan(x)}
 
-    arg = ["--folds", f"{d}/p", "--methods", "ppr0.5,shortest", "--schemes", "loo,document", "--perm", "500",
-           "--quiet", "--null-method", "ppr0.5"]
+    arg = [
+        "--folds",
+        f"{d}/p",
+        "--methods",
+        "ppr0.5,shortest",
+        "--schemes",
+        "loo,document",
+        "--perm",
+        "500",
+        "--quiet",
+        "--null-method",
+        "ppr0.5",
+    ]
     A = EF.evaluate(arg + ["--rankings", f"{d}/r", "--graph", f"f1={d}/f1.csv"])
     B = EF.evaluate(arg, provider=provider, graphs={"f1": G})
     for m in ("ppr0.5", "shortest"):
         for s in ("loo", "document"):
             a, b = A["methods"][m]["schemes"][s], B["methods"][m]["schemes"][s]
             assert a["descriptive"] == b["descriptive"] and a["conditional_test"] == b["conditional_test"], (m, s)
-    assert A["methods"]["ppr0.5"]["schemes"]["loo"]["full_test"] == B["methods"]["ppr0.5"]["schemes"]["loo"]["full_test"]
+    assert (
+        A["methods"]["ppr0.5"]["schemes"]["loo"]["full_test"] == B["methods"]["ppr0.5"]["schemes"]["loo"]["full_test"]
+    )
     assert A["comparisons"] == B["comparisons"]
 
 

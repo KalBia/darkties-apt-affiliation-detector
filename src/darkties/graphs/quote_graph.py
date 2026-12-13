@@ -1,6 +1,6 @@
 """A7 steps 2-3: variant (a) of the reply graph according to Characterizing Eve (Pastrana et al., RAID 2018, DP[18]
-§4.2, p. 7): edge V -> W when V explicitly quotes a post of W. Complements variant (b) from darkties.graphs.reply_graph (V replies in a
-thread started by W).
+§4.2, p. 7): edge V -> W when V explicitly quotes a post of W. Complements variant (b) from darkties.graphs.reply_graph
+(V replies in a thread started by W).
 
 Usage:
     python -I -X utf8 -m darkties.graphs.quote_graph data/azsecure
@@ -15,7 +15,8 @@ darkties.corpus.azsecure_sqlite) and post metadata from azsecure.sqlite. Writes:
 
 Recognition rules (from the markup structure probe darkties.graphs.quote_structure, 2026-12-06):
   XenForo (antichat, rutor, crackingfire): container class~bbCodeQuote, nick in data-author, link a.AttributionLink;
-  vBulletin 3 (crackingarena, exetools): container td.alt2, text "Originally Posted by" + <strong>nick</strong> + a href p=N/#postN;
+  vBulletin 3 (crackingarena, exetools): container td.alt2, text "Originally Posted by" + <strong>nick</strong> +
+    a href p=N/#postN;
   vBulletin 4 (garage4hackers): container div.bbcode_quote, div.bbcode_postedby as above;
   phpBB (silkroad): container <blockquote> without a class, <cite><a memberlist>nick</a> wrote: <a data-post-id=N>;
   FluxBB/punBB (wallstreet, webkill): container div.quotebox / div.quote-box, <cite>nick wrote:/написал(а):</cite>;
@@ -32,7 +33,18 @@ Resolving the quoted W (in order):
 Independent check: for quotes with a link and a nick - agreement of the nick with the author of the linked post.
 Rule of 2026-11-30: only identifiers, nicks and counts go to files and to the screen, no content.
 """
-import collections, csv, glob, html, html.parser, io, os, re, sqlite3, sys, zipfile
+
+import collections
+import csv
+import glob
+import html
+import html.parser
+import io
+import os
+import re
+import sqlite3
+import sys
+import zipfile
 
 from darkties.corpus import azsecure_sqlite as AZ
 
@@ -44,8 +56,20 @@ VB_RE = re.compile(r"(originally posted by|сообщение от)\s*:?", re.I)
 SUFFIX_RE = re.compile(r"\s*(wrote|said|написал\(а\)|написала|написал|писал\(а\)|писала|писал)\s*:?\s*$", re.I)
 PROFILE_RE = re.compile(r"memberlist\.php|member\.php|profile|/members?/", re.I)
 VB_HEADER_RE = re.compile(r"(quote|цитата)\s*:?", re.I)
-QUOTES_HEADER = ["forum", "post_id", "thread_id", "author", "quoted", "quoted_post_id", "nick_in_quote", "rule",
-                 "container", "method", "nick_agreement", "same_thread"]
+QUOTES_HEADER = [
+    "forum",
+    "post_id",
+    "thread_id",
+    "author",
+    "quoted",
+    "quoted_post_id",
+    "nick_in_quote",
+    "rule",
+    "container",
+    "method",
+    "nick_agreement",
+    "same_thread",
+]
 GRAPH_HEADER = ["source", "target", "weight"]
 
 
@@ -89,10 +113,10 @@ def is_container(tokens, i):
     if classes & CONTAINER_CLASSES:
         return f"{tag}.{sorted(classes & CONTAINER_CLASSES)[0]}"
     if tag == "td" and "alt2" in classes:
-        before = tokens[max(0, i - 6): i]
+        before = tokens[max(0, i - 6) : i]
         return "td.alt2" if any(t[0] == "t" and VB_HEADER_RE.fullmatch(t[1].strip()) for t in before) else None
     if tag == "blockquote" and "class" not in at:
-        return "blockquote" if any(t[0] == "s" and t[1] == "cite" for t in tokens[i + 1: i + 4]) else None
+        return "blockquote" if any(t[0] == "s" and t[1] == "cite" for t in tokens[i + 1 : i + 4]) else None
     return None
 
 
@@ -128,8 +152,17 @@ def quotes(tokens):
                 # a classless blockquote inside a quotebox (FluxBB) is the content of the same quote, not a new quote
                 if not (a == "blockquote" and current() is not None and not current()["bq"]):
                     depth = sum(1 for _, r in stack if r is not None)
-                    result.append({"top": depth == 0, "nick": None, "pid": None, "rule": "", "container": cont,
-                                   "bq": cont == "blockquote", "tok": i})
+                    result.append(
+                        {
+                            "top": depth == 0,
+                            "nick": None,
+                            "pid": None,
+                            "rule": "",
+                            "container": cont,
+                            "bq": cont == "blockquote",
+                            "tok": i,
+                        }
+                    )
                     rec = len(result) - 1
                     if at.get("data-author"):
                         result[rec]["nick"], result[rec]["rule"] = at["data-author"].strip(), "xenforo"
@@ -149,11 +182,17 @@ def quotes(tokens):
                         if PROFILE_RE.search(tj[2].get("href", "")) and j + 1 < len(tokens) and tokens[j + 1][0] == "t":
                             from_profile = from_profile or tokens[j + 1][1].strip()
                         m = PID_RE.search(tj[2].get("href", ""))
-                        pid = tj[2].get("data-post-id") or (m.group(1) if m and not PROFILE_RE.search(tj[2].get("href", "")) else None)
+                        pid = tj[2].get("data-post-id") or (
+                            m.group(1) if m and not PROFILE_RE.search(tj[2].get("href", "")) else None
+                        )
                         if pid and c["pid"] is None:
                             c["pid"] = int(pid)
-                    elif tj[0] == "t" and not (j > 0 and tokens[j - 1][0] == "s" and tokens[j - 1][1] == "a"
-                                               and not PROFILE_RE.search(tokens[j - 1][2].get("href", ""))):
+                    elif tj[0] == "t" and not (
+                        j > 0
+                        and tokens[j - 1][0] == "s"
+                        and tokens[j - 1][1] == "a"
+                        and not PROFILE_RE.search(tokens[j - 1][2].get("href", ""))
+                    ):
                         texts.append(tj[1])
                     j += 1
                 if from_profile:
@@ -173,7 +212,7 @@ def quotes(tokens):
             c = current()
             m = VB_RE.search(a) if c is not None else None
             if m and c["nick"] is None:
-                rest = a[m.end():].strip()
+                rest = a[m.end() :].strip()
                 if rest:
                     c["nick"] = rest
                 else:  # nick in the next <strong>/<b> (up to 4 tokens further)
@@ -199,7 +238,8 @@ def html_quotes(h):
 
 
 def read_dumps(target):
-    """Generator of (forum, post_id, html) from the raw ZIPs (the same member choice as darkties.corpus.azsecure_sqlite)."""
+    """Generator of (forum, post_id, html) from the raw ZIPs (the same member choice as
+    darkties.corpus.azsecure_sqlite)."""
     for z in sorted(glob.glob(os.path.join(target, "raw", "*", "*.zip"))):
         with zipfile.ZipFile(z) as zf:
             for m in AZ.archive_members(zf):
@@ -207,7 +247,7 @@ def read_dumps(target):
                 fmt = "csv" if m.filename.lower().endswith(".csv") else "sql"
                 with zf.open(m) as raw:
                     f = io.TextIOWrapper(raw, encoding="utf-8", errors="replace", newline="" if fmt == "csv" else None)
-                    for r in (AZ.csv_rows(f) if fmt == "csv" else AZ.sql_rows(f)):
+                    for r in AZ.csv_rows(f) if fmt == "csv" else AZ.sql_rows(f):
                         col = next((k for k in HTML_COLUMNS if k in r), None)
                         yield forum, r.get("postid"), (r.get(col) or "") if col else ""
 
@@ -226,7 +266,9 @@ class Forum:
         self.post = {}  # post_id -> (thread_id, author, post_seq)
         self.first = {}  # (thread_id, author) -> smallest post_seq
         self.authors, self.authors_lower = set(), collections.defaultdict(set)
-        for pid, tid, au, seq in con.execute("SELECT post_id, thread_id, author, post_seq FROM posts WHERE forum=?", (forum,)):
+        for pid, tid, au, seq in con.execute(
+            "SELECT post_id, thread_id, author, post_seq FROM posts WHERE forum=?", (forum,)
+        ):
             pid, seq = _int(pid), _int(seq)
             self.post[pid] = (tid, au, seq)
             if au:
@@ -312,8 +354,22 @@ def main():
                     L["check_agree"] += agree
                 if method == "post_id":
                     L["pid_same_thread"] += bool(thread)
-                wr.writerow([forum, pid, tid, author, w, c["pid"], c["nick"], c["rule"], c["container"], method,
-                             "" if agree is None else int(agree), "" if thread is None else int(thread)])
+                wr.writerow(
+                    [
+                        forum,
+                        pid,
+                        tid,
+                        author,
+                        w,
+                        c["pid"],
+                        c["nick"],
+                        c["rule"],
+                        c["container"],
+                        method,
+                        "" if agree is None else int(agree),
+                        "" if thread is None else int(thread),
+                    ]
+                )
                 if w and author and w != author and method in ("post_id", "nick_thread"):
                     G[(author, w)] += 1
                 elif w and w == author:
@@ -340,13 +396,18 @@ def main():
             f"\n===== {forum}: posts {L['posts']}; with a quote {L['posts_with_quote']}; top-level quotes "
             f"{L['quote']} (nested skipped {L['nested_quote']}); parser errors {L['parser_error']}\n"
             f"  with a nick {L['with_nick']}, with a link to a post {L['with_link']}\n"
-            f"  method: post_id {L['m_post_id']} (same thread {L['pid_same_thread']}), nick_thread {L['m_nick_thread']}, "
-            f"nick_forum (outside the graph) {L['m_nick_forum']}, nick without an account {L['m_nick_missing']}, link to a "
-            f"post outside the dump {L['m_pid_missing']}, anonymous {L['m_anonymous']}; self-loops {L['self_loop']}\n"
+            f"  method: post_id {L['m_post_id']} (same thread {L['pid_same_thread']}), "
+            f"nick_thread {L['m_nick_thread']}, nick_forum (outside the graph) {L['m_nick_forum']}, "
+            f"nick without an account {L['m_nick_missing']}, link to a post outside the dump {L['m_pid_missing']}, "
+            f"anonymous {L['m_anonymous']}; self-loops {L['self_loop']}\n"
             f"  check: nick in the quote = author of the linked post: {L['check_agree']}/{k_n}"
-            + (f" ({100 * L['check_agree'] / k_n:.1f}%)" if k_n else "") + "\n"
+            + (f" ({100 * L['check_agree'] / k_n:.1f}%)" if k_n else "")
+            + "\n"
             f"  graph (a): edges {len(G)}, sum of weights {sum(G.values())}, nodes {len(nodes)}; pairs absent from "
-            f"graph (b) (undirected) {new}" + (f" ({100 * new / len(G):.1f}%)" if G else "") + (" [no graph b]" if not pairs_b else ""))
+            f"graph (b) (undirected) {new}"
+            + (f" ({100 * new / len(G):.1f}%)" if G else "")
+            + (" [no graph b]" if not pairs_b else "")
+        )
     text = "".join(report)
     with open(os.path.join(target, "a7_quotes.txt"), "w", encoding="utf-8") as f:
         f.write(text.lstrip() + "\n")

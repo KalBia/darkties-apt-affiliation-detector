@@ -2,6 +2,7 @@
 module, every runnable module has a command, no module does work on import, help and exit codes pass through. Run:
     uv run pytest tests/test_cli.py
 """
+
 import ast
 import contextlib
 import importlib
@@ -17,7 +18,8 @@ import darkties
 from darkties import cli
 
 MAPPED = {f"darkties.{m}" for _, cmds in cli.COMMANDS.values() for m in cmds.values()} | {
-    f"darkties.{m}" for m in cli.TOP.values()}
+    f"darkties.{m}" for m in cli.TOP.values()
+}
 ALL = sorted(m.name for m in pkgutil.walk_packages(darkties.__path__, "darkties."))
 runner = CliRunner()
 
@@ -25,8 +27,13 @@ runner = CliRunner()
 def is_runnable(name):
     """Module with an `if __name__ == "__main__":` block."""
     tree = ast.parse(cli.module_source(name.removeprefix("darkties.")))
-    return any(isinstance(n, ast.If) and isinstance(n.test, ast.Compare) and isinstance(n.test.left, ast.Name)
-               and n.test.left.id == "__name__" for n in tree.body)
+    return any(
+        isinstance(n, ast.If)
+        and isinstance(n.test, ast.Compare)
+        and isinstance(n.test.left, ast.Name)
+        and n.test.left.id == "__name__"
+        for n in tree.body
+    )
 
 
 @pytest.mark.parametrize("module", sorted(MAPPED))
@@ -75,8 +82,20 @@ def test_exit_code_passes_through(monkeypatch):
 
         class Done:
             returncode = 2
+
         return Done()
+
     monkeypatch.setattr(cli.subprocess, "run", fake_run)
     r = runner.invoke(cli.app, ["evaluate", "metrics", "--labels", "x.csv", "--k", "10"])
     assert r.exit_code == 2
-    assert seen["cmd"][1:] == ["-I", "-X", "utf8", "-m", "darkties.evaluation.metrics", "--labels", "x.csv", "--k", "10"]
+    assert seen["cmd"][1:] == [
+        "-I",
+        "-X",
+        "utf8",
+        "-m",
+        "darkties.evaluation.metrics",
+        "--labels",
+        "x.csv",
+        "--k",
+        "10",
+    ]

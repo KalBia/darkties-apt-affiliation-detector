@@ -3,14 +3,18 @@
 --azsecure-dir <data>/azsecure enables the regression tests that need the real AZSecure data (outside the
 repository); without it they are skipped, so `uv run pytest` needs no data.
 """
+
 import os
 
 import pytest
 
 
 def pytest_addoption(parser):
-    parser.addoption("--azsecure-dir", default=None,
-                     help="<data>/azsecure of a reproduction run: enables the regression tests on the real data")
+    parser.addoption(
+        "--azsecure-dir",
+        default=None,
+        help="<data>/azsecure of a reproduction run: enables the regression tests on the real data",
+    )
 
 
 @pytest.fixture

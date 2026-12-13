@@ -42,7 +42,18 @@ tests/<file>`) with the interpreter of the project environment (isolated mode: d
 The experimental parameters of the steps (forums, repetitions, variants, E2b label settings) are in
 configs/reproduce.toml (--config); the published results in expected/ belong to that default file.
 """
-import argparse, csv, importlib.metadata, json, os, re, sqlite3, subprocess, sys, time, tomllib
+
+import argparse
+import csv
+import importlib.metadata
+import json
+import os
+import re
+import sqlite3
+import subprocess
+import sys
+import time
+import tomllib
 
 from darkties.common.io import sha256_file
 
@@ -91,17 +102,32 @@ def pytest_step(name, *extra):
     return [("-m", "pytest"), "-q", "-p", "no:cacheprovider", os.path.join(TESTS, name), *extra]
 
 
+def nonblank_lines(path):
+    """Non-empty lines of a text file without line endings (argument lists stored in files)."""
+    return [x.rstrip("\r\n") for x in open(path, encoding="utf-8") if x.strip()]
+
+
+def protocol_args(p):
+    """Trailing arguments of darkties.experiments.e6.protocol from a [e6.protocol] table of the configuration."""
+    return [p["reps"], p["mapping"], p["visibility"], p["scenarios"], p["nperm"], p["full_perm"]]
+
+
 def plan(D, cfg):
-    j = lambda *p: os.path.join(D, *p)
+    def j(*p):
+        return os.path.join(D, *p)
+
     e6 = cfg["e6"]
     forums_e6, mappings = e6["forums"], e6["mappings"]
     db = j("azsecure", "azsecure.sqlite")
     seeds = j("seeds", "seeds_v0.csv")
     roles = j("seeds", "conti_roles_doj.txt")
     st = []
+
     # batch: consecutive steps with the same batch name are independent of each other and may run in parallel
     # (--jobs N); every script seeds its own random generator, so the order does not change any result
-    add = lambda grp, name, cmd, needs=(), out=None, batch=None: st.append((grp, name, cmd, list(needs), out, batch))
+    def add(grp, name, cmd, needs=(), out=None, batch=None):
+        st.append((grp, name, cmd, list(needs), out, batch))
+
     # test (no data needed): unit tests of the evaluation tools on synthetic data with known answers
     add("test", "tests_common", pytest_step("test_common.py"), batch="tests")
     add("test", "tests_ranking_interface", pytest_step("test_ranking.py"), batch="tests")
@@ -118,8 +144,11 @@ def plan(D, cfg):
     add("download", "doj_sweep", [m("acquisition.doj_press_releases"), j("doj_2026-11-17")])
     add("download", "azsecure", [m("acquisition.azsecure"), j("azsecure")])
     add("download", "conti", [m("acquisition.conti"), j("conti")])
-    add("download", "doj_indictments", [m("acquisition.doj_indictments"), os.path.join(EXP, "doj_indictments.csv"),
-                                        j("doj_indictments")])
+    add(
+        "download",
+        "doj_indictments",
+        [m("acquisition.doj_indictments"), os.path.join(EXP, "doj_indictments.csv"), j("doj_indictments")],
+    )
     add("download", "ofac", [m("acquisition.ofac"), j("ofac")])  # live list: changes over time (verify warns)
     # build
     add("build", "sqlite", [m("corpus.azsecure_sqlite"), j("azsecure")])
@@ -135,36 +164,106 @@ def plan(D, cfg):
     # A6.1: L1 account linking (transliteration, homoglyphs, leet, edit distance 1, profile slugs) with rarity of the
     # nick (Perito et al. 2011) and the time-impossibility filter; regression against W1.1 pair by pair
     constraints = j("seeds", "l1_constraints.csv")
-    add("analyze", "l1_linking", [m("labels.account_linking"), "--seeds", seeds, "--db", db, "--out",
-                                  j("azsecure", "l1_candidates.csv"), "--constraints", constraints, "--w11", w11],
-        [seeds, constraints, w11])
-    # A6.4: known contact identifiers (DanaBot complaint by hand; e-mails of OFAC CYBER entries) in profile fields and posts
+    add(
+        "analyze",
+        "l1_linking",
+        [
+            m("labels.account_linking"),
+            "--seeds",
+            seeds,
+            "--db",
+            db,
+            "--out",
+            j("azsecure", "l1_candidates.csv"),
+            "--constraints",
+            constraints,
+            "--w11",
+            w11,
+        ],
+        [seeds, constraints, w11],
+    )
+    # A6.4: known contact identifiers (DanaBot complaint by hand; e-mails of OFAC CYBER entries) in profile fields
+    # and posts
     contacts_m = j("seeds", "manual_contacts.csv")
     contacts_o = j("ofac", "ofac_cyber_contacts.csv")
-    add("analyze", "contact_fields", [m("labels.profile_contacts"), j("azsecure"), j("azsecure", "author_contacts.csv")])
-    add("analyze", "ofac_contacts", [m("labels.ofac_contacts"), j("ofac", "raw"), labels[2], contacts_o],
-        [j("ofac", "raw", "SDN.CSV"), labels[2]])
-    add("analyze", "contact_search", [m("labels.contact_search"), "--azsecure", j("azsecure"), "--db", db,
-                                      "--contacts", contacts_m, contacts_o, "--out", j("azsecure", "a64_contacts.csv")],
-        [contacts_m, contacts_o])
+    add(
+        "analyze", "contact_fields", [m("labels.profile_contacts"), j("azsecure"), j("azsecure", "author_contacts.csv")]
+    )
+    add(
+        "analyze",
+        "ofac_contacts",
+        [m("labels.ofac_contacts"), j("ofac", "raw"), labels[2], contacts_o],
+        [j("ofac", "raw", "SDN.CSV"), labels[2]],
+    )
+    add(
+        "analyze",
+        "contact_search",
+        [
+            m("labels.contact_search"),
+            "--azsecure",
+            j("azsecure"),
+            "--db",
+            db,
+            "--contacts",
+            contacts_m,
+            contacts_o,
+            "--out",
+            j("azsecure", "a64_contacts.csv"),
+        ],
+        [contacts_m, contacts_o],
+    )
     # ("@lines", path) = NICK@forum list read when the step runs
-    add("analyze", "w11_b0", [m("labels.candidate_metadata"), db, j("azsecure", "w11_b0_metadata.txt"),
-                              ("@lines", j("seeds", "candidates_b0.txt"))], [j("seeds", "candidates_b0.txt")])
+    add(
+        "analyze",
+        "w11_b0",
+        [
+            m("labels.candidate_metadata"),
+            db,
+            j("azsecure", "w11_b0_metadata.txt"),
+            ("@lines", j("seeds", "candidates_b0.txt")),
+        ],
+        [j("seeds", "candidates_b0.txt")],
+    )
     add("analyze", "w12_profile", [m("graphs.thread_profile"), db, j("azsecure", "w12_structure_profile.txt")])
-    add("analyze", "w12_graphs", [m("graphs.reply_graph"), db, j("azsecure", "graphs"), j("azsecure", "w12_graph.txt"),
-                                  ("@lines", j("seeds", "candidates_w12.txt"))], [j("seeds", "candidates_w12.txt")])
+    add(
+        "analyze",
+        "w12_graphs",
+        [
+            m("graphs.reply_graph"),
+            db,
+            j("azsecure", "graphs"),
+            j("azsecure", "w12_graph.txt"),
+            ("@lines", j("seeds", "candidates_w12.txt")),
+        ],
+        [j("seeds", "candidates_w12.txt")],
+    )
     # A7: variant (a) of the reply graph (V quotes a post of W) from the HTML column of the raw dumps + union (a)+(b)
-    add("analyze", "a7_quote_structure", [m("graphs.quote_structure"), j("azsecure"),
-                                          j("azsecure", "a7_quote_structure.txt")])
+    add(
+        "analyze",
+        "a7_quote_structure",
+        [m("graphs.quote_structure"), j("azsecure"), j("azsecure", "a7_quote_structure.txt")],
+    )
     add("analyze", "a7_quotes", [m("graphs.quote_graph"), j("azsecure")])
     matches = j("seeds", "persona_matches.csv")
-    add("analyze", "a7_impact", [m("experiments.quote_impact"), db, j("azsecure", "graphs"), matches,
-                                 j("azsecure", "a7_impact.txt")], [matches])
+    add(
+        "analyze",
+        "a7_impact",
+        [m("experiments.quote_impact"), db, j("azsecure", "graphs"), matches, j("azsecure", "a7_impact.txt")],
+        [matches],
+    )
     # time-windowed graphs (for E3/E5): without a window the tool must reproduce every full graph byte for byte
-    add("analyze", "graph_windows_regression",
-        pytest_step("test_time_windows.py", "-k", "on_data", "--azsecure-dir", j("azsecure")))
-    g = lambda f: j("azsecure", "graphs", f"{f}_eve_b.csv")
-    gab = lambda f: j("azsecure", "graphs", f"{f}_eve_ab.csv")
+    add(
+        "analyze",
+        "graph_windows_regression",
+        pytest_step("test_time_windows.py", "-k", "on_data", "--azsecure-dir", j("azsecure")),
+    )
+
+    def g(forum):
+        return j("azsecure", "graphs", f"{forum}_eve_b.csv")
+
+    def gab(forum):
+        return j("azsecure", "graphs", f"{forum}_eve_ab.csv")
+
     edges = j("conti", "conti_edges.csv")
     # --- heavy simulation runs: independent of each other (inputs: graphs, Conti edges, seeds), batch "runs" ---
     w13 = []
@@ -173,59 +272,137 @@ def plan(D, cfg):
         w13.append((name, out))
         add("analyze", name, [m("experiments.synthetic_injection"), g(run["forum"]), out] + run["args"], batch="runs")
     for forum in forums_e6:  # E6 base runs (part 1 §6)
-        add("analyze", f"e6_{forum}", [m("experiments.e6.injection"), g(forum), edges, seeds, roles,
-                                       j("conti", f"e6_{forum}.csv")], [seeds, roles], batch="runs")
+        add(
+            "analyze",
+            f"e6_{forum}",
+            [m("experiments.e6.injection"), g(forum), edges, seeds, roles, j("conti", f"e6_{forum}.csv")],
+            [seeds, roles],
+            batch="runs",
+        )
         # A7 step 5: the same E6 with the denser host graph (a)+(b) — cost of the additional quote ties
-        add("analyze", f"e6_{forum}_ab", [m("experiments.e6.injection"), gab(forum), edges, seeds, roles,
-                                          j("conti", f"e6_{forum}_ab.csv")], [seeds, roles], batch="runs")
+        add(
+            "analyze",
+            f"e6_{forum}_ab",
+            [m("experiments.e6.injection"), gab(forum), edges, seeds, roles, j("conti", f"e6_{forum}_ab.csv")],
+            [seeds, roles],
+            batch="runs",
+        )
     # E6 robustness variants (part 2 §3): activity-matched mapping and position-dependent visibility
     variants = []
     for forum in forums_e6:
         for variant, extra in e6["variants"].items():
             out = j("conti", f"e6_{forum}_{variant}.csv")
             variants.append(out)
-            add("analyze", f"e6_{forum}_{variant}", [m("experiments.e6.injection"), g(forum), edges, seeds, roles,
-                                                     out] + extra, [seeds, roles], batch="runs")
+            add(
+                "analyze",
+                f"e6_{forum}_{variant}",
+                [m("experiments.e6.injection"), g(forum), edges, seeds, roles, out] + extra,
+                [seeds, roles],
+                batch="runs",
+            )
     # E6 part 2 (label noise) on the input side: a fraction of seeds are wrong labels (part 2 §4)
     noise = []
     for forum in forums_e6:
         for mapping in mappings:
             out = j("conti", f"e6_noise_{forum}_{mapping}.csv")
             noise.append(out)
-            add("analyze", f"e6_noise_{forum}_{mapping}", [m("experiments.e6.seed_noise"), g(forum), edges, seeds,
-                                                           roles, out, e6["seed_noise"]["reps"], mapping],
-                [seeds, roles], batch="runs")
+            add(
+                "analyze",
+                f"e6_noise_{forum}_{mapping}",
+                [m("experiments.e6.seed_noise"), g(forum), edges, seeds, roles, out, e6["seed_noise"]["reps"], mapping],
+                [seeds, roles],
+                batch="runs",
+            )
     # E6 through the evaluation protocol (fold generator + runner; leave-one-actor-out on labelled Conti members)
     pr = e6["protocol"]
-    protocol_args = lambda p: [p["reps"], p["mapping"], p["visibility"], p["scenarios"], p["nperm"], p["full_perm"]]
     e6p = []
     for forum in forums_e6:
         for mapping in mappings:
             out = j("conti", f"e6p_{forum}_{mapping}.csv")
             e6p.append(out)
-            add("analyze", f"e6p_{forum}_{mapping}", [m("experiments.e6.protocol"), g(forum), forum, edges, seeds,
-                                                      labels[0], out] + protocol_args({**pr, "mapping": mapping}),
-                [seeds], batch="runs")
+            add(
+                "analyze",
+                f"e6p_{forum}_{mapping}",
+                [m("experiments.e6.protocol"), g(forum), forum, edges, seeds, labels[0], out]
+                + protocol_args({**pr, "mapping": mapping}),
+                [seeds],
+                batch="runs",
+            )
     # calibration of the conditional against the full permutation test (strong and weak signal)
     for cal in pr["calibration"]:
-        add("analyze", cal["name"], [m("experiments.e6.protocol"), g(cal["forum"]), cal["forum"], edges, seeds,
-                                     labels[0], j("conti", cal["out"] + ".csv")] + protocol_args(cal),
-            [seeds], batch="runs")
+        add(
+            "analyze",
+            cal["name"],
+            [
+                m("experiments.e6.protocol"),
+                g(cal["forum"]),
+                cal["forum"],
+                edges,
+                seeds,
+                labels[0],
+                j("conti", cal["out"] + ".csv"),
+            ]
+            + protocol_args(cal),
+            [seeds],
+            batch="runs",
+        )
     # --- summaries and analyses of the runs above (fast) ---
     for name, out in w13:
-        add("analyze", name + "_summary", [m("experiments.synthetic_injection_summary"), out], out=j("azsecure", name + "_summary.txt"))
+        add(
+            "analyze",
+            name + "_summary",
+            [m("experiments.synthetic_injection_summary"), out],
+            out=j("azsecure", name + "_summary.txt"),
+        )
     for forum in forums_e6:
         for suf in ("", "_ab"):
-            add("analyze", f"e6_{forum}{suf}_summary", [m("experiments.e6.summary"), j("conti", f"e6_{forum}{suf}.csv")],
-                out=j("conti", f"e6_{forum}{suf}_summary.txt"))
-    add("analyze", "e6_ab_comparison", [m("experiments.e6.quote_host_comparison")] +
-        [x for fo in forums_e6 for x in (fo, j("conti", f"e6_{fo}_summary.txt"), j("conti", f"e6_{fo}_ab_summary.txt"))],
-        out=j("conti", "e6_ab_comparison.txt"))
-    add("analyze", "e6_analysis", [m("experiments.e6.analysis"), j("conti", "e6_analysis.txt"), j("conti", "e6_rutor.csv"),
-                                   j("conti", "e6_antichat.csv"), "--conti", edges])
-    add("analyze", "e6_robustness", [m("experiments.e6.robustness"), j("conti", "e6_robustness.txt"), "--base",
-                                     j("conti", "e6_rutor.csv"), j("conti", "e6_antichat.csv"), "--variants"] + variants)
-    add("analyze", "e6_seed_noise", [m("experiments.e6.seed_noise_analysis"), j("conti", "e6_noise_analysis.txt")] + noise)
+            add(
+                "analyze",
+                f"e6_{forum}{suf}_summary",
+                [m("experiments.e6.summary"), j("conti", f"e6_{forum}{suf}.csv")],
+                out=j("conti", f"e6_{forum}{suf}_summary.txt"),
+            )
+    add(
+        "analyze",
+        "e6_ab_comparison",
+        [m("experiments.e6.quote_host_comparison")]
+        + [
+            x
+            for fo in forums_e6
+            for x in (fo, j("conti", f"e6_{fo}_summary.txt"), j("conti", f"e6_{fo}_ab_summary.txt"))
+        ],
+        out=j("conti", "e6_ab_comparison.txt"),
+    )
+    add(
+        "analyze",
+        "e6_analysis",
+        [
+            m("experiments.e6.analysis"),
+            j("conti", "e6_analysis.txt"),
+            j("conti", "e6_rutor.csv"),
+            j("conti", "e6_antichat.csv"),
+            "--conti",
+            edges,
+        ],
+    )
+    add(
+        "analyze",
+        "e6_robustness",
+        [
+            m("experiments.e6.robustness"),
+            j("conti", "e6_robustness.txt"),
+            "--base",
+            j("conti", "e6_rutor.csv"),
+            j("conti", "e6_antichat.csv"),
+            "--variants",
+        ]
+        + variants,
+    )
+    add(
+        "analyze",
+        "e6_seed_noise",
+        [m("experiments.e6.seed_noise_analysis"), j("conti", "e6_noise_analysis.txt")] + noise,
+    )
     add("analyze", "e6p_summary", [m("experiments.e6.protocol_summary"), j("conti", "e6p_summary.txt")] + e6p)
     # E2b dry run on AZSecure: how many evaluation units (group x forum with >= 2 labelled actors) exist under each
     # label setting; the later variants (December report §3) use the group categories of decision 7, the unit "class"
@@ -233,10 +410,15 @@ def plan(D, cfg):
     e2b = cfg["e2b"]
     for unit in e2b["units"]:
         name = unit["name"]
-        add("analyze", f"e2b_units_{name}", [m("evaluation.folds"), "--labels", seeds, "--groups", labels[0],
-                                             "--matches", matches] +
-            [x for fo in e2b["forums"][unit["forums"]] for x in ("--population-graph", f"{fo}={g(fo)}")] +
-            ["--out", j(f"folds_azsecure_{name}")] + unit["args"], [seeds, matches])
+        add(
+            "analyze",
+            f"e2b_units_{name}",
+            [m("evaluation.folds"), "--labels", seeds, "--groups", labels[0], "--matches", matches]
+            + [x for fo in e2b["forums"][unit["forums"]] for x in ("--population-graph", f"{fo}={g(fo)}")]
+            + ["--out", j(f"folds_azsecure_{name}")]
+            + unit["args"],
+            [seeds, matches],
+        )
     return st
 
 
@@ -244,20 +426,28 @@ def plan(D, cfg):
 def derived_files(cfg):
     e6 = cfg["e6"]
     forums_e6, mappings = e6["forums"], e6["mappings"]
-    out = [("seeds_sha256", ("seeds", "seeds_v0.csv"), False),
-           ("conti_edges_sha256", ("conti", "conti_edges.csv"), True)]
+    out = [
+        ("seeds_sha256", ("seeds", "seeds_v0.csv"), False),
+        ("conti_edges_sha256", ("conti", "conti_edges.csv"), True),
+    ]
     out += [(f"e6_{fo}_sha256", ("conti", f"e6_{fo}.csv"), False) for fo in forums_e6]
-    out += [(f"e6_{fo}_{va}_sha256", ("conti", f"e6_{fo}_{va}.csv"), False)
-            for fo in forums_e6 for va in e6["variants"]]
-    out += [(f"e6_noise_{fo}_{m}_sha256", ("conti", f"e6_noise_{fo}_{m}.csv"), False)
-            for fo in forums_e6 for m in mappings]
+    out += [
+        (f"e6_{fo}_{va}_sha256", ("conti", f"e6_{fo}_{va}.csv"), False) for fo in forums_e6 for va in e6["variants"]
+    ]
+    out += [
+        (f"e6_noise_{fo}_{m}_sha256", ("conti", f"e6_noise_{fo}_{m}.csv"), False) for fo in forums_e6 for m in mappings
+    ]
     out += [(f"e6p_{fo}_{m}_sha256", ("conti", f"e6p_{fo}_{m}.csv"), False) for fo in forums_e6 for m in mappings]
-    out += [(f"{n}_sha256", ("conti", f"{n}.csv"), False)
-            for n in [c["out"] for c in e6["protocol"]["calibration"]] + [f"e6_{fo}_ab" for fo in forums_e6]]
-    out += [("l1_candidates_sha256", ("azsecure", "l1_candidates.csv"), False),
-            ("ofac_cyber_contacts_sha256", ("ofac", "ofac_cyber_contacts.csv"), False),
-            ("a64_contacts_sha256", ("azsecure", "a64_contacts.csv"), False),
-            ("a7_quotes_sha256", ("azsecure", "a7_quotes.csv"), True)]
+    out += [
+        (f"{n}_sha256", ("conti", f"{n}.csv"), False)
+        for n in [c["out"] for c in e6["protocol"]["calibration"]] + [f"e6_{fo}_ab" for fo in forums_e6]
+    ]
+    out += [
+        ("l1_candidates_sha256", ("azsecure", "l1_candidates.csv"), False),
+        ("ofac_cyber_contacts_sha256", ("ofac", "ofac_cyber_contacts.csv"), False),
+        ("a64_contacts_sha256", ("azsecure", "a64_contacts.csv"), False),
+        ("a7_quotes_sha256", ("azsecure", "a7_quotes.csv"), True),
+    ]
     return out
 
 
@@ -270,19 +460,26 @@ def verify(D, cfg):
         if not ok:
             bad += hard
             warn += not hard
-    for name, sub in (("azsecure.csv", lambda r: os.path.join(D, "azsecure", "raw", r["dataset"], r["file"])),
-                      ("conti.csv", lambda r: os.path.join(D, "conti", "raw", r["file"])),
-                      ("doj_indictments.csv", lambda r: os.path.join(D, "doj_indictments", r["case"], r["file"]))):
+
+    for name, sub in (
+        ("azsecure.csv", lambda r: os.path.join(D, "azsecure", "raw", r["dataset"], r["file"])),
+        ("conti.csv", lambda r: os.path.join(D, "conti", "raw", r["file"])),
+        ("doj_indictments.csv", lambda r: os.path.join(D, "doj_indictments", r["case"], r["file"])),
+    ):
         rows = list(csv.DictReader(open(os.path.join(EXP, name), encoding="utf-8")))
         ok = sum(1 for r in rows if os.path.exists(sub(r)) and sha256_file(sub(r)) == r["sha256"])
         chk(ok == len(rows), f"raw files {name}: {ok}/{len(rows)} sha256 match")
     ofac_man = os.path.join(EXP, "ofac.csv")  # live list (no archived copy): a different download is only a warning
     if os.path.exists(ofac_man):
         rows = list(csv.DictReader(open(ofac_man, encoding="utf-8")))
-        sub = lambda r: os.path.join(D, "ofac", "raw", r["file"])
-        ok = sum(1 for r in rows if os.path.exists(sub(r)) and sha256_file(sub(r)) == r["sha256"])
-        chk(ok == len(rows), f"raw files ofac.csv: {ok}/{len(rows)} sha256 match"
-            + ("" if ok == len(rows) else " (allowed: the OFAC list changes over time; ours is from 2026-12-06)"), False)
+        paths = [os.path.join(D, "ofac", "raw", r["file"]) for r in rows]
+        ok = sum(1 for r, p in zip(rows, paths, strict=True) if os.path.exists(p) and sha256_file(p) == r["sha256"])
+        chk(
+            ok == len(rows),
+            f"raw files ofac.csv: {ok}/{len(rows)} sha256 match"
+            + ("" if ok == len(rows) else " (allowed: the OFAC list changes over time; ours is from 2026-12-06)"),
+            False,
+        )
     exp = json.load(open(os.path.join(EXP, "derived.json"), encoding="utf-8"))
     # label lock (protocol §12): hand-made label tables frozen by checksum — in inputs/ and in the data directory
     lock = exp.get("labels_lock_sha256", {})
@@ -290,10 +487,16 @@ def verify(D, cfg):
     for where, folder in (("inputs/", INPUTS), ("<data>/seeds/", os.path.join(D, "seeds"))):
         if not os.path.isdir(folder):
             continue
-        wrong = [n for n, h in sorted(lock.items())
-                 if not os.path.exists(os.path.join(folder, n)) or sha256_file(os.path.join(folder, n)) != h]
-        chk(not wrong, f"label lock {where}: {len(lock) - len(wrong)}/{len(lock)} tables match"
-            + (f"; differ/missing: {wrong}" if wrong else ""))
+        wrong = [
+            n
+            for n, h in sorted(lock.items())
+            if not os.path.exists(os.path.join(folder, n)) or sha256_file(os.path.join(folder, n)) != h
+        ]
+        chk(
+            not wrong,
+            f"label lock {where}: {len(lock) - len(wrong)}/{len(lock)} tables match"
+            + (f"; differ/missing: {wrong}" if wrong else ""),
+        )
     if os.path.isdir(INPUTS):
         extra = sorted(set(os.listdir(INPUTS)) - set(lock))
         chk(not extra, "inputs/ has no unlocked tables" + (f"; unlocked: {extra}" if extra else ""))
@@ -301,26 +504,38 @@ def verify(D, cfg):
     graphs = exp.get("graphs_sha256", {})
     folder_g = os.path.join(D, "azsecure", "graphs")
     if graphs and os.path.isdir(folder_g):
-        wrong = [n for n, h in sorted(graphs.items())
-                 if not os.path.exists(os.path.join(folder_g, n)) or sha256_file(os.path.join(folder_g, n)) != h]
-        chk(not wrong, f"reply/quote graphs: {len(graphs) - len(wrong)}/{len(graphs)} sha256 match"
-            + (f"; differ: {wrong}" if wrong else ""))
+        wrong = [
+            n
+            for n, h in sorted(graphs.items())
+            if not os.path.exists(os.path.join(folder_g, n)) or sha256_file(os.path.join(folder_g, n)) != h
+        ]
+        chk(
+            not wrong,
+            f"reply/quote graphs: {len(graphs) - len(wrong)}/{len(graphs)} sha256 match"
+            + (f"; differ: {wrong}" if wrong else ""),
+        )
     db = os.path.join(D, "azsecure", "azsecure.sqlite")
     if os.path.exists(db):
         con = sqlite3.connect(db)
         n = con.execute("SELECT COUNT(*) FROM posts").fetchone()[0]
         f = con.execute("SELECT COUNT(DISTINCT forum) FROM posts").fetchone()[0]
-        chk(n == exp["posts"] and f == exp["forums"], f"AZSecure corpus: {n} posts in {f} forums "
-            f"(expected {exp['posts']} / {exp['forums']})")
+        chk(
+            n == exp["posts"] and f == exp["forums"],
+            f"AZSecure corpus: {n} posts in {f} forums (expected {exp['posts']} / {exp['forums']})",
+        )
     rep = os.path.join(D, "conti", "conti_structure.txt")
     if os.path.exists(rep):
         t = open(rep, encoding="utf-8").read()
         stages = re.findall(r"paper\s+\d+\s+rebuilt\s+\d+\s+(YES|NO)", t)
         table_no = re.findall(r"^(\w+)\s+[\d.]+\s+[\d.]+\s+NO$", t, re.M)
-        chk(stages and all(x == "YES" for x in stages),
-            f"Conti graph rebuilt from logs: {stages.count('YES')}/{len(stages)} stages match the paper")
-        chk(table_no == ["diameter"], f"Conti graph vs paper Table 1: mismatches {table_no} "
-            "(only 'diameter' expected: weighted vs unweighted)")
+        chk(
+            stages and all(x == "YES" for x in stages),
+            f"Conti graph rebuilt from logs: {stages.count('YES')}/{len(stages)} stages match the paper",
+        )
+        chk(
+            table_no == ["diameter"],
+            f"Conti graph vs paper Table 1: mismatches {table_no} (only 'diameter' expected: weighted vs unweighted)",
+        )
     for key, rel_path, hard in derived_files(cfg):
         path = os.path.join(D, *rel_path)
         if os.path.exists(path) and not exp.get(key):  # lesson: a silently skipped check is not a check
@@ -328,9 +543,16 @@ def verify(D, cfg):
             continue
         if exp.get(key) and os.path.exists(path):
             same = sha256_file(path) == exp[key]
-            chk(same, f"{os.path.relpath(path, D)} sha256 {'matches' if same else 'differs'}"
-                + ("" if hard or same else " (allowed: DOJ API / OFAC list content changes over time; other library "
-                                            "versions)"), hard)
+            chk(
+                same,
+                f"{os.path.relpath(path, D)} sha256 {'matches' if same else 'differs'}"
+                + (
+                    ""
+                    if hard or same
+                    else " (allowed: DOJ API / OFAC list content changes over time; other library versions)"
+                ),
+                hard,
+            )
     for variant, n_exp in sorted(exp.get("e2b_units_azsecure", {}).items()):
         man = os.path.join(D, f"folds_azsecure_{variant}", "manifest.json")
         if os.path.exists(man):
@@ -347,8 +569,12 @@ def main():
     ap.add_argument("--only", help="run a single named step (see --dry-run for names)")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--jobs", type=int, default=1, help="run independent steps (batches) in parallel, N processes")
-    ap.add_argument("--config", default=CONFIG, help="parameters of the steps (default: configs/reproduce.toml; "
-                                                     "the published results are checked against this default)")
+    ap.add_argument(
+        "--config",
+        default=CONFIG,
+        help="parameters of the steps (default: configs/reproduce.toml; "
+        "the published results are checked against this default)",
+    )
     a = ap.parse_args()
     cfg = load_config(a.config)
     sys.stdout.reconfigure(line_buffering=True)  # step headers appear in order when output goes to a log file
@@ -362,7 +588,9 @@ def main():
     req = dict(p.split("==", 1) for p in pins if "==" in p)
     for mod, ver in req.items():
         try:
-            v = importlib.metadata.version(mod)  # version of the installed distribution (not every module has __version__)
+            v = importlib.metadata.version(
+                mod
+            )  # version of the installed distribution (not every module has __version__)
             print(f"{'OK  ' if v == ver else 'WARN'} {mod} {v} (tested: {ver})")
         except importlib.metadata.PackageNotFoundError:
             print(f"MISSING {mod} (uv sync)")
@@ -382,20 +610,24 @@ def main():
                 shown += list(x) if x[0] == "-m" else [f"<NICK@forum list from {os.path.basename(x[1])}>"]
             else:
                 shown.append(rel(x))
-        print(f"[{grp}/{name}] python -I -X utf8 " + " ".join(f'"{x}"' if " " in x else x for x in shown)
-              + (f" > {out}" if out else ""))
+        print(
+            f"[{grp}/{name}] python -I -X utf8 "
+            + " ".join(f'"{x}"' if " " in x else x for x in shown)
+            + (f" > {out}" if out else "")
+        )
         missing = [p for p in needs if not os.path.exists(p)]
         if missing:
-            print(f"   SKIPPED - missing input: {', '.join(rel(p) for p in missing)} "
-                  "(see the messages above / docs/reproduction.md)")
+            print(
+                f"   SKIPPED - missing input: {', '.join(rel(p) for p in missing)} "
+                "(see the messages above / docs/reproduction.md)"
+            )
             return None
         if a.dry_run:
             return None
-        lines = lambda p: [x.rstrip("\r\n") for x in open(p, encoding="utf-8") if x.strip()]
         full = [sys.executable, "-I", "-X", "utf8"]
         for x in cmd:
             if isinstance(x, tuple):
-                full += list(x) if x[0] == "-m" else lines(x[1])
+                full += list(x) if x[0] == "-m" else nonblank_lines(x[1])
             else:
                 full.append(x)
         return full
@@ -412,16 +644,24 @@ def main():
             while queue and len(running) < a.jobs:
                 (grp, name, cmd, needs, out, _), full = queue.pop(0)
                 f = open(out or os.path.join(logs, f"{name}.log"), "w", encoding="utf-8")
-                running.append((name, subprocess.Popen(full, stdout=f, stderr=subprocess.STDOUT if not out else None),
-                                f, time.time()))
+                running.append(
+                    (
+                        name,
+                        subprocess.Popen(full, stdout=f, stderr=subprocess.STDOUT if not out else None),
+                        f,
+                        time.time(),
+                    )
+                )
             time.sleep(1)
             for b in list(running):
                 name, p, f, t0 = b
                 if p.poll() is not None:
                     f.close()
                     running.remove(b)
-                    print(f"   done [{name}] exit {p.returncode}, {time.time() - t0:.0f} s"
-                          + ("" if p.returncode == 0 else f" — see {rel(f.name)}"))
+                    print(
+                        f"   done [{name}] exit {p.returncode}, {time.time() - t0:.0f} s"
+                        + ("" if p.returncode == 0 else f" — see {rel(f.name)}")
+                    )
                     if p.returncode != 0:
                         failed.append(name)
         if failed:
@@ -442,7 +682,7 @@ def main():
             while i + n < len(steps) and steps[i + n][5] == batch:
                 n += 1
             print(f"== batch '{batch}': {n} independent steps, up to {a.jobs} in parallel")
-            parallel(steps[i:i + n])
+            parallel(steps[i : i + n])
             i += n
             continue
         full = prepare(grp, name, cmd, needs, out)

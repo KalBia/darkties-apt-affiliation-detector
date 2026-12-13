@@ -12,7 +12,14 @@ logs (the paper does not use them for the graph), internal documents of the grou
 Layout: <dir>/raw/<file> (read-only) + <dir>/MANIFEST.csv (sha256).
 Safety: the files are untrusted - the script neither runs nor parses anything in them.
 """
-import csv, datetime, hashlib, os, stat, sys, urllib.parse
+
+import csv
+import datetime
+import hashlib
+import os
+import stat
+import sys
+import urllib.parse
 
 from darkties.common.download import fetch
 
@@ -48,9 +55,16 @@ def main():
             with open(local, "wb") as f:
                 f.write(data)
             os.chmod(local, stat.S_IREAD)
-        rows.append({"file": name, "source_url": url, "commit": COMMIT,
-                     "downloaded_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                     "size_bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
+        rows.append(
+            {
+                "file": name,
+                "source_url": url,
+                "commit": COMMIT,
+                "downloaded_utc": datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "size_bytes": len(data),
+                "sha256": hashlib.sha256(data).hexdigest(),
+            }
+        )
         print(f"   {len(data)} B, sha256 {rows[-1]['sha256'][:16]}…", flush=True)
     with open(os.path.join(target, "MANIFEST.csv"), "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS)

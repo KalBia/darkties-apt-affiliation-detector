@@ -6,15 +6,44 @@ Usage:
 Streams from data/azsecure/raw/*/*.zip (no extraction to disk) and writes data/azsecure/azsecure.sqlite.
 The data is treated as untrusted: text parsing only, nothing is executed. The HTML column is skipped.
 """
-import csv, glob, io, os, re, sqlite3, sys, time, zipfile
 
-FIELDS = ["forum", "post_id", "thread_id", "thread_title", "subforum", "author", "author_join_date",
-          "author_membership", "author_reputation", "post_date_raw", "post_seq", "content_flat"]
+import csv
+import glob
+import io
+import os
+import re
+import sqlite3
+import sys
+import time
+import zipfile
+
+FIELDS = [
+    "forum",
+    "post_id",
+    "thread_id",
+    "thread_title",
+    "subforum",
+    "author",
+    "author_join_date",
+    "author_membership",
+    "author_reputation",
+    "post_date_raw",
+    "post_seq",
+    "content_flat",
+]
 COLUMN_MAP = {  # source column name (lower case) -> unified field
-    "postid": "post_id", "threadid": "thread_id", "threadtitle": "thread_title", "subforum": "subforum",
-    "authorname": "author", "postauthorjoindate": "author_join_date", "postauthormembership": "author_membership",
-    "authorreputation": "author_reputation", "postdate": "post_date_raw", "postdatetime": "post_date_raw",
-    "postsequence": "post_seq", "flatcontent": "content_flat",
+    "postid": "post_id",
+    "threadid": "thread_id",
+    "threadtitle": "thread_title",
+    "subforum": "subforum",
+    "authorname": "author",
+    "postauthorjoindate": "author_join_date",
+    "postauthormembership": "author_membership",
+    "authorreputation": "author_reputation",
+    "postdate": "post_date_raw",
+    "postdatetime": "post_date_raw",
+    "postsequence": "post_seq",
+    "flatcontent": "content_flat",
 }
 TOKEN = re.compile(r"'(?:[^'\\]|\\.)*'|NULL|-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|\(|\)|,", re.S)
 ESC = {"0": "\0", "n": "\n", "r": "\r", "t": "\t", "Z": "\x1a", "b": "\b"}
@@ -48,7 +77,7 @@ def sql_rows(f):
             continue
         if not line.startswith("INSERT INTO"):
             continue
-        text = line[line.index("VALUES") + 6:]
+        text = line[line.index("VALUES") + 6 :]
         while not text.rstrip().endswith(";"):  # statement split over several lines
             nxt = next(f, None)
             if nxt is None:
@@ -64,7 +93,7 @@ def sql_rows(f):
             elif t == ")":
                 depth -= 1
                 if depth == 0:
-                    yield dict(zip([k.lower() for k in columns], rec))
+                    yield dict(zip([k.lower() for k in columns], rec, strict=False))
             elif t == ",":
                 continue
             elif depth == 1:
@@ -90,7 +119,9 @@ def archive_members(zf):
     """Archive members to read: .sql and .csv; when the same dataset exists in both formats, only the CSV."""
     members = [m for m in zf.infolist() if m.filename.lower().endswith((".sql", ".csv"))]
     csv_names = {os.path.splitext(m.filename)[0] for m in members if m.filename.lower().endswith(".csv")}
-    return [m for m in members if not (m.filename.lower().endswith(".sql") and os.path.splitext(m.filename)[0] in csv_names)]
+    return [
+        m for m in members if not (m.filename.lower().endswith(".sql") and os.path.splitext(m.filename)[0] in csv_names)
+    ]
 
 
 def forum_name(member):
@@ -126,7 +157,9 @@ def main():
                             batch = []
                     con.executemany(insert, batch)
                     n += len(batch)
-                con.execute("INSERT INTO sources VALUES (?,?,?,?,?)", (forum, os.path.relpath(z, target), m.filename, fmt, n))
+                con.execute(
+                    "INSERT INTO sources VALUES (?,?,?,?,?)", (forum, os.path.relpath(z, target), m.filename, fmt, n)
+                )
                 con.commit()
                 print(f"{forum:16s} {fmt}  posts: {n:>9,}  ({time.time() - t0:.0f} s)", flush=True)
     print("indexes...", flush=True)

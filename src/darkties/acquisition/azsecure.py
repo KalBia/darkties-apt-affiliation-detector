@@ -9,19 +9,44 @@ Layout: <dir>/raw/<dataset>/<file> (read-only) + <dir>/MANIFEST.csv.
 Safety: the files are untrusted - nothing in them is executed; a ZIP is only tested (zipfile.testzip) and listed
 (names, sizes), never extracted.
 """
-import csv, datetime, hashlib, json, os, stat, sys, time, urllib.parse, zipfile
+
+import csv
+import datetime
+import hashlib
+import json
+import os
+import stat
+import sys
+import time
+import urllib.parse
+import zipfile
 
 from darkties.common.download import fetch
 
 BASE = "https://dibbs.ai.arizona.edu/dibbs/"
 DATASETS = {  # directory on the AZSecure server -> description
-    "antichat": "AntiChat (RU)", "webkillforum": "Webkill (RU)", "xakepokforum": "Xakepok (RU)",
-    "damagelab": "DamageLab (RU)", "exetoolsforum": "ExeTools (EN)", "crackingarenaforum": "CrackingArena (EN)",
-    "hackhoundforum": "HackHound (EN)", "crackingfireforum": "CrackingFire (EN)", "garage4hackers": "Garage4Hackers (EN)",
+    "antichat": "AntiChat (RU)",
+    "webkillforum": "Webkill (RU)",
+    "xakepokforum": "Xakepok (RU)",
+    "damagelab": "DamageLab (RU)",
+    "exetoolsforum": "ExeTools (EN)",
+    "crackingarenaforum": "CrackingArena (EN)",
+    "hackhoundforum": "HackHound (EN)",
+    "crackingfireforum": "CrackingFire (EN)",
+    "garage4hackers": "Garage4Hackers (EN)",
     "darknetforums": "Dark Net Forums 2019 (EN/RU)",
 }
-FIELDS = ["dataset", "file", "source_url", "wayback_timestamp", "downloaded_utc", "size_bytes", "sha256", "zip_ok",
-          "contents"]
+FIELDS = [
+    "dataset",
+    "file",
+    "source_url",
+    "wayback_timestamp",
+    "downloaded_utc",
+    "size_bytes",
+    "sha256",
+    "zip_ok",
+    "contents",
+]
 
 
 def http(url):
@@ -31,8 +56,14 @@ def http(url):
 
 def captures(dataset):
     """Latest capture with status 200 for every file in the dataset directory (CDX API)."""
-    q = urllib.parse.urlencode({"url": f"dibbs.ai.arizona.edu/dibbs/{dataset}/*", "output": "json",
-                                "fl": "original,timestamp,statuscode", "filter": "statuscode:200"})
+    q = urllib.parse.urlencode(
+        {
+            "url": f"dibbs.ai.arizona.edu/dibbs/{dataset}/*",
+            "output": "json",
+            "fl": "original,timestamp,statuscode",
+            "filter": "statuscode:200",
+        }
+    )
     rows = json.loads(http("https://web.archive.org/cdx/search/cdx?" + q))[1:]
     latest = {}
     for orig, ts, _ in rows:
@@ -78,10 +109,20 @@ def main():
                 os.chmod(path, stat.S_IREAD | stat.S_IWRITE)
             os.replace(tmp, path)
             os.chmod(path, stat.S_IREAD)  # read-only
-            known[(dataset, name)] = {"dataset": dataset, "file": name, "source_url": orig, "wayback_timestamp": ts,
-                                      "downloaded_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
-                                      "size_bytes": len(data), "sha256": digest, "zip_ok": zip_ok, "contents": contents}
-            print(f"   {name}: {len(data)} B, sha256 {digest[:12]}, zip_ok={zip_ok or '-'} {contents[:150]}", flush=True)
+            known[(dataset, name)] = {
+                "dataset": dataset,
+                "file": name,
+                "source_url": orig,
+                "wayback_timestamp": ts,
+                "downloaded_utc": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
+                "size_bytes": len(data),
+                "sha256": digest,
+                "zip_ok": zip_ok,
+                "contents": contents,
+            }
+            print(
+                f"   {name}: {len(data)} B, sha256 {digest[:12]}, zip_ok={zip_ok or '-'} {contents[:150]}", flush=True
+            )
             with open(manifest, "w", encoding="utf-8", newline="") as f:
                 w = csv.DictWriter(f, fieldnames=FIELDS)
                 w.writeheader()

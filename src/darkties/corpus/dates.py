@@ -10,13 +10,38 @@ date - the ReadMe files give no exact date; choice without a source = [Predictio
 NN-NN-YYYY is read as MM-DD (vBulletin, US) - confirmed by a check in the script output.
 Prints: parse coverage per forum, unknown patterns, the MM-DD vs DD-MM check, the thread truncation check.
 """
-import datetime as dt, re, sqlite3, sys
+
+import datetime as dt
+import re
+import sqlite3
+import sys
 from collections import Counter, defaultdict
 
-EN = {m: i + 1 for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"])}
-RU_SHORT = {m: i + 1 for i, m in enumerate(["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"])}
-RU_GEN = {m: i + 1 for i, m in enumerate(["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа",
-                                          "сентября", "октября", "ноября", "декабря"])}
+EN = {
+    m: i + 1 for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"])
+}
+RU_SHORT = {
+    m: i + 1 for i, m in enumerate(["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"])
+}
+RU_GEN = {
+    m: i + 1
+    for i, m in enumerate(
+        [
+            "января",
+            "февраля",
+            "марта",
+            "апреля",
+            "мая",
+            "июня",
+            "июля",
+            "августа",
+            "сентября",
+            "октября",
+            "ноября",
+            "декабря",
+        ]
+    )
+}
 RELATIVE = {"today": 0, "yesterday": 1, "сегодня": 0, "вчера": 1, "только что": 0}
 RU_WEEKDAYS = ["понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье"]
 
@@ -63,8 +88,15 @@ def parse(s):
         return dt.datetime(int(m[3]), EN[m[1]], int(m[2]), h12(m[4], m[6]), int(m[5])), "minute", None, None
     m = re.fullmatch(r"([а-я]+) (\d{1,2}), (\d{4}), (\d{1,2}):(\d{2}):(\d{2}) ?(am|pm)", s)
     if m and m[1] in RU_GEN:
-        return dt.datetime(int(m[3]), RU_GEN[m[1]], int(m[2]), h12(m[4], m[7]), int(m[5]), int(m[6])), "second", None, None
-    m = re.fullmatch(r"(today|yesterday|сегодня|вчера|только что),?\s?(?:(?:at |в )?(\d{1,2}):(\d{2})(?::(\d{2}))?\s?(am|pm)?)?", s)
+        return (
+            dt.datetime(int(m[3]), RU_GEN[m[1]], int(m[2]), h12(m[4], m[7]), int(m[5]), int(m[6])),
+            "second",
+            None,
+            None,
+        )
+    m = re.fullmatch(
+        r"(today|yesterday|сегодня|вчера|только что),?\s?(?:(?:at |в )?(\d{1,2}):(\d{2})(?::(\d{2}))?\s?(am|pm)?)?", s
+    )
     if m:
         t = (h12(m[2], m[5]), int(m[3])) if m[2] else (0, 0)
         return t, ("minute" if m[2] else "day"), RELATIVE[m[1]], None
@@ -110,9 +142,10 @@ def main():
 
     print("forum | posts | parsed | relative | unparsable | date range")
     for forum, n, ok, wz, mn, mx in con.execute(
-            "SELECT p.forum, COUNT(*), SUM(d.date_iso IS NOT NULL), SUM(d.relative), MIN(d.date_iso), MAX(d.date_iso) "
-            "FROM posts p JOIN dates d ON d.rid=p.rowid GROUP BY p.forum ORDER BY p.forum"):
-        print(f"{forum:15s} {n:>7} {ok:>7} ({100*ok/n:5.1f}%) {wz:>5} {n-ok:>6}  {str(mn)[:10]} … {str(mx)[:10]}")
+        "SELECT p.forum, COUNT(*), SUM(d.date_iso IS NOT NULL), SUM(d.relative), MIN(d.date_iso), MAX(d.date_iso) "
+        "FROM posts p JOIN dates d ON d.rid=p.rowid GROUP BY p.forum ORDER BY p.forum"
+    ):
+        print(f"{forum:15s} {n:>7} {ok:>7} ({100 * ok / n:5.1f}%) {wz:>5} {n - ok:>6}  {str(mn)[:10]} … {str(mx)[:10]}")
     print("\nNN-NN-YYYY order check (how often the first / second field > 12):")
     for f, (a, b) in order.items():
         print(f"  {f}: first>12 {a}, second>12 {b}  -> {'MM-DD (OK)' if a == 0 and b > 0 else 'CHECK'}")
@@ -122,8 +155,9 @@ def main():
             print(f"  {f}: {c.most_common(4)}")
     print("\nthread truncation check (number of threads of length 18, 19, 20, 21):")
     for f in ("crackingfire", "hackhound", "antichat", "rutor"):
-        lengths = Counter(r[0] for r in con.execute(
-            "SELECT COUNT(*) FROM posts WHERE forum=? GROUP BY thread_id", (f,)))
+        lengths = Counter(
+            r[0] for r in con.execute("SELECT COUNT(*) FROM posts WHERE forum=? GROUP BY thread_id", (f,))
+        )
         print(f"  {f}: {[lengths.get(k, 0) for k in (18, 19, 20, 21)]}")
 
 

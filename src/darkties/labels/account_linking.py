@@ -1,8 +1,9 @@
 """L1 account linking module v0 (A6.1, D18): label pseudonyms -> accounts (forum, author) in AZSecure, with reasons.
 
 Usage:
-    python -I -X utf8 -m darkties.labels.account_linking --seeds data/seeds/seeds_v0.csv --db data/azsecure/azsecure.sqlite \
-        --out data/azsecure/l1_candidates.csv [--constraints data/seeds/l1_constraints.csv] [--order 3]
+    python -I -X utf8 -m darkties.labels.account_linking --seeds data/seeds/seeds_v0.csv \
+        --db data/azsecure/azsecure.sqlite --out data/azsecure/l1_candidates.csv \
+        [--constraints data/seeds/l1_constraints.csv] [--order 3]
 
 Output: CSV of (seed, account) pairs + `<out without .csv>_summary.txt`. Only nicks, counts and metadata (dates,
 subforums), no post content.
@@ -66,7 +67,16 @@ Preliminary verdict (orders the metadata review queue A6.2, not a verdict) [Pred
 Place for stylometry (Konrad, E2a; D18): a similarity function of the account pair added as another verdict column;
 with too short a history - "too little text".
 """
-import argparse, csv, math, pathlib, re, sqlite3, sys, unicodedata, urllib.parse
+
+import argparse
+import csv
+import math
+import pathlib
+import re
+import sqlite3
+import sys
+import unicodedata
+import urllib.parse
 from collections import Counter, defaultdict
 
 TYPES = ["exact", "normalized", "homoglyph", "translit", "leet", "no_digits", "edit1", "slug_truncated"]
@@ -84,10 +94,43 @@ W_PERITO = 1_930_000_000  # Internet population assumed by Perito et al. 2011, a
 
 HOMOGLYPHS = str.maketrans("аеорсухкмтнв", "aeopcyxkmthb")
 TRANSLIT = {
-    "а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "е": "e", "ё": "e", "ж": "zh", "з": "z", "и": "i", "й": "y",
-    "к": "k", "л": "l", "м": "m", "н": "n", "о": "o", "п": "p", "р": "r", "с": "s", "т": "t", "у": "u", "ф": "f",
-    "х": "kh", "ц": "ts", "ч": "ch", "ш": "sh", "щ": "shch", "ъ": "", "ы": "y", "ь": "", "э": "e", "ю": "yu",
-    "я": "ya", "і": "i", "ї": "yi", "є": "ye", "ґ": "g",
+    "а": "a",
+    "б": "b",
+    "в": "v",
+    "г": "g",
+    "д": "d",
+    "е": "e",
+    "ё": "e",
+    "ж": "zh",
+    "з": "z",
+    "и": "i",
+    "й": "y",
+    "к": "k",
+    "л": "l",
+    "м": "m",
+    "н": "n",
+    "о": "o",
+    "п": "p",
+    "р": "r",
+    "с": "s",
+    "т": "t",
+    "у": "u",
+    "ф": "f",
+    "х": "kh",
+    "ц": "ts",
+    "ч": "ch",
+    "ш": "sh",
+    "щ": "shch",
+    "ъ": "",
+    "ы": "y",
+    "ь": "",
+    "э": "e",
+    "ю": "yu",
+    "я": "ya",
+    "і": "i",
+    "ї": "yi",
+    "є": "ye",
+    "ґ": "g",
 }
 LEET = str.maketrans({"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s"})
 
@@ -118,8 +161,13 @@ def key_no_digits(s):
     return key_translit(s).strip("0123456789")
 
 
-KEY_FUNCTIONS = {"normalized": norm_w11, "homoglyph": key_homoglyph, "translit": key_translit, "leet": key_leet,
-                 "no_digits": key_no_digits}
+KEY_FUNCTIONS = {
+    "normalized": norm_w11,
+    "homoglyph": key_homoglyph,
+    "translit": key_translit,
+    "leet": key_leet,
+    "no_digits": key_no_digits,
+}
 
 
 def decode_slug(author):
@@ -139,7 +187,7 @@ def key_first_component(nick):
     m = _SLUG_SEP.search(s)
     if not m:
         return ""
-    k = key_translit(s[:m.start()])
+    k = key_translit(s[: m.start()])
     return k if len(k) >= MIN_LEN_SLUG else ""
 
 
@@ -153,7 +201,7 @@ def keys(nick):
 
 
 def deletions(s):
-    return {s[:i] + s[i + 1:] for i in range(len(s))}
+    return {s[:i] + s[i + 1 :] for i in range(len(s))}
 
 
 def levenshtein(a, b):
@@ -184,7 +232,7 @@ class CharModel:
 
     def _ngrams(self, k):
         s = "^" * (self.n - 1) + k + "$"
-        return [s[i:i + self.n] for i in range(len(s) - self.n + 1)]
+        return [s[i : i + self.n] for i in range(len(s) - self.n + 1)]
 
     def bits(self, k, loo=True):
         """-log2 P(k); loo - without one occurrence of k in the counts (Perito et al., p. 4)."""
@@ -256,16 +304,24 @@ def read_constraints(path):
 
 
 def in_window(d, start, end):
-    return start <= d[:len(start)] and d[:len(end)] <= end
+    return start <= d[: len(start)] and d[: len(end)] <= end
 
 
 def metadata(con, forum, author):
-    rows = con.execute("SELECT p.subforum, d.date_iso FROM posts p LEFT JOIN dates d ON d.rid = p.rowid "
-                       "WHERE p.forum = ? AND p.author = ?", (forum, author)).fetchall()
+    rows = con.execute(
+        "SELECT p.subforum, d.date_iso FROM posts p LEFT JOIN dates d ON d.rid = p.rowid "
+        "WHERE p.forum = ? AND p.author = ?",
+        (forum, author),
+    ).fetchall()
     dates = sorted(d for _, d in rows if d)
     subforums = Counter(s for s, _ in rows)
-    return {"posts": len(rows), "dates": dates, "undated": len(rows) - len(dates), "subforums": len(subforums),
-            "top_subforum": subforums.most_common(1)[0][0] if subforums else ""}
+    return {
+        "posts": len(rows),
+        "dates": dates,
+        "undated": len(rows) - len(dates),
+        "subforums": len(subforums),
+        "top_subforum": subforums.most_common(1)[0][0] if subforums else "",
+    }
 
 
 def run(seeds_csv, db, out, constraints=None, order=3, population=None, max_authors=1, w11=None):
@@ -278,8 +334,10 @@ def run(seeds_csv, db, out, constraints=None, order=3, population=None, max_auth
 
 def _run(con, seeds_csv, out, constraints, order, population, max_authors, w11):
     seeds = list(csv.DictReader(open(seeds_csv, encoding="utf-8")))
-    accounts = [tuple(r) for r in con.execute("SELECT DISTINCT forum, author FROM posts "
-                                              "WHERE author IS NOT NULL AND author <> ''")]
+    accounts = [
+        tuple(r)
+        for r in con.execute("SELECT DISTINCT forum, author FROM posts WHERE author IS NOT NULL AND author <> ''")
+    ]
     ind = Index(accounts)
     # one key per account (on slug forums - the decoded form), so that an account is not counted twice
     model = CharModel([kk["translit"] for kk in ind.account_keys.values() if kk["translit"]], n=order)
@@ -307,7 +365,7 @@ def _run(con, seeds_csv, out, constraints, order, population, max_authors, w11):
                 meta_cache[pair] = metadata(con, forum, author)
             m = meta_cache[pair]
             pub = (s.get("public_date") or "").strip()
-            before = (sum(d[:len(pub)] < pub for d in m["dates"]) / len(m["dates"])) if (pub and m["dates"]) else ""
+            before = (sum(d[: len(pub)] < pub for d in m["dates"]) / len(m["dates"])) if (pub and m["dates"]) else ""
             actor_windows = windows.get(s.get("actor_id", ""), ())
             n_in = sum(any(in_window(d, a, b) for a, b, _ in actor_windows) for d in m["dates"])
             window_sources = [src for a, b, src in actor_windows if any(in_window(d, a, b) for d in m["dates"])]
@@ -318,28 +376,51 @@ def _run(con, seeds_csv, out, constraints, order, population, max_authors, w11):
                 reasons.append(f"all dated posts inside an impossibility window ({'; '.join(window_sources)})")
             else:
                 if RANK[kind] <= 4:
-                    conditions = [(n_key <= max_authors, f"accounts with the key {n_key} > {max_authors}"),
-                                  (rare, f"surprisal {bits:.1f} <= log2 W {threshold:.1f}"),
-                                  (klen >= 5, f"key {klen} < 5 characters")]
+                    conditions = [
+                        (n_key <= max_authors, f"accounts with the key {n_key} > {max_authors}"),
+                        (rare, f"surprisal {bits:.1f} <= log2 W {threshold:.1f}"),
+                        (klen >= 5, f"key {klen} < 5 characters"),
+                    ]
                     failed = [desc for ok, desc in conditions if not ok]
                     verdict = "strong" if not failed else "medium"
                     reasons += failed or ["type 1-4, key unique and rare"]
                 else:
                     verdict = "medium" if rare else "weak"
-                    reasons.append(f"type {kind}, " + ("rare key" if rare else f"surprisal {bits:.1f} <= log2 W {threshold:.1f}"))
+                    reasons.append(
+                        f"type {kind}, " + ("rare key" if rare else f"surprisal {bits:.1f} <= log2 W {threshold:.1f}")
+                    )
                 if n_in:
                     reasons.append(f"{n_in} posts inside an impossibility window")
-            rows.append({
-                "seed_nick": s["nick"], "actor_id": s.get("actor_id", ""), "group_id": s.get("group_id", ""),
-                "group": s.get("group", ""), "group_type": s.get("group_type", ""), "tier": s.get("tier", ""),
-                "public_date": pub, "forum": forum, "author": author, "author_decoded": ind.decoded.get(pair, ""),
-                "match_type": kind, "key": key, "distance": dist,
-                "authors_with_key": n_key, "surprisal_bits": f"{bits:.2f}", "p_unique": f"{p_uniq:.4f}",
-                "posts": m["posts"], "date_min": m["dates"][0] if m["dates"] else "",
-                "date_max": m["dates"][-1] if m["dates"] else "", "posts_undated": m["undated"],
-                "subforums": m["subforums"], "top_subforum": m["top_subforum"],
-                "share_before_public": f"{before:.2f}" if before != "" else "", "in_window": n_in,
-                "verdict": verdict, "reason": "; ".join(reasons)})
+            rows.append(
+                {
+                    "seed_nick": s["nick"],
+                    "actor_id": s.get("actor_id", ""),
+                    "group_id": s.get("group_id", ""),
+                    "group": s.get("group", ""),
+                    "group_type": s.get("group_type", ""),
+                    "tier": s.get("tier", ""),
+                    "public_date": pub,
+                    "forum": forum,
+                    "author": author,
+                    "author_decoded": ind.decoded.get(pair, ""),
+                    "match_type": kind,
+                    "key": key,
+                    "distance": dist,
+                    "authors_with_key": n_key,
+                    "surprisal_bits": f"{bits:.2f}",
+                    "p_unique": f"{p_uniq:.4f}",
+                    "posts": m["posts"],
+                    "date_min": m["dates"][0] if m["dates"] else "",
+                    "date_max": m["dates"][-1] if m["dates"] else "",
+                    "posts_undated": m["undated"],
+                    "subforums": m["subforums"],
+                    "top_subforum": m["top_subforum"],
+                    "share_before_public": f"{before:.2f}" if before != "" else "",
+                    "in_window": n_in,
+                    "verdict": verdict,
+                    "reason": "; ".join(reasons),
+                }
+            )
     fields = list(rows[0]) if rows else ["none"]
     with open(out, "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields, lineterminator="\n")
@@ -356,48 +437,65 @@ def median(x):
     return x[len(x) // 2] if x else float("nan")
 
 
+def count_actors(rows, verdicts):
+    """Number of distinct actors among the pairs with one of the given verdicts."""
+    return len({r["actor_id"] for r in rows if r["verdict"] in verdicts})
+
+
 def summarize(rows, seeds, accounts, model, W, threshold, order, w11=None):
     bits = {k: model.bits(k) for k in model.counts}
     surpr = list(bits.values())
-    L = [f"accounts (forum, author) in the corpus: {len(accounts)}; translit keys: {len(model.counts)}; seeds: {len(seeds)}",
-         f"model: n-grams of order {order}, add-1, leave-one-out, trained on accounts (with multiplicity); W = {W}; "
-         f"rarity threshold log2 W = {threshold:.2f} bits; median surprisal of corpus keys {median(surpr):.2f} bits; "
-         f"share of corpus keys above the threshold {sum(z > threshold for z in surpr) / max(len(surpr), 1):.3f}",
-         f"calibration (keys by the number of accounts m; \"other accounts\" = m - 1 actually vs P(u)·(N-1) according "
-         f"to the model, N = {len(accounts)} corpus accounts; m is inflated by the same person on several forums):"]
-    for name, lo, hi in (("m = 1", 1, 1), ("m = 2", 2, 2), ("m = 3–5", 3, 5), ("m ≥ 6", 6, 10 ** 9)):
+    L = [
+        f"accounts (forum, author) in the corpus: {len(accounts)}; translit keys: {len(model.counts)}; "
+        f"seeds: {len(seeds)}",
+        f"model: n-grams of order {order}, add-1, leave-one-out, trained on accounts (with multiplicity); W = {W}; "
+        f"rarity threshold log2 W = {threshold:.2f} bits; median surprisal of corpus keys {median(surpr):.2f} bits; "
+        f"share of corpus keys above the threshold {sum(z > threshold for z in surpr) / max(len(surpr), 1):.3f}",
+        f'calibration (keys by the number of accounts m; "other accounts" = m - 1 actually vs P(u)·(N-1) according '
+        f"to the model, N = {len(accounts)} corpus accounts; m is inflated by the same person on several forums):",
+    ]
+    for name, lo, hi in (("m = 1", 1, 1), ("m = 2", 2, 2), ("m = 3–5", 3, 5), ("m ≥ 6", 6, 10**9)):
         kk = [k for k, m in model.counts.items() if lo <= m <= hi]
         if kk:
-            L.append(f"  {name:<8} keys {len(kk):>6}; median bits {median([bits[k] for k in kk]):6.2f}; "
-                     f"above threshold {sum(bits[k] > threshold for k in kk) / len(kk):.3f}; median other accounts: "
-                     f"actual {median([model.counts[k] - 1 for k in kk])}, model "
-                     f"{median([2 ** -bits[k] * (len(accounts) - 1) for k in kk]):.2g}")
+            L.append(
+                f"  {name:<8} keys {len(kk):>6}; median bits {median([bits[k] for k in kk]):6.2f}; "
+                f"above threshold {sum(bits[k] > threshold for k in kk) / len(kk):.3f}; median other accounts: "
+                f"actual {median([model.counts[k] - 1 for k in kk])}, model "
+                f"{median([2 ** -bits[k] * (len(accounts) - 1) for k in kk]):.2g}"
+            )
     L.append(f"(seed, account) pairs: {len(rows)}")
     L.append("pairs by type: " + ", ".join(f"{t} {sum(r['match_type'] == t for r in rows)}" for t in TYPES))
-    L.append("pairs by verdict: " + ", ".join(f"{o} {sum(r['verdict'] == o for r in rows)}"
-                                              for o in ("strong", "medium", "weak", "excluded")))
+    L.append(
+        "pairs by verdict: "
+        + ", ".join(f"{o} {sum(r['verdict'] == o for r in rows)}" for o in ("strong", "medium", "weak", "excluded"))
+    )
     hit = {r["seed_nick"] for r in rows}
     hit_w11 = {r["seed_nick"] for r in rows if r["match_type"] in ("exact", "normalized")}
-    L.append(f"seeds with >= 1 hit: {len(hit)}/{len(seeds)}; with W1.1 types only (exact, normalized): "
-             f"{len(hit_w11)}; new (types 3-7 only): {len(hit - hit_w11)}")
+    L.append(
+        f"seeds with >= 1 hit: {len(hit)}/{len(seeds)}; with W1.1 types only (exact, normalized): "
+        f"{len(hit_w11)}; new (types 3-7 only): {len(hit - hit_w11)}"
+    )
     for o in ("strong", "medium"):
-        L.append(f"seeds with >= 1 \"{o}\" pair: {len({r['seed_nick'] for r in rows if r['verdict'] == o})}")
+        L.append(f'seeds with >= 1 "{o}" pair: {len({r["seed_nick"] for r in rows if r["verdict"] == o})}')
     L.append("\nby group (actors with a strong / medium / any pair; forums with a strong or medium pair):")
     by_group = defaultdict(list)
     for r in rows:
         by_group[r["group_id"]].append(r)
     for g in sorted(by_group):
         rr = by_group[g]
-        actors = lambda verdicts: len({r["actor_id"] for r in rr if r["verdict"] in verdicts})
         forums = {r["forum"] for r in rr if r["verdict"] in ("strong", "medium")}
-        L.append(f"  {g:<24} {actors(('strong',))} / {actors(('medium',))} / {len({r['actor_id'] for r in rr})}; "
-                 f"forums: {len(forums)}")
+        L.append(
+            f"  {g:<24} {count_actors(rr, ('strong',))} / {count_actors(rr, ('medium',))} / "
+            f"{len({r['actor_id'] for r in rr})}; forums: {len(forums)}"
+        )
     if w11:
         old = list(csv.DictReader(open(w11, encoding="utf-8")))
         types = {(r["seed_nick"], r["forum"], r["author"]): r["match_type"] for r in rows}
         diff = [r for r in old if types.get((r["seed_nick"], r["forum"], r["author"])) != r["match"]]
-        L.append(f"\nregression against W1.1 ({w11}): W1.1 rows {len(old)}; in L1 with the same type "
-                 f"{len(old) - len(diff)}; differing {len(diff)}")
+        L.append(
+            f"\nregression against W1.1 ({w11}): W1.1 rows {len(old)}; in L1 with the same type "
+            f"{len(old) - len(diff)}; differing {len(diff)}"
+        )
         L += [f"  differing: {r['seed_nick']} @ {r['forum']} / {r['author']} ({r['match']})" for r in diff]
     return "\n".join(L)
 
@@ -409,7 +507,9 @@ def main(argv=None):
     ap.add_argument("--out", required=True)
     ap.add_argument("--constraints")
     ap.add_argument("--order", type=int, default=3, help="n-gram order of the character model (Perito et al.: 5)")
-    ap.add_argument("--population", type=int, help="W in the formulas of Perito et al.; default 1.93 bn as in the paper (p. 11)")
+    ap.add_argument(
+        "--population", type=int, help="W in the formulas of Perito et al.; default 1.93 bn as in the paper (p. 11)"
+    )
     ap.add_argument("--max-authors", type=int, default=1)
     ap.add_argument("--w11", help="CSV from darkties.labels.seed_matching for a pair-by-pair comparison (regression)")
     a = ap.parse_args(argv)

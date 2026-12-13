@@ -8,7 +8,12 @@ Checks independent of the code under test:
   - command line — counters of positives without a score / seeds / population, exit code 2 on bad input;
   - "the test can fail" (B2): a deliberately broken metric must be detected.
 """
-import itertools, json, subprocess, sys
+
+import itertools
+import json
+import subprocess
+import sys
+
 import numpy as np
 import pytest
 
@@ -176,28 +181,63 @@ def test_cli(tmp_path):
     write(f"{d}/seeds.csv", "persona", ["f:p0"])
     write(f"{d}/population.csv", "persona", personas)
     write(f"{d}/features.csv", "persona,posts", [f"{p},{i}" for i, p in enumerate(personas)])
-    cmd = [sys.executable, "-I", "-X", "utf8", "-m", "darkties.evaluation.metrics", "--labels", f"{d}/labels.csv",
-           "--ranking", f"{d}/ranking.csv", "--seeds", f"{d}/seeds.csv", "--population", f"{d}/population.csv",
-           "--perm", "199", "--noise", "0.3", "--stratum", "tier", "--features", f"{d}/features.csv",
-           "--per-positive", "3", "--k", "5,10", "--pr", f"{d}/pr.csv", "--out", f"{d}/w.json"]
+    cmd = [
+        sys.executable,
+        "-I",
+        "-X",
+        "utf8",
+        "-m",
+        "darkties.evaluation.metrics",
+        "--labels",
+        f"{d}/labels.csv",
+        "--ranking",
+        f"{d}/ranking.csv",
+        "--seeds",
+        f"{d}/seeds.csv",
+        "--population",
+        f"{d}/population.csv",
+        "--perm",
+        "199",
+        "--noise",
+        "0.3",
+        "--stratum",
+        "tier",
+        "--features",
+        f"{d}/features.csv",
+        "--per-positive",
+        "3",
+        "--k",
+        "5,10",
+        "--pr",
+        f"{d}/pr.csv",
+        "--out",
+        f"{d}/w.json",
+    ]
     p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
     assert p.returncode == 0, p.stderr
     w = json.load(open(f"{d}/w.json", encoding="utf-8"))["results"][0]
-    assert (w["N"], w["positives"], w["seeds_excluded"], w["positives_without_score"],
-            w["positives_outside_population"]) == (59, 3, 1, 1, 1), w
+    assert (
+        w["N"],
+        w["positives"],
+        w["seeds_excluded"],
+        w["positives_without_score"],
+        w["positives_outside_population"],
+    ) == (59, 3, 1, 1, 1), w
     assert w["worst_case_noise"]["0.3"]["flipped_labels"] == 1
     assert w["strata"]["gold"]["positives"] == 2 and w["strata"]["silver"]["positives"] == 1
     assert w["strata"]["gold"]["N"] == 58  # silver removed from the population, not counted as a negative
     assert w["matched_negatives"]["sets"] == 3
     # bad input → exit code 2
     write(f"{d}/bad.csv", "persona,score", ["f:p1,1", "f:p1,2"])
-    base = cmd[:cmd.index("--labels") + 2]  # interpreter, module and --labels only
-    p = subprocess.run(base + ["--ranking", f"{d}/bad.csv", "--out", f"{d}/w2.json"], capture_output=True,
-                       text=True, encoding="utf-8")
+    base = cmd[: cmd.index("--labels") + 2]  # interpreter, module and --labels only
+    p = subprocess.run(
+        base + ["--ranking", f"{d}/bad.csv", "--out", f"{d}/w2.json"], capture_output=True, text=True, encoding="utf-8"
+    )
     assert p.returncode == 2 and "repeated" in p.stderr, (p.returncode, p.stderr)
     write(f"{d}/bad2.csv", "persona,value", ["f:p1,1"])  # no "score" column
-    p = subprocess.run(base + ["--ranking", f"{d}/bad2.csv", "--out", f"{d}/w2.json"], capture_output=True,
-                       text=True, encoding="utf-8")
+    p = subprocess.run(
+        base + ["--ranking", f"{d}/bad2.csv", "--out", f"{d}/w2.json"], capture_output=True, text=True, encoding="utf-8"
+    )
     assert p.returncode == 2 and "missing columns" in p.stderr, (p.returncode, p.stderr)
 
 
@@ -210,6 +250,7 @@ def test_sklearn_check_detects_broken_ap(monkeypatch):
         m = orig(self, gr, z, idcg)
         m["AP"] += 1e-6
         return m
+
     monkeypatch.setattr(er.Layout, "metrics", broken)
     with pytest.raises(AssertionError):
         test_sklearn()
@@ -224,6 +265,7 @@ def test_ties_check_detects_sklearn_convention(monkeypatch):
         gs = np.sort(gr)
         m["AP"] = float((np.searchsorted(gs, gs, side="right") / self.cum_size[gs]).sum() / len(gr))
         return m
+
     monkeypatch.setattr(er.Layout, "metrics", ap_sklearn)
     with pytest.raises(AssertionError):
         test_ties_mean()

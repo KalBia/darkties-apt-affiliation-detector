@@ -2,47 +2,84 @@
     uv run pytest tests/test_account_linking.py
 Mutation tests deliberately break the module and check that the checks detect it (rule B2).
 """
-import csv, math, os, re, sqlite3, subprocess, sys, tempfile
+
+import csv
+import math
+import os
+import re
+import sqlite3
+import subprocess
+import sys
+import tempfile
 
 import pytest
 
 from darkties.labels import account_linking as L
 
 SEED_FIELDS = ["nick", "group", "group_type", "level", "tier", "source", "public_date", "actor_id", "group_id"]
-SEEDS = [("Грибник", "g1", "a_grib", ""), ("Bentley", "g1", "a_bent", ""), ("flint", "g2", "a_flint", ""),
-         ("abcde", "g2", "a_abc", ""), ("Green", "g3", "a_green", ""), ("Boa", "g3", "a_boa", "2021"),
-         ("Partial", "g3", "a_part", "2019"), ("user7", "g4", "a_user", ""),
-         # G21 - forums with slugs
-         ("Re3z@l", "g5", "a_rez", ""), ("Белый Флаг", "g5", "a_flag", ""), ("vinnu", "g5", "a_vin", ""),
-         ("Julius Von", "g5", "a_jul", "")]
+SEEDS = [
+    ("Грибник", "g1", "a_grib", ""),
+    ("Bentley", "g1", "a_bent", ""),
+    ("flint", "g2", "a_flint", ""),
+    ("abcde", "g2", "a_abc", ""),
+    ("Green", "g3", "a_green", ""),
+    ("Boa", "g3", "a_boa", "2021"),
+    ("Partial", "g3", "a_part", "2019"),
+    ("user7", "g4", "a_user", ""),
+    # G21 - forums with slugs
+    ("Re3z@l", "g5", "a_rez", ""),
+    ("Белый Флаг", "g5", "a_flag", ""),
+    ("vinnu", "g5", "a_vin", ""),
+    ("Julius Von", "g5", "a_jul", ""),
+]
 SLUG_FLAG = "_25D0_2591_25D0_25B5_25D0_25BB_25D1_258B_25D0_25B9-_25D1_2584_25D0_25BB_25D0_25B01075;"  # Белый-флаг
 # (forum, author, post dates)
-ACCOUNTS = [("f1", "Gribnik", ["2015-01-01"]), ("f3", "Bentley", ["2016-01-01"]), ("f3", "Ben-tley", ["2016-02-01"]),
-            ("f1", "Bеntley", ["2016-03-01"]),  # Cyrillic "е"
-            ("f2", "b3ntl3y", ["2016-04-01"]), ("f2", "bentlee", ["2016-05-01"]), ("f1", "flint24", ["2014-01-01"]),
-            ("f1", "abcdx", ["2014-01-01"]), ("f1", "green", ["2014-01-01"]), ("f2", "Green", ["2014-01-01"]),
-            ("f3", "GREEN", ["2014-01-01"]), ("f1", "Boa", ["2019-05-01", "2019-06-01"]),
-            ("f2", "Partial", ["2018-01-01", "2019-03-01", None])]
+ACCOUNTS = [
+    ("f1", "Gribnik", ["2015-01-01"]),
+    ("f3", "Bentley", ["2016-01-01"]),
+    ("f3", "Ben-tley", ["2016-02-01"]),
+    ("f1", "Bеntley", ["2016-03-01"]),  # Cyrillic "е"
+    ("f2", "b3ntl3y", ["2016-04-01"]),
+    ("f2", "bentlee", ["2016-05-01"]),
+    ("f1", "flint24", ["2014-01-01"]),
+    ("f1", "abcdx", ["2014-01-01"]),
+    ("f1", "green", ["2014-01-01"]),
+    ("f2", "Green", ["2014-01-01"]),
+    ("f3", "GREEN", ["2014-01-01"]),
+    ("f1", "Boa", ["2019-05-01", "2019-06-01"]),
+    ("f2", "Partial", ["2018-01-01", "2019-03-01", None]),
+]
 ACCOUNTS += [("f4", f"user{i}", ["2013-01-01"]) for i in range(300)]
-ACCOUNTS += [("crackingarena", "re3z_2540l", ["2015-01-01"]), ("garage4hackers", SLUG_FLAG, ["2015-01-01"]),
-             ("garage4hackers", "quot-vinnu-quot", ["2015-01-01"]), ("crackingarena", "julius", ["2015-01-01"]),
-             # the same strings on a forum without slugs - decoding and truncation must not apply here
-             ("f1", "re3z_2540l", ["2015-01-01"]), ("f1", "julius", ["2015-01-01"])]
+ACCOUNTS += [
+    ("crackingarena", "re3z_2540l", ["2015-01-01"]),
+    ("garage4hackers", SLUG_FLAG, ["2015-01-01"]),
+    ("garage4hackers", "quot-vinnu-quot", ["2015-01-01"]),
+    ("crackingarena", "julius", ["2015-01-01"]),
+    # the same strings on a forum without slugs - decoding and truncation must not apply here
+    ("f1", "re3z_2540l", ["2015-01-01"]),
+    ("f1", "julius", ["2015-01-01"]),
+]
 WINDOWS = [("a_boa", "2019", "2020", "custody (test)"), ("a_part", "2019-01-01", "2019-12-31", "custody (test)")]
 
 
 def world(folder):
     db = os.path.join(folder, "t.sqlite")
     con = sqlite3.connect(db)
-    con.execute("CREATE TABLE posts (forum, post_id, thread_id, thread_title, subforum, author, author_join_date, "
-                "author_membership, author_reputation, post_date_raw, post_seq, content_flat)")
+    con.execute(
+        "CREATE TABLE posts (forum, post_id, thread_id, thread_title, subforum, author, author_join_date, "
+        "author_membership, author_reputation, post_date_raw, post_seq, content_flat)"
+    )
     con.execute("CREATE TABLE dates (rid INTEGER PRIMARY KEY, date_iso TEXT, precision TEXT, relative INTEGER)")
     for forum, author, dates in ACCOUNTS:
         for i, d in enumerate(dates):
-            cur = con.execute("INSERT INTO posts VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
-                              (forum, i, 1, "t", "section_" + forum, author, "", "", "", d or "?", i, "x"))
-            con.execute("INSERT INTO dates VALUES (?,?,?,?)",
-                        (cur.lastrowid, (d + "T00:00:00") if d else None, "day" if d else None, 0))
+            cur = con.execute(
+                "INSERT INTO posts VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                (forum, i, 1, "t", "section_" + forum, author, "", "", "", d or "?", i, "x"),
+            )
+            con.execute(
+                "INSERT INTO dates VALUES (?,?,?,?)",
+                (cur.lastrowid, (d + "T00:00:00") if d else None, "day" if d else None, 0),
+            )
     con.commit()
     con.close()
     seeds = os.path.join(folder, "s.csv")
@@ -70,13 +107,14 @@ def check_linking():
     assert L.decode_slug("re3z_2540l") == "re3z@l" and L.decode_slug("_2540zazzor_2540") == "@zazzor@"
     assert L.decode_slug(SLUG_FLAG) == "Белый-флаг", L.decode_slug(SLUG_FLAG)
     assert L.norm_w11(L.decode_slug("quot-vinnu-quot")) == "vinnu"
-    # the function is aggressive ("Mark_lt" -> "Mark_"), hence used only on SLUG_FORUMS - checked by the f1 account below
+    # the function is aggressive ("Mark_lt" -> "Mark_"), hence used only on SLUG_FORUMS - checked by the f1 account
+    # below
     assert L.decode_slug("Mark_lt") == "Mark_"
     assert L.key_first_component("Julius Von") == "julius" and L.key_first_component("SIR.BOSS") == ""
     assert L.key_first_component("Bentley") == "" and L.key_first_component("Грибник") == ""
     # character model: values computed by hand (n = 3, one key "ab", alphabet {a, b, $} -> V = 3)
     m = L.CharModel(["ab"], n=3)
-    assert abs(m.bits("ab", loo=False) - 3.0) < 1e-9            # 3 trigrams, each (1+1)/(1+3)
+    assert abs(m.bits("ab", loo=False) - 3.0) < 1e-9  # 3 trigrams, each (1+1)/(1+3)
     assert abs(m.bits("ab", loo=True) - 3 * math.log2(3)) < 1e-9  # after removing "ab": each (0+1)/(0+3)
 
     with tempfile.TemporaryDirectory() as folder:
@@ -84,7 +122,10 @@ def check_linking():
         out = os.path.join(folder, "l1.csv")
         rows, summary = L.run(seeds, db, out, constraints=cons)
         pairs = {(r["seed_nick"], r["forum"], r["author"]): r for r in rows}
-        kind = lambda n, f, a: pairs[(n, f, a)]["match_type"] if (n, f, a) in pairs else None
+
+        def kind(n, f, a):
+            return pairs[(n, f, a)]["match_type"] if (n, f, a) in pairs else None
+
         # every key type
         assert kind("Грибник", "f1", "Gribnik") == "translit"
         assert kind("Bentley", "f3", "Bentley") == "exact"
@@ -105,7 +146,7 @@ def check_linking():
         assert float(pairs[("Julius Von", "crackingarena", "julius")]["surprisal_bits"]) > math.log2(L.W_PERITO)
         # slug_truncated only with a rare component: with W = 2^100 (threshold 100 bits) nothing is rare -> the pair
         # disappears, the other types stay (user decision 2026-12-09)
-        rows2, _ = L.run(seeds, db, os.path.join(folder, "l1b.csv"), constraints=cons, population=2 ** 100)
+        rows2, _ = L.run(seeds, db, os.path.join(folder, "l1b.csv"), constraints=cons, population=2**100)
         k2 = {(r["seed_nick"], r["forum"], r["author"]): r["match_type"] for r in rows2}
         assert ("Julius Von", "crackingarena", "julius") not in k2
         assert k2.get(("Re3z@l", "crackingarena", "re3z_2540l")) == "exact"
@@ -118,7 +159,11 @@ def check_linking():
         assert pairs[("Грибник", "f1", "Gribnik")]["verdict"] == "strong", pairs[("Грибник", "f1", "Gribnik")]
         # unique in the corpus but predictable nick ("user7" among 300 "userN") - below log2 W -> not "strong"
         u = pairs[("user7", "f4", "user7")]
-        assert u["authors_with_key"] == 1 and float(u["surprisal_bits"]) < math.log2(L.W_PERITO) and u["verdict"] == "medium"
+        assert (
+            u["authors_with_key"] == 1
+            and float(u["surprisal_bits"]) < math.log2(L.W_PERITO)
+            and u["verdict"] == "medium"
+        )
         # time filter: all Boa posts inside the window -> excluded; Partial - 1 of 2 dated -> flag, not exclusion
         assert pairs[("Boa", "f1", "Boa")]["verdict"] == "excluded"
         p = pairs[("Partial", "f2", "Partial")]
@@ -133,13 +178,20 @@ def check_linking():
         assert os.path.exists(os.path.join(folder, "l1_summary.txt"))
         # regression: every W1.1 match (the real script) is in L1 with the same type
         w11 = os.path.join(folder, "w11.csv")
-        subprocess.run([sys.executable, "-I", "-X", "utf8", "-m", "darkties.labels.seed_matching", seeds, db, w11],
-                       check=True, capture_output=True)
+        subprocess.run(
+            [sys.executable, "-I", "-X", "utf8", "-m", "darkties.labels.seed_matching", seeds, db, w11],
+            check=True,
+            capture_output=True,
+        )
         old = list(csv.DictReader(open(w11, encoding="utf-8")))
         assert old, "W1.1 matched nothing in the test world - the regression test would be empty"
         for r in old:
             k = (r["seed_nick"], r["forum"], r["author"])
-            assert k in pairs and pairs[k]["match_type"] == r["match"], (k, r["match"], pairs.get(k, {}).get("match_type"))
+            assert k in pairs and pairs[k]["match_type"] == r["match"], (
+                k,
+                r["match"],
+                pairs.get(k, {}).get("match_type"),
+            )
 
 
 def test_linking():

@@ -1,7 +1,8 @@
 """E-mail addresses from OFAC SDN sanctions list entries (CYBER programs) - identifiers for the contact bridge (A6.4).
 
 Usage:
-    python -I -X utf8 -m darkties.labels.ofac_contacts data/ofac/raw data/seeds/labels_aliases.csv data/ofac/ofac_cyber_contacts.csv
+    python -I -X utf8 -m darkties.labels.ofac_contacts data/ofac/raw data/seeds/labels_aliases.csv \
+        data/ofac/ofac_cyber_contacts.csv
 
 Input: the OFAC files SDN.CSV, ALT.CSV, SDN_COMMENTS.CSV (no headers; OFAC "legacy CSV" format:
 SDN.CSV = ent_num, SDN_Name, SDN_Type, Program, Title, Call_Sign, Vess_type, Tonnage, GRT, Vess_flag, Vess_owner,
@@ -17,7 +18,11 @@ An alias shared by several actors is resolved by the number of the entry's pseud
 actors outside the labels.
 Output: ent_num, actor_id, matched_aliases, type, identifier, source.
 """
-import csv, os, re, sys
+
+import csv
+import os
+import re
+import sys
 from collections import defaultdict
 
 EMAIL = re.compile(r"Email Address\s+([^\s;,]+@[^\s;,]+)", re.I)
@@ -76,11 +81,14 @@ def main():
             rows.append([ent, ";".join(sorted(actors)), ";".join(sorted(hit)), "email", m, f"OFAC SDN entry {ent}"])
         if actors:
             print(f"  entry {ent}: actor {sorted(actors)} (pseudonyms {sorted(hit)}), e-mails {len(emails)}: {emails}")
-    print(f"CYBER entries: {len(entries)}, with an e-mail: {with_email}, matched to labels: {matched}, "
-          f"e-mail rows: {len(rows)}")
+    print(
+        f"CYBER entries: {len(entries)}, with an e-mail: {with_email}, matched to labels: {matched}, "
+        f"e-mail rows: {len(rows)}"
+    )
     with open(out, "w", encoding="utf-8", newline="") as f:
         csv.writer(f, lineterminator="\n").writerows(
-            [["ent_num", "actor_id", "matched_aliases", "type", "identifier", "source"]] + rows)
+            [["ent_num", "actor_id", "matched_aliases", "type", "identifier", "source"]] + rows
+        )
     print(f"-> {out}")
 
 

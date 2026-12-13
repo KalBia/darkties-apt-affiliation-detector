@@ -7,8 +7,12 @@ For every (scenario, visibility, seeds, method): mean P@10, P@50, P@200 and AUC;
 (mean ± 1.96·sd/√n); power = share of repetitions with p < 0.05 (hypergeometric test) for P@10 and P@50; mean number of
 visible edges inside the group. Check: the method "random" - AUC within 0.5 ± max(CI, 0.02) and power <= 0.12.
 """
-import csv, math, sys
+
+import csv
+import math
+import sys
 from collections import defaultdict
+
 
 def mean_ci(rows, col):
     """Mean of column `col` and the half-width of its 95% interval (1.96·sd/√n)."""
@@ -25,8 +29,10 @@ def main():
         for r in csv.DictReader(open(path, encoding="utf-8")):
             groups[(r["scenario"], r["visibility"], r["seeds"], r["method"])].append(r)
         print(f"\n######## {path}")
-        print(f"{'scen':<7}{'vis':<6}{'seeds':<10}{'method':<24}{'P@10':>6}{'P@50 (95% CI)':>17}{'P@200':>7}{'AUC':>7}"
-              f"{'pow10':>7}{'pow50':>7}{'edges':>7}{'n':>5}")
+        print(
+            f"{'scen':<7}{'vis':<6}{'seeds':<10}{'method':<24}{'P@10':>6}{'P@50 (95% CI)':>17}{'P@200':>7}{'AUC':>7}"
+            f"{'pow10':>7}{'pow50':>7}{'edges':>7}{'n':>5}"
+        )
         warnings = []
         for (sc, vis, sd_set, met), rows in groups.items():
             n = len(rows)
@@ -37,8 +43,10 @@ def main():
             ed, _ = mean_ci(rows, "inner_edges")
             pow10 = sum(float(x["pval10"]) < 0.05 for x in rows) / n
             pow50 = sum(float(x["pval50"]) < 0.05 for x in rows) / n
-            print(f"{sc:<7}{vis:<6}{sd_set:<10}{met:<24}{p10:>6.3f}{p50:>9.3f} ±{e50:.3f}{p200:>7.3f}{auc:>7.3f}"
-                  f"{pow10:>7.2f}{pow50:>7.2f}{ed:>7.0f}{n:>5}")
+            print(
+                f"{sc:<7}{vis:<6}{sd_set:<10}{met:<24}{p10:>6.3f}{p50:>9.3f} ±{e50:.3f}{p200:>7.3f}{auc:>7.3f}"
+                f"{pow10:>7.2f}{pow50:>7.2f}{ed:>7.0f}{n:>5}"
+            )
             if met == "random" and (abs(auc - 0.5) > max(ea, 0.02) or pow10 > 0.12 or pow50 > 0.12):
                 warnings.append(f"{sc} {vis} {sd_set}: AUC {auc:.3f}, pow10 {pow10:.2f}, pow50 {pow50:.2f}")
         print("CHECK of the random ranking:", "OK" if not warnings else "WARNING " + "; ".join(warnings))

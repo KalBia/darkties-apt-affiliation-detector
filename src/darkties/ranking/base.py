@@ -6,6 +6,7 @@ sees the test rows of the fold. A new method (e.g. a team pipeline) subclasses R
 register(); the fold runner (darkties.evaluation.runner) and the reference-ranking command (darkties.ranking.baselines)
 then accept it by name. The built-in methods are registered when darkties.ranking.baselines is imported.
 """
+
 from abc import ABC, abstractmethod
 
 import numpy as np

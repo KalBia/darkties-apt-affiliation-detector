@@ -1,4 +1,5 @@
 """HTTP download with retries, shared by the acquisition modules."""
+
 import time
 import urllib.request
 

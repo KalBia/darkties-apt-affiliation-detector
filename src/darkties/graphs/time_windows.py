@@ -1,11 +1,11 @@
 """Forum reply graphs within a time window (DP 4.2 - interaction graph; needed for E3 - temporal split, E5 -
 transferability). The same rules as the full versions, so without a window the output is identical (regression test in
 tests/test_time_windows.py):
-  (b) darkties.graphs.reply_graph - V -> W when V replies in a thread started by W (Characterizing Eve, DP[18] §4.2, p. 7);
-      thread author = author of the post with the smallest post_seq (tie - smallest rowid), computed from ALL posts of
-      the thread, including those before the window;
-  (a) darkties.graphs.quote_graph - V -> W when V explicitly quotes a post of W (methods post_id and nick_thread), from the ready
-      a7_quotes.csv;
+  (b) darkties.graphs.reply_graph - V -> W when V replies in a thread started by W (Characterizing Eve, DP[18] §4.2,
+      p. 7); thread author = author of the post with the smallest post_seq (tie - smallest rowid), computed from ALL
+      posts of the thread, including those before the window;
+  (a) darkties.graphs.quote_graph - V -> W when V explicitly quotes a post of W (methods post_id and nick_thread), from
+      the ready a7_quotes.csv;
   (ab) sum of the weights of (a) and (b).
 
 Window: an edge is a reply/quote event dated by the replying (quoting) post - the graph gets the events dated within
@@ -14,13 +14,22 @@ a window is set and counted in the report. The choice "event date = reply date, 
 - [Prediction] (a reply in the window to a thread started earlier is an interaction in the window).
 
 Usage:
-    python -I -X utf8 -m darkties.graphs.time_windows --db data/azsecure/azsecure.sqlite --quotes data/azsecure/a7_quotes.csv \
-        --dir data/azsecure/graph_windows/to_2015 [--from 2010] [--to 2015] [--forums antichat,rutor]
+    python -I -X utf8 -m darkties.graphs.time_windows --db data/azsecure/azsecure.sqlite \
+        --quotes data/azsecure/a7_quotes.csv --dir data/azsecure/graph_windows/to_2015 \
+        [--from 2010] [--to 2015] [--forums antichat,rutor]
 
 Writes <dir>/<forum>_eve_b.csv, _eve_a.csv, _eve_ab.csv (source, target, weight) and <dir>/report.txt (parameters,
 counts). No post content.
 """
-import argparse, collections, csv, os, pathlib, sqlite3, sys
+
+import argparse
+import collections
+import csv
+import os
+import pathlib
+import sqlite3
+import sys
+
 import networkx as nx
 
 SKIP_B = {"exetools": "no thread_id", "webkill": "96% single-post threads"}  # as in darkties.graphs.reply_graph (SKIP)
@@ -34,7 +43,7 @@ def in_window(d, start, end):
         return True
     if not d:
         return False
-    return (start is None or start <= d[:len(start)]) and (end is None or d[:len(end)] <= end)
+    return (start is None or start <= d[: len(start)]) and (end is None or d[: len(end)] <= end)
 
 
 def _int(x):
@@ -47,13 +56,17 @@ def _int(x):
 def graph_b(con, forum, start, end, L):
     thread_author = {}
     for tid, author in con.execute(
-            "SELECT p.thread_id, p.author FROM posts p WHERE p.forum=? AND p.rowid = (SELECT r.rowid FROM posts r "
-            "WHERE r.forum=p.forum AND r.thread_id=p.thread_id ORDER BY r.post_seq, r.rowid LIMIT 1)", (forum,)):
+        "SELECT p.thread_id, p.author FROM posts p WHERE p.forum=? AND p.rowid = (SELECT r.rowid FROM posts r "
+        "WHERE r.forum=p.forum AND r.thread_id=p.thread_id ORDER BY r.post_seq, r.rowid LIMIT 1)",
+        (forum,),
+    ):
         thread_author[tid] = author
     G = nx.DiGraph()
     for tid, author, d in con.execute(
-            "SELECT p.thread_id, p.author, (SELECT date_iso FROM dates WHERE rid = p.rowid) FROM posts p "
-            "WHERE p.forum=? AND p.author IS NOT NULL AND p.author<>''", (forum,)):
+        "SELECT p.thread_id, p.author, (SELECT date_iso FROM dates WHERE rid = p.rowid) FROM posts p "
+        "WHERE p.forum=? AND p.author IS NOT NULL AND p.author<>''",
+        (forum,),
+    ):
         L["b_posts"] += 1
         if not in_window(d, start, end):
             L["b_outside_window" if d else "b_undated"] += 1
@@ -72,8 +85,9 @@ def graph_b(con, forum, start, end, L):
 def graph_a(con, rows, forum, start, end, L):
     date = {}
     if start is not None or end is not None:
-        for pid, d in con.execute("SELECT p.post_id, (SELECT date_iso FROM dates WHERE rid = p.rowid) FROM posts p "
-                                  "WHERE p.forum=?", (forum,)):
+        for pid, d in con.execute(
+            "SELECT p.post_id, (SELECT date_iso FROM dates WHERE rid = p.rowid) FROM posts p WHERE p.forum=?", (forum,)
+        ):
             date[_int(pid)] = d
     G = collections.Counter()
     for r in rows:
@@ -102,9 +116,11 @@ def run(db, quotes, folder, start=None, end=None, forums=None):
     for r in csv.DictReader(open(quotes, encoding="utf-8")):
         by_forum[r["forum"]].append(r)
     all_forums = [f for (f,) in con.execute("SELECT DISTINCT forum FROM posts ORDER BY forum")]
-    report = [f"window: from {start or '—'} to {end or '—'} (inclusive, ISO prefixes); db {os.path.basename(db)}; "
-              f"quotes {os.path.basename(quotes)}"]
-    for forum in (forums or all_forums):
+    report = [
+        f"window: from {start or '—'} to {end or '—'} (inclusive, ISO prefixes); db {os.path.basename(db)}; "
+        f"quotes {os.path.basename(quotes)}"
+    ]
+    for forum in forums or all_forums:
         if forum not in all_forums:
             raise SystemExit(f"unknown forum: {forum}")
         L = collections.Counter()
@@ -116,16 +132,21 @@ def run(db, quotes, folder, start=None, end=None, forums=None):
         a = graph_a(con, by_forum.get(forum, ()), forum, start, end, L)
         write_edges(os.path.join(folder, f"{forum}_eve_a.csv"), [(u, v, n) for (u, v), n in a])
         ab = collections.Counter(dict(a))
-        for u, v, n in (b or ()):
+        for u, v, n in b or ():
             ab[(u, v)] += n
         write_edges(os.path.join(folder, f"{forum}_eve_ab.csv"), [(u, v, n) for (u, v), n in sorted(ab.items())])
         nodes = {x for p in ab for x in p}
         report.append(
-            f"{forum}: " + (f"(b) skipped ({SKIP_B[forum]})" if b is None else
-                            f"(b) posts {L['b_posts']}, outside the window {L['b_outside_window']}, undated {L['b_undated']}, "
-                            f"authors in the window {len(L['b_authors'])}, edges {len(b)}")
+            f"{forum}: "
+            + (
+                f"(b) skipped ({SKIP_B[forum]})"
+                if b is None
+                else f"(b) posts {L['b_posts']}, outside the window {L['b_outside_window']}, undated {L['b_undated']}, "
+                f"authors in the window {len(L['b_authors'])}, edges {len(b)}"
+            )
             + f"; (a) quotes in the full graph {L['a_quotes']}, outside the window {L['a_outside_window']}, "
-              f"undated {L['a_undated']}, edges {len(a)}; (ab) edges {len(ab)}, nodes {len(nodes)}")
+            f"undated {L['a_undated']}, edges {len(a)}; (ab) edges {len(ab)}, nodes {len(nodes)}"
+        )
     con.close()
     text = "\n".join(report)
     open(os.path.join(folder, "report.txt"), "w", encoding="utf-8").write(text + "\n")

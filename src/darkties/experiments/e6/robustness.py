@@ -5,7 +5,10 @@ Input: files from darkties.experiments.e6.injection - the base (random mapping, 
 "activity" (mapping by degree quantiles) and "role" (visibility rp*/rm* depending on the position in the group).
 
 Usage:
-    python -I -X utf8 -m darkties.experiments.e6.robustness data/conti/e6_robustness.txt --base data/conti/e6_rutor_v2.csv data/conti/e6_antichat_v2.csv --variants data/conti/e6_rutor_activity.csv data/conti/e6_antichat_activity.csv data/conti/e6_rutor_role.csv data/conti/e6_antichat_role.csv
+    python -I -X utf8 -m darkties.experiments.e6.robustness data/conti/e6_robustness.txt \
+        --base data/conti/e6_rutor_v2.csv data/conti/e6_antichat_v2.csv \
+        --variants data/conti/e6_rutor_activity.csv data/conti/e6_antichat_activity.csv \
+        data/conti/e6_rutor_role.csv data/conti/e6_antichat_role.csv
 
 Analyses (fixed BEFORE looking at the variant results, 2026-11-28; C7):
   W1. Level: mean P@50 (and P@10) of the methods ppr_0.5, ppr_0.85_by_degree, shortest_path, degree for the seeds
@@ -18,13 +21,17 @@ Analyses (fixed BEFORE looking at the variant results, 2026-11-28; C7):
   W3. Degree artefact (lesson 32): in how many configurations the mean P@50 of the baseline "degree" >= ppr_0.5.
   W4. Seed quality: Spearman(seed degree in Conti, P@50) for 1 random seed, scenario "whole", ppr_0.5.
 """
-import csv, os, sys
+
+import csv
+import os
+import sys
 from collections import defaultdict
+
 import numpy as np
 from scipy.stats import spearmanr
 
 from darkties.common.stats import holm
-from darkties.experiments.e6.analysis import perm_test, SEED
+from darkties.experiments.e6.analysis import SEED, perm_test
 
 METHODS = ["ppr_0.5", "ppr_0.85_by_degree", "shortest_path", "degree"]
 SEED_SETS = [("whole", "rand5"), ("whole", "doj_role4"), ("whole", "doj10"), ("rand30", "rand5")]
@@ -57,8 +64,8 @@ def means(rows):
 def main():
     out_path = sys.argv[1]
     a = sys.argv[2:]
-    base = a[a.index("--base") + 1:a.index("--variants")]
-    variants = a[a.index("--variants") + 1:]
+    base = a[a.index("--base") + 1 : a.index("--variants")]
+    variants = a[a.index("--variants") + 1 :]
     out = open(out_path, "w", encoding="utf-8")
 
     def log(*x):
@@ -88,7 +95,9 @@ def main():
         # W2 - paired comparison
         idx = defaultdict(dict)
         for r in rows:
-            idx[(r["scenario"], r["visibility"], r["seeds"])].setdefault(r["method"], {})[int(r["rep"])] = float(r["p50"])
+            idx[(r["scenario"], r["visibility"], r["seeds"])].setdefault(r["method"], {})[int(r["rep"])] = float(
+                r["p50"]
+            )
         for cfg, m in idx.items():
             for met in ("ppr_0.5", "ppr_0.85_by_degree"):
                 rep = sorted(set(m[met]) & set(m["shortest_path"]))
@@ -99,16 +108,18 @@ def main():
     log(f"\n## W2. PPR vs shortest path - paired difference in P@50, Holm over {len(tests)} tests (family: variants)")
     for met in ("ppr_0.5", "ppr_0.85_by_degree"):
         for p in variants:
-            sel = [(t, q) for t, q in zip(tests, adj) if t[4] == met and t[0] == name(p)]
+            sel = [(t, q) for t, q in zip(tests, adj, strict=True) if t[4] == met and t[0] == name(p)]
             better = sum(1 for t, q in sel if q < 0.05 and t[5] > 0)
             worse = sum(1 for t, q in sel if q < 0.05 and t[5] < 0)
-            log(f"{met:<24}{name(p):<24} better {better}/{len(sel)}, worse {worse}/{len(sel)}, "
-                f"median difference {np.median([t[5] for t, _ in sel]):+.3f}")
+            log(
+                f"{met:<24}{name(p):<24} better {better}/{len(sel)}, worse {worse}/{len(sel)}, "
+                f"median difference {np.median([t[5] for t, _ in sel]):+.3f}"
+            )
             for t, q in sel:
                 if q < 0.05 and t[5] < 0:
                     log(f"   WORSE: {t[1]} {t[2]} {t[3]}: difference {t[5]:+.3f}, p_Holm {q:.3g}")
 
-    log("\n## W3. Degree artefact: configurations in which P@50 of \"degree\" >= ppr_0.5")
+    log('\n## W3. Degree artefact: configurations in which P@50 of "degree" >= ppr_0.5')
     for p in variants:
         sel = [x for x in art if x[0] == name(p)]
         bad = [x for x in sel if x[4]]
@@ -116,7 +127,7 @@ def main():
         for x in bad:
             log(f"   {x[1]} {x[2]} {x[3]}: degree {x[5]:.2f} vs ppr_0.5 {x[6]:.2f}")
 
-    log("\n## W4. Seed quality: Spearman(seed degree in Conti, P@50), 1 random seed, \"whole\", ppr_0.5")
+    log('\n## W4. Seed quality: Spearman(seed degree in Conti, P@50), 1 random seed, "whole", ppr_0.5')
     for p in base + variants:
         rows = [r for r in read(p) if r["scenario"] == "whole" and r["seeds"] == "rand1" and r["method"] == "ppr_0.5"]
         for vis in sorted({r["visibility"] for r in rows}):

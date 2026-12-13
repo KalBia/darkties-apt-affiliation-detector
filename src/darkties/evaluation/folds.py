@@ -1,7 +1,8 @@
 """Fold generator: splits labels into seeds and test — evaluation protocol v0 (docs/evaluation_protocol.md §3–5).
 
-Step 1 of 3: generator (this script, once, before any result) → method (darkties.ranking.baselines or a team pipeline; gets
-only the seeds) → runner (darkties.evaluation.runner). Folds are frozen together with protocol v1 (manifest with checksums).
+Step 1 of 3: generator (this script, once, before any result) → method (darkties.ranking.baselines or a team
+pipeline; gets only the seeds) → runner (darkties.evaluation.runner). Folds are frozen together with protocol v1
+(manifest with checksums).
 
 INPUTS
   --labels      seeds_v0.csv from darkties.labels.seeds (validated labels: nick, actor_id, group_id, level, tier,
@@ -61,7 +62,17 @@ Usage:
         --groups data/seeds/labels_groups.csv --matches inputs/persona_matches.csv
         --population-graph antichat=data/azsecure/graphs/antichat_eve_b.csv --out data/folds [--unit attck]
 """
-import argparse, csv, hashlib, itertools, json, math, os, re, sys
+
+import argparse
+import csv
+import hashlib
+import itertools
+import json
+import math
+import os
+import re
+import sys
+
 import numpy as np
 
 from darkties.common.io import fail, sha256_file
@@ -175,13 +186,19 @@ def validate(folds, unit_blocks, loo_schemes=("loo",)):
 def fold_rows(fid, scheme, blocks, seed_b, test_b, excl):
     out = []
     for b in sorted(seed_b):
-        out += [dict(fold_id=fid, scheme=scheme, persona=p, role="seed", block=b, seed_blocks=len(seed_b))
-                for p in sorted(blocks[b]["personas"])]
+        out += [
+            dict(fold_id=fid, scheme=scheme, persona=p, role="seed", block=b, seed_blocks=len(seed_b))
+            for p in sorted(blocks[b]["personas"])
+        ]
     for b in sorted(test_b):
-        out += [dict(fold_id=fid, scheme=scheme, persona=p, role="test", block=b, seed_blocks=len(seed_b))
-                for p in sorted(blocks[b]["personas"])]
-    out += [dict(fold_id=fid, scheme=scheme, persona=p, role="excluded", block="", seed_blocks=len(seed_b))
-            for p in sorted(excl)]
+        out += [
+            dict(fold_id=fid, scheme=scheme, persona=p, role="test", block=b, seed_blocks=len(seed_b))
+            for p in sorted(blocks[b]["personas"])
+        ]
+    out += [
+        dict(fold_id=fid, scheme=scheme, persona=p, role="excluded", block="", seed_blocks=len(seed_b))
+        for p in sorted(excl)
+    ]
     return out
 
 
@@ -219,10 +236,9 @@ def build_unit(blocks, excl_fixed, unlabelled_population, rng, a):
                         if c not in seen:
                             seen.add(c)
                             choices.append({others[i] for i in c})
-                for l, z in enumerate(choices, start=1):
+                for ci, z in enumerate(choices, start=1):
                     unused = set().union(*(blocks[x]["personas"] for x in others if x not in z))
-                    folds += fold_rows(f"curve_{b}_s{s}_l{l:02d}", "curve", blocks, z, {b},
-                                       excl_fixed | unused)
+                    folds += fold_rows(f"curve_{b}_s{s}_l{ci:02d}", "curve", blocks, z, {b}, excl_fixed | unused)
                     n += 1
         info["curve"] = n
     if "evidence" in sch:
@@ -260,8 +276,8 @@ def build_unit(blocks, excl_fixed, unlabelled_population, rng, a):
         for r in range(1, a.null + 1):
             draw = rng.choice(len(pool), sum(sizes), replace=False)
             zb, pos = {}, 0
-            for b, n in zip(ids, sizes):
-                zb[b] = {"personas": {pool[i] for i in draw[pos:pos + n]}}
+            for b, n in zip(ids, sizes, strict=True):
+                zb[b] = {"personas": {pool[i] for i in draw[pos : pos + n]}}
                 pos += n
             for b in ids:
                 null += fold_rows(f"null{r:04d}_{b}", "null", zb, set(ids) - {b}, {b}, excl_z)
@@ -317,21 +333,25 @@ def main(argv=None):
         for g in groups.values():
             g.setdefault("category", "apt")  # no column = backward compatibility
             if g["category"] not in CATEGORIES:
-                raise ValidationError(f"groups: {g['group_id']}: category {g['category']!r} not in {sorted(CATEGORIES)}")
+                raise ValidationError(
+                    f"groups: {g['group_id']}: category {g['category']!r} not in {sorted(CATEGORIES)}"
+                )
         for w in lab:
             if w["group_id"] not in groups:
                 raise ValidationError(f"labels: unknown group_id {w['group_id']!r}")
-        if a.unit == "attck":
-            key = lambda g: groups[g]["attck"] or g
-        elif a.unit == "class":
-            key = lambda g: CLASS_UNIT
-        else:
-            key = lambda g: g
+
+        def key(g):
+            """Unit of the group g: its ATT&CK identifier (or g), the single class unit, or g itself."""
+            if a.unit == "attck":
+                return groups[g]["attck"] or g
+            if a.unit == "class":
+                return CLASS_UNIT
+            return g
 
         def qualifies(w):
             gr = groups[w["group_id"]]
             level = "L2" if gr["category"] == "collaboration" else w["level"]
-            return (w["tier"] in tiers and level in levels and gr["type"] in types and gr["category"] in categories)
+            return w["tier"] in tiers and level in levels and gr["type"] in types and gr["category"] in categories
 
         nick_act, act_gr, act_lab = {}, {}, {}
         for w in lab:
@@ -402,15 +422,22 @@ def main(argv=None):
                         continue
                     rows = [w for x in act for w in act_lab[x]]
                     blocks[f"b{len(blocks) + 1:02d}"] = {
-                        "personas": pers, "actors": sorted(act),
+                        "personas": pers,
+                        "actors": sorted(act),
                         "groups": {w["group_id"] for w in rows if qualifies(w) and key(w["group_id"]) == g},
                         "tier": "gold" if any(w["tier"] == "gold" for w in rows) else "silver",
                         "evidence": {evidence_type(w["source"]) for w in rows},
-                        "documents": {document_id(w["source"]) for w in rows}}
+                        "documents": {document_id(w["source"]) for w in rows},
+                    }
                 if len(blocks) < a.min_blocks:
-                    rejected.append({"unit": name, "reason": f"blocks {len(blocks)} < {a.min_blocks}",
-                                     "ambiguous_blocks": ambiguous,
-                                     "block_groups": sorted(set().union(set(), *(b["groups"] for b in blocks.values())))})
+                    rejected.append(
+                        {
+                            "unit": name,
+                            "reason": f"blocks {len(blocks)} < {a.min_blocks}",
+                            "ambiguous_blocks": ambiguous,
+                            "block_groups": sorted(set().union(set(), *(b["groups"] for b in blocks.values()))),
+                        }
+                    )
                     continue
                 used = set().union(*(b["personas"] for b in blocks.values()))
                 excl = set(labelled.get(forum, ())) - used
@@ -422,11 +449,18 @@ def main(argv=None):
                     reps.setdefault(w["fold_id"].split("_")[0], []).append(w)
                 for ws in reps.values():
                     validate(ws, list(blocks), loo_schemes=("null",))
-                units[name] = {"forum": forum, "group": g, "blocks": len(blocks),
-                               "block_groups": sorted(set().union(*(b["groups"] for b in blocks.values()))),
-                               "positive_personas": len(used), "excluded": len(excl),
-                               "population": len(pop), "added_to_population": len(added & pop),
-                               "ambiguous_blocks": ambiguous, "folds": info}
+                units[name] = {
+                    "forum": forum,
+                    "group": g,
+                    "blocks": len(blocks),
+                    "block_groups": sorted(set().union(*(b["groups"] for b in blocks.values()))),
+                    "positive_personas": len(used),
+                    "excluded": len(excl),
+                    "population": len(pop),
+                    "added_to_population": len(added & pop),
+                    "ambiguous_blocks": ambiguous,
+                    "folds": info,
+                }
                 files[name] = (folds, null, sorted(pop), blocks)
     except ValidationError as e:
         fail(str(e))
@@ -439,28 +473,46 @@ def main(argv=None):
         if null:
             write_csv(os.path.join(d, "folds_null.csv"), FOLD_FIELDS, null)
         write_csv(os.path.join(d, "population.csv"), ["persona"], [{"persona": p} for p in pop])
-        write_csv(os.path.join(d, "blocks.csv"),
-                  ["block", "persona", "actors", "groups", "tier", "evidence", "documents"],
-                  [{"block": b, "persona": p, "actors": "|".join(v["actors"]), "groups": "|".join(sorted(v["groups"])),
+        write_csv(
+            os.path.join(d, "blocks.csv"),
+            ["block", "persona", "actors", "groups", "tier", "evidence", "documents"],
+            [
+                {
+                    "block": b,
+                    "persona": p,
+                    "actors": "|".join(v["actors"]),
+                    "groups": "|".join(sorted(v["groups"])),
                     "tier": v["tier"],
-                    "evidence": "|".join(sorted(v["evidence"])), "documents": "|".join(sorted(v["documents"]))}
-                   for b, v in sorted(blocks.items()) for p in sorted(v["personas"])])
+                    "evidence": "|".join(sorted(v["evidence"])),
+                    "documents": "|".join(sorted(v["documents"])),
+                }
+                for b, v in sorted(blocks.items())
+                for p in sorted(v["personas"])
+            ],
+        )
         for f in ["folds.csv", "population.csv", "blocks.csv"] + (["folds_null.csv"] if null else []):
             units[name].setdefault("sha256", {})[f] = sha256_file(os.path.join(d, f))
-    manifest = {"parameters": {k: v for k, v in vars(a).items() if k not in ("out",)},
-                "inputs_sha256": inputs,
-                "script_sha256": sha256_file(os.path.abspath(__file__)),
-                "units": units, "rejected": rejected}
+    manifest = {
+        "parameters": {k: v for k, v in vars(a).items() if k not in ("out",)},
+        "inputs_sha256": inputs,
+        "script_sha256": sha256_file(os.path.abspath(__file__)),
+        "units": units,
+        "rejected": rejected,
+    }
     with open(os.path.join(a.out, "manifest.json"), "w", encoding="utf-8") as f:
         json.dump(manifest, f, ensure_ascii=False, indent=1, sort_keys=True)
     print(f"units: {len(units)}; rejected: {len(rejected)}")
     for n, j in sorted(units.items()):
-        print(f"  {n}: blocks {j['blocks']}, positive personas {j['positive_personas']}, population {j['population']},"
-              f" groups {j['block_groups']}, folds {j['folds']}")
+        print(
+            f"  {n}: blocks {j['blocks']}, positive personas {j['positive_personas']}, population {j['population']},"
+            f" groups {j['block_groups']}, folds {j['folds']}"
+        )
     for o in rejected:
-        print(f"  rejected {o['unit']}: {o['reason']}" +
-              (f"; groups {o['block_groups']}" if o["block_groups"] else "") +
-              (f"; ambiguous {o['ambiguous_blocks']}" if o["ambiguous_blocks"] else ""))
+        print(
+            f"  rejected {o['unit']}: {o['reason']}"
+            + (f"; groups {o['block_groups']}" if o["block_groups"] else "")
+            + (f"; ambiguous {o['ambiguous_blocks']}" if o["ambiguous_blocks"] else "")
+        )
     return 0
 
 

@@ -1,36 +1,101 @@
 """Sweep of DOJ press releases (official API) for forum nicknames.
 Usage: python -I -X utf8 -m darkties.acquisition.doj_press_releases <output_dir>
 Writes: doj_raw.json (all releases), doj_candidates.json and doj_candidates.md (with a forum + a pseudonym)."""
-import json, os, re, sys, time, urllib.parse, urllib.request
+
+import json
+import os
+import re
+import sys
+import time
+import urllib.parse
+import urllib.request
 from html import unescape
 
 from darkties.common.download import USER_AGENT
 
-KEYWORDS = ["hack", "ransomware", "malware", "cybercriminal", "botnet", "dark web", "darknet", "carding",
-            "forum", "cyber", "computer intrusion", "stolen data", "credentials", "marketplace", "access broker"]
+KEYWORDS = [
+    "hack",
+    "ransomware",
+    "malware",
+    "cybercriminal",
+    "botnet",
+    "dark web",
+    "darknet",
+    "carding",
+    "forum",
+    "cyber",
+    "computer intrusion",
+    "stolen data",
+    "credentials",
+    "marketplace",
+    "access broker",
+]
 API = "https://www.justice.gov/api/v1/press_releases.json?"
 PAGESIZE = 50
 
-FORUMS = ["Exploit", "XSS", "RAMP", "BreachForums", "Breach Forums", "RaidForums", "Raid Forums", "Hack Forums",
-          "HackForums", "Verified", "Mazafaka", "Maza", "Club2Card", "Altenen", "fuckav", "Omerta", "Sniff3r", "L33t",
-          "Infraud", "CardingMafia", "Cracked", "Nulled", "Dread", "Genesis Market", "Carder.su", "CarderPlanet",
-          "DirectConnection", "Darkode", "Lolzteam", "WWH-Club", "Antichat", "Damagelab", "BHF", "Joker's Stash",
-          "Hydra", "Empire Market", "AlphaBay", "Hansa", "Wall Street Market"]
+FORUMS = [
+    "Exploit",
+    "XSS",
+    "RAMP",
+    "BreachForums",
+    "Breach Forums",
+    "RaidForums",
+    "Raid Forums",
+    "Hack Forums",
+    "HackForums",
+    "Verified",
+    "Mazafaka",
+    "Maza",
+    "Club2Card",
+    "Altenen",
+    "fuckav",
+    "Omerta",
+    "Sniff3r",
+    "L33t",
+    "Infraud",
+    "CardingMafia",
+    "Cracked",
+    "Nulled",
+    "Dread",
+    "Genesis Market",
+    "Carder.su",
+    "CarderPlanet",
+    "DirectConnection",
+    "Darkode",
+    "Lolzteam",
+    "WWH-Club",
+    "Antichat",
+    "Damagelab",
+    "BHF",
+    "Joker's Stash",
+    "Hydra",
+    "Empire Market",
+    "AlphaBay",
+    "Hansa",
+    "Wall Street Market",
+]
 FORUM_RE = re.compile(r"\b(" + "|".join(re.escape(f) for f in FORUMS) + r")\b", re.I)
-FORUM_WORD = re.compile(r"\b(online|criminal|cybercrim\w*|hack\w*|underground|dark ?web|russian[- ]language)\s+forums?\b", re.I)
+FORUM_WORD = re.compile(
+    r"\b(online|criminal|cybercrim\w*|hack\w*|underground|dark ?web|russian[- ]language)\s+forums?\b", re.I
+)
 ALIAS_RE = re.compile(
     r"(?:a/k/a|aka|also known as|known online as|online (?:moniker|alias|persona|handle|nickname)s?|moniker|"
-    r"under the (?:alias|name|moniker|handle)|username|user name|handle|nickname)\s*,?\s*(?:of\s+)?[“\"']([^”\"']{2,40})[”\"']",
-    re.I)
-STATE_RE = re.compile(r"\b(GRU|FSB|SVR|Ministry of State Security|MSS|People's Liberation Army|PLA Unit|Unit \d{5}|"
-                      r"North Korea\w*|DPRK|Reconnaissance General Bureau|IRGC|Islamic Revolutionary Guard|"
-                      r"state[- ]sponsored|on behalf of the (?:government|Russian|Chinese|Iranian)|intelligence service|espionage)\b", re.I)
+    r"under the (?:alias|name|moniker|handle)|username|user name|handle|nickname)"
+    r"\s*,?\s*(?:of\s+)?[“\"']([^”\"']{2,40})[”\"']",
+    re.I,
+)
+STATE_RE = re.compile(
+    r"\b(GRU|FSB|SVR|Ministry of State Security|MSS|People's Liberation Army|PLA Unit|Unit \d{5}|"
+    r"North Korea\w*|DPRK|Reconnaissance General Bureau|IRGC|Islamic Revolutionary Guard|"
+    r"state[- ]sponsored|on behalf of the (?:government|Russian|Chinese|Iranian)|intelligence service|espionage)\b",
+    re.I,
+)
 
 
 def fetch(kw, page):
     url = API + urllib.parse.urlencode({"parameters[title]": kw, "pagesize": PAGESIZE, "page": page})
     req = urllib.request.Request(url, headers=USER_AGENT)
-    for attempt in range(3):
+    for _attempt in range(3):
         try:
             with urllib.request.urlopen(req, timeout=90) as r:
                 return json.load(r)
@@ -64,8 +129,10 @@ def main():
     cands = []
     for p in releases.values():
         body = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", unescape(p.get("body") or "")))
-        forums = sorted({m.group(1) for m in FORUM_RE.finditer(body)} | {m.group(0) for m in FORUM_WORD.finditer(body)},
-                        key=str.lower)
+        forums = sorted(
+            {m.group(1) for m in FORUM_RE.finditer(body)} | {m.group(0) for m in FORUM_WORD.finditer(body)},
+            key=str.lower,
+        )
         aliases = sorted({m.group(1).strip() for m in ALIAS_RE.finditer(body)})
         if not forums or not aliases:
             continue
@@ -77,17 +144,28 @@ def main():
             snippets.append(body[s:e])
             if len(snippets) >= 3:
                 break
-        cands.append({"date": date, "title": p.get("title"), "url": p.get("url"), "forums": forums,
-                      "aliases": aliases, "state_markers": state, "snippets": snippets})
+        cands.append(
+            {
+                "date": date,
+                "title": p.get("title"),
+                "url": p.get("url"),
+                "forums": forums,
+                "aliases": aliases,
+                "state_markers": state,
+                "snippets": snippets,
+            }
+        )
 
     cands.sort(key=lambda c: c["date"])
     with open(f"{out}/doj_candidates.json", "w", encoding="utf-8") as f:
         json.dump(cands, f, ensure_ascii=False, indent=1)
     with open(f"{out}/doj_candidates.md", "w", encoding="utf-8") as f:
         for c in cands:
-            f.write(f"## {c['date']} | {c['title']}\n{c['url']}\n- forums: {', '.join(c['forums'])}\n"
-                    f"- pseudonyms: {', '.join(c['aliases'])}\n"
-                    f"- state markers: {', '.join(c['state_markers']) or '—'}\n\n")
+            f.write(
+                f"## {c['date']} | {c['title']}\n{c['url']}\n- forums: {', '.join(c['forums'])}\n"
+                f"- pseudonyms: {', '.join(c['aliases'])}\n"
+                f"- state markers: {', '.join(c['state_markers']) or '—'}\n\n"
+            )
     print(f"\nReleases: {len(releases)}; candidates (forum + pseudonym): {len(cands)}")
     print(f"with state markers: {sum(1 for c in cands if c['state_markers'])}")
 

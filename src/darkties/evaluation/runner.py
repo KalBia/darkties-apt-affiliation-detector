@@ -1,8 +1,8 @@
 """Fold evaluation runner — evaluation protocol v0 (docs/evaluation_protocol.md §1, §4–9); step 3 of 3.
 
-Reads folds (darkties.evaluation.folds) and method rankings (`<rankings>/<method>/<unit>/<fold_id>.csv`, `persona,score`),
-computes the pooled result and the tests. A missing ranking file for any evaluated fold = error (exit code 2): a
-method cannot skip hard folds.
+Reads folds (darkties.evaluation.folds) and method rankings (`<rankings>/<method>/<unit>/<fold_id>.csv`,
+`persona,score`), computes the pooled result and the tests. A missing ranking file for any evaluated fold = error
+(exit code 2): a method cannot skip hard folds.
 
 METRICS per test persona in its fold. Evaluated population = forum population − seeds − excluded personas.
 Ties = expected value over a random order of the tie (McSherry and Najork, ECIR 2008).
@@ -46,16 +46,23 @@ Usage:
         [--null-method ppr0.5] [--per-block blocks.csv]
 Output: JSON with aggregates (no persona names); --per-block: values per block (actor_id, no content) — local only.
 """
-import argparse, csv, json, math, os, sys
+
+import argparse
+import csv
+import json
+import math
+import os
+import sys
 from collections import Counter, defaultdict
+
 import numpy as np
 from scipy.sparse.csgraph import connected_components
 from scipy.stats import rankdata
 
 from darkties.common.io import fail
 from darkties.common.stats import holm
-from darkties.evaluation.metrics import match, balance
-from darkties.ranking.baselines import METHODS, read_folds, rank, fold_seed
+from darkties.evaluation.metrics import balance, match
+from darkties.ranking.baselines import METHODS, fold_seed, rank, read_folds
 from darkties.ranking.graph import load_graphs
 
 SEED = 2026
@@ -175,9 +182,14 @@ def conditional_test(rows, folds, metrics, nperm, seed):
         drawn = draw_without_replacement(rng, P.n, len(idx), nperm)
         for mi, m in enumerate(metrics):
             perm[:, mi] += P.arr[m][drawn] @ w[idx]
-    return {m: {"value": float(obs[mi]),
-                "p_conditional": (1 + int((perm[:, mi] >= obs[mi] - 1e-12).sum())) / (nperm + 1),
-                "random_mean": float(perm[:, mi].mean())} for mi, m in enumerate(metrics)}
+    return {
+        m: {
+            "value": float(obs[mi]),
+            "p_conditional": (1 + int((perm[:, mi] >= obs[mi] - 1e-12).sum())) / (nperm + 1),
+            "random_mean": float(perm[:, mi].mean()),
+        }
+        for mi, m in enumerate(metrics)
+    }
 
 
 def block_values(rows, m):
@@ -200,7 +212,7 @@ def evaluation_noise(rows, folds, metrics, f, nperm, seed):
         remove = set()
         for u in sorted({u for u, _ in bv}):
             bl = sorted((b for uu, b in bv if uu == u), key=lambda b: (-bv[(u, b)], b))
-            remove |= {(u, b) for b in bl[:math.ceil(f * len(bl) - 1e-9)]}
+            remove |= {(u, b) for b in bl[: math.ceil(f * len(bl) - 1e-9)]}
         rest = [r for r in rows if (r["u"], r["b"]) not in remove]
         entry = {"removed_blocks": len(remove), "blocks_before": len(bv)}
         if rest:
@@ -210,7 +222,8 @@ def evaluation_noise(rows, folds, metrics, f, nperm, seed):
 
 
 def comparisons(method_blocks, nperm, seed):
-    """method_blocks: {method: {(u, b): value}} → list of pairwise comparisons with two-sided p (sign flips) and Holm."""
+    """method_blocks: {method: {(u, b): value}} → list of pairwise comparisons with two-sided p (sign flips) and
+    Holm."""
     met = sorted(method_blocks)
     keys = sorted(set.intersection(*(set(v) for v in method_blocks.values()))) if met else []
     if len(met) < 2 or not keys:
@@ -221,13 +234,20 @@ def comparisons(method_blocks, nperm, seed):
     signs = rng.choice([-1.0, 1.0], size=(nperm, len(keys)))
     out = []
     for i, a in enumerate(met):
-        for b in met[i + 1:]:
+        for b in met[i + 1 :]:
             d = np.array([method_blocks[a][k] - method_blocks[b][k] for k in keys])
             obs = float(w @ d)
             pr = (signs * d) @ w
-            out.append({"a": a, "b": b, "diff_a_minus_b": obs, "blocks": len(keys),
-                        "p_two_sided": (1 + int((np.abs(pr) >= abs(obs) - 1e-12).sum())) / (nperm + 1)})
-    for o, h in zip(out, holm([o["p_two_sided"] for o in out])):
+            out.append(
+                {
+                    "a": a,
+                    "b": b,
+                    "diff_a_minus_b": obs,
+                    "blocks": len(keys),
+                    "p_two_sided": (1 + int((np.abs(pr) >= abs(obs) - 1e-12).sum())) / (nperm + 1),
+                }
+            )
+    for o, h in zip(out, holm([o["p_two_sided"] for o in out]), strict=True):
         o["p_holm"] = h
     return out
 
@@ -247,8 +267,7 @@ class Structure:
         t = G.idx.get(persona)
         reach = t is not None and any(self.comp[t] == self.comp[i] for i in zi)
         adj = t is not None and bool(zi) and G.A[t, zi].nnz > 0
-        return {"seed_centrality": terc, "reachable": "yes" if reach else "no",
-                "tie_to_seed": "yes" if adj else "no"}
+        return {"seed_centrality": terc, "reachable": "yes" if reach else "no", "tie_to_seed": "yes" if adj else "no"}
 
 
 def main(argv=None):
@@ -297,10 +316,18 @@ def evaluate(argv=None, provider=None, graphs=None):
     elif provider is not None:
         fail("--methods required with in-memory rankings")
     else:
-        methods = sorted(d for d in os.listdir(a.rankings) if os.path.isdir(os.path.join(a.rankings, d))) \
-            if os.path.isdir(a.rankings) else []
-    result = {"parameters": {k: v for k, v in vars(a).items()}, "folds_manifest": man.get("parameters"),
-              "units": len(units), "rejected_units": len(man.get("rejected", [])), "methods": {}}
+        methods = (
+            sorted(d for d in os.listdir(a.rankings) if os.path.isdir(os.path.join(a.rankings, d)))
+            if os.path.isdir(a.rankings)
+            else []
+        )
+    result = {
+        "parameters": {k: v for k, v in vars(a).items()},
+        "folds_manifest": man.get("parameters"),
+        "units": len(units),
+        "rejected_units": len(man.get("rejected", [])),
+        "methods": {},
+    }
     if not units or not methods:
         result["note"] = "no units meet the protocol's conditions" if not units else "no methods"
         if a.out:
@@ -371,8 +398,10 @@ def evaluate(argv=None, provider=None, graphs=None):
             if zs:
                 Xall = np.vstack([np.array(Xp), np.array(list(pool.values())), np.array(Xd)])
                 npz, npl = len(Xp), len(pool)
-                sets_ = [(i, np.arange(npz + npl + i * a.per_positive, npz + npl + (i + 1) * a.per_positive))
-                         for i in range(npz)]
+                sets_ = [
+                    (i, np.arange(npz + npl + i * a.per_positive, npz + npl + (i + 1) * a.per_positive))
+                    for i in range(npz)
+                ]
                 bal[s] = balance(Xall, list(range(npz)), list(range(npz, npz + npl)), sets_, cols)
 
     all_blocks = defaultdict(dict)  # (scheme, metric) → {method: {(u, b): v}}
@@ -398,8 +427,9 @@ def evaluate(argv=None, provider=None, graphs=None):
                 for j, (p, b, i) in enumerate(P.test):
                     x = {mm: float(P.arr[mm][i]) for mm in metrics}
                     x.update({fpn: v[j] for fpn, v in P.fp.items()})
-                    rows_s[d["scheme"]].append({"u": u, "f": fid, "b": b, "p": p, "x": x,
-                                                "s": d["seed_blocks"], "w": strata[(u, fid, p)]})
+                    rows_s[d["scheme"]].append(
+                        {"u": u, "f": fid, "b": b, "p": p, "x": x, "s": d["seed_blocks"], "w": strata[(u, fid, p)]}
+                    )
         if missing:
             fail(f"method {m}: {len(missing)} ranking files missing, e.g. {missing[0]}")
         for s in schemes:
@@ -407,8 +437,12 @@ def evaluate(argv=None, provider=None, graphs=None):
             if not ws:
                 continue
             mx = metrics + [f"R@FP{b}" for b in fp_list]
-            ent = {"rows": len(ws), "blocks": len({(r["u"], r["b"]) for r in ws}),
-                   "units": len({r["u"] for r in ws}), "descriptive": describe(ws, mx)}
+            ent = {
+                "rows": len(ws),
+                "blocks": len({(r["u"], r["b"]) for r in ws}),
+                "units": len({r["u"] for r in ws}),
+                "descriptive": describe(ws, mx),
+            }
             if s in WITH_TEST:
                 ent["conditional_test"] = conditional_test(ws, flds, metrics, a.perm, SEED)
                 ent["worst_case_noise"] = {str(f): evaluation_noise(ws, flds, metrics, f, a.perm, SEED) for f in noises}
@@ -416,49 +450,77 @@ def evaluate(argv=None, provider=None, graphs=None):
                     all_blocks[(s, mm)][m] = block_values(ws, mm)
                 if s in msets and msets[s]:
                     zs = [z for z in msets[s] if (z[0], z[1]) in flds]
-                    pseudo = [{"u": u, "b": next(b for p, b, _ in flds[(u, fid)].test if p == pp)}
-                              for u, fid, pp, _ in zs]
+                    pseudo = [
+                        {"u": u, "b": next(b for p, b, _ in flds[(u, fid)].test if p == pp)} for u, fid, pp, _ in zs
+                    ]
                     w = weights(pseudo)
-                    S = np.array([[flds[(u, fid)].score(pp), *[flds[(u, fid)].score(q) for q in neg]]
-                                  for u, fid, pp, neg in zs])
+                    S = np.array(
+                        [[flds[(u, fid)].score(pp), *[flds[(u, fid)].score(q) for q in neg]] for u, fid, pp, neg in zs]
+                    )
                     c = S.shape[1] - 1
-                    F = ((S[:, :, None] > S[:, None, :]).sum(2) + 0.5 * ((S[:, :, None] == S[:, None, :]).sum(2) - 1)) / c
+                    F = (
+                        (S[:, :, None] > S[:, None, :]).sum(2) + 0.5 * ((S[:, :, None] == S[:, None, :]).sum(2) - 1)
+                    ) / c
                     obs = float(w @ F[:, 0])
                     rng = np.random.default_rng(SEED + 1)
                     pr = F[np.arange(len(zs)), rng.integers(0, c + 1, size=(a.perm, len(zs)))] @ w
-                    ent["matched"] = {"sets": len(zs), "negatives_per_positive": c, "value": obs,
-                                      "p_perm": (1 + int((pr >= obs - 1e-12).sum())) / (a.perm + 1),
-                                      "random_mean": float(pr.mean()), "balance": bal[s],
-                                      "balance_within_thresholds": all(v["within_thresholds"] for v in bal[s].values())}
+                    ent["matched"] = {
+                        "sets": len(zs),
+                        "negatives_per_positive": c,
+                        "value": obs,
+                        "p_perm": (1 + int((pr >= obs - 1e-12).sum())) / (a.perm + 1),
+                        "random_mean": float(pr.mean()),
+                        "balance": bal[s],
+                        "balance_within_thresholds": all(v["within_thresholds"] for v in bal[s].values()),
+                    }
                 st = {}
                 for key in sorted({k for r in ws for k in r["w"]}):
                     for v in sorted({r["w"].get(key) for r in ws} - {None}):
                         sub = [r for r in ws if r["w"].get(key) == v]
-                        st.setdefault(key, {})[v] = {"rows": len(sub),
-                                                     "blocks": len({(r["u"], r["b"]) for r in sub}),
-                                                     **describe(sub, metrics)}
+                        st.setdefault(key, {})[v] = {
+                            "rows": len(sub),
+                            "blocks": len({(r["u"], r["b"]) for r in sub}),
+                            **describe(sub, metrics),
+                        }
                 ent["strata"] = st
             if s == "curve":
                 ent["by_seed_count"] = {
                     str(k): {"rows": len(sub), "units": len({r["u"] for r in sub}), **describe(sub, metrics)}
-                    for k in sorted({r["s"] for r in ws}) for sub in [[r for r in ws if r["s"] == k]]}
+                    for k in sorted({r["s"] for r in ws})
+                    for sub in [[r for r in ws if r["s"] == k]]
+                }
             wm["schemes"][s] = ent
             for (u, b), v in sorted(block_values(ws, main_m).items()):
                 vauc = block_values(ws, "AUC")[(u, b)]
-                per_block.append({"method": m, "scheme": s, "unit": u, "block": b,
-                                  "actors": meta[u][b]["actors"], main_m: v, "AUC": vauc})
+                per_block.append(
+                    {
+                        "method": m,
+                        "scheme": s,
+                        "unit": u,
+                        "block": b,
+                        "actors": meta[u][b]["actors"],
+                        main_m: v,
+                        "AUC": vauc,
+                    }
+                )
 
         if a.null_method == m and "loo" in wm["schemes"]:
-            wm["schemes"]["loo"]["full_test"] = full_test(a, m, units, man, graphs, pop, folds, provider,
-                                                          rows_s["loo"], metrics, k_list)
+            wm["schemes"]["loo"]["full_test"] = full_test(
+                a, m, units, man, graphs, pop, folds, provider, rows_s["loo"], metrics, k_list
+            )
         if "loo" in wm["schemes"]:
             e = wm["schemes"]["loo"]
-            p_main = e.get("full_test", {}).get(main_m, {}).get("p_full", e["conditional_test"][main_m]["p_conditional"])
+            p_main = (
+                e.get("full_test", {}).get(main_m, {}).get("p_full", e["conditional_test"][main_m]["p_conditional"])
+            )
             fam = {main_m: p_main}
             if "matched" in e:
                 fam["matched"] = e["matched"]["p_perm"]
-            wm["confirmatory"] = {"p": fam, "p_holm": dict(zip(fam, holm(list(fam.values())))),
-                                  "test_for_" + main_m: "full" if "full_test" in e else "conditional"}
+            wm["confirmatory"] = {
+                "p": fam,
+                "p_holm": dict(zip(fam, holm(list(fam.values())), strict=True)),
+                "test_for_" + main_m: "full" if "full_test" in e else "conditional",
+            }
         result["methods"][m] = wm
     result["comparisons"] = {f"{s}|{mm}": comparisons(v, a.perm, SEED + 2) for (s, mm), v in sorted(all_blocks.items())}
     if a.out:
@@ -466,8 +528,9 @@ def evaluate(argv=None, provider=None, graphs=None):
             json.dump(result, fh, ensure_ascii=False, indent=1)
     if a.per_block:
         with open(a.per_block, "w", encoding="utf-8", newline="") as fh:
-            w = csv.DictWriter(fh, fieldnames=["method", "scheme", "unit", "block", "actors", main_m, "AUC"],
-                               lineterminator="\n")
+            w = csv.DictWriter(
+                fh, fieldnames=["method", "scheme", "unit", "block", "actors", main_m, "AUC"], lineterminator="\n"
+            )
             w.writeheader()
             w.writerows(per_block)
     result["per_block"] = per_block
@@ -479,9 +542,12 @@ def evaluate(argv=None, provider=None, graphs=None):
             t = e.get("conditional_test", {})
             pg = f"p {t[main_m]['p_conditional']:.3g}" if t else ""
             pp = e.get("full_test", {}).get(main_m, {}).get("p_full")
-            print(f"  {m:<12}{s:<10}blocks {e['blocks']:>3}  " +
-                  "  ".join(f"{k} {e['descriptive'][k]:.3f}" for k in metrics) + f"  {pg}" +
-                  (f"  p_full {pp:.3g}" if pp is not None else ""))
+            print(
+                f"  {m:<12}{s:<10}blocks {e['blocks']:>3}  "
+                + "  ".join(f"{k} {e['descriptive'][k]:.3f}" for k in metrics)
+                + f"  {pg}"
+                + (f"  p_full {pp:.3g}" if pp is not None else "")
+            )
     return result
 
 
@@ -495,7 +561,7 @@ def full_test(a, m, units, man, graphs, pop, folds, provider, loo_rows, metrics,
     d0 = folds[u0][f0]
     r_mem = rank(G, m, [G.idx[p] for p in d0["seed"] if p in G.idx], fold_seed(u0, f0))
     r_file = provider(m, u0, f0) if provider is not None else read_ranking(os.path.join(a.rankings, m, u0, f"{f0}.csv"))
-    mem = {p: float(x) for p, x in zip(G.nodes, r_mem) if not np.isnan(x)}
+    mem = {p: float(x) for p, x in zip(G.nodes, r_mem, strict=True) if not np.isnan(x)}
     if set(mem) != set(r_file) or any(abs(mem[p] - r_file[p]) > 1e-9 * max(1.0, abs(mem[p])) for p in mem):
         fail(f"full test: in-memory ranking {m} differs from file {u0}/{f0} — the files do not come from this method")
     obs = {mm: float(weights(loo_rows) @ np.array([r["x"][mm] for r in loo_rows])) for mm in metrics}
@@ -530,9 +596,15 @@ def full_test(a, m, units, man, graphs, pop, folds, provider, loo_rows, metrics,
         for mm in metrics:
             dist[mm].append(float(ww @ np.array([r["x"][mm] for r in rows])))
     R = len(nul)
-    return {mm: {"value": obs[mm], "null_sets": R,
-                 "p_full": (1 + sum(v >= obs[mm] - 1e-12 for v in dist[mm])) / (R + 1),
-                 "random_mean": float(np.mean(dist[mm]))} for mm in metrics}
+    return {
+        mm: {
+            "value": obs[mm],
+            "null_sets": R,
+            "p_full": (1 + sum(v >= obs[mm] - 1e-12 for v in dist[mm])) / (R + 1),
+            "random_mean": float(np.mean(dist[mm])),
+        }
+        for mm in metrics
+    }
 
 
 if __name__ == "__main__":

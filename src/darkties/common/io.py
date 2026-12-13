@@ -1,4 +1,5 @@
 """Error exit and file checksums."""
+
 import hashlib
 import sys
 

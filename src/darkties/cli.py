@@ -6,9 +6,11 @@ source of options; the exit code is passed through. `darkties <group> <command> 
 (argparse modules) or its docstring (modules with positional arguments only). Examples:
     uv run darkties --help
     uv run darkties labels --help
-    uv run darkties rank baselines --folds data/folds --graph antichat=data/azsecure/graphs/antichat_eve_b.csv --out data/rankings
+    uv run darkties rank baselines --folds data/folds --graph antichat=data/azsecure/graphs/antichat_eve_b.csv \
+        --out data/rankings
     uv run darkties reproduce --data-dir data --dry-run
 """
+
 import ast
 import importlib.util
 import subprocess
@@ -19,58 +21,79 @@ from rich.markup import escape
 
 # group -> {command: module under darkties.}; command names describe the action, module names the content
 COMMANDS = {
-    "acquire": ("Download the raw data (each file checked by sha256, stored read-only).", {
-        "azsecure": "acquisition.azsecure",
-        "conti": "acquisition.conti",
-        "doj-press-releases": "acquisition.doj_press_releases",
-        "doj-indictments": "acquisition.doj_indictments",
-        "ofac": "acquisition.ofac",
-        "verify-copies": "acquisition.verify_copies",
-    }),
-    "corpus": ("Build the AZSecure corpus database.", {
-        "build": "corpus.azsecure_sqlite",
-        "dates": "corpus.dates",
-    }),
-    "labels": ("Seed list, seed matching, account linking and contact identifiers.", {
-        "seeds": "labels.seeds",
-        "match-seeds": "labels.seed_matching",
-        "candidate-metadata": "labels.candidate_metadata",
-        "link-accounts": "labels.account_linking",
-        "profile-contacts": "labels.profile_contacts",
-        "ofac-contacts": "labels.ofac_contacts",
-        "search-contacts": "labels.contact_search",
-        "conti-nicks": "labels.conti_nicks",
-    }),
-    "graphs": ("Interaction graphs of the forums and of the Conti group.", {
-        "reply": "graphs.reply_graph",
-        "quotes": "graphs.quote_graph",
-        "quote-structure": "graphs.quote_structure",
-        "time-windows": "graphs.time_windows",
-        "thread-profile": "graphs.thread_profile",
-        "conti": "graphs.conti_graph",
-    }),
-    "rank": ("Rank personas from the seeds of every fold.", {
-        "baselines": "ranking.baselines",
-    }),
-    "evaluate": ("Evaluation protocol: folds, metrics, runner.", {
-        "folds": "evaluation.folds",
-        "metrics": "evaluation.metrics",
-        "run": "evaluation.runner",
-    }),
-    "experiments": ("Semi-synthetic injection tests (synthetic group, Conti structure in a forum graph).", {
-        "synthetic-injection": "experiments.synthetic_injection",
-        "synthetic-injection-summary": "experiments.synthetic_injection_summary",
-        "quote-impact": "experiments.quote_impact",
-        "e6-injection": "experiments.e6.injection",
-        "e6-summary": "experiments.e6.summary",
-        "e6-quote-host": "experiments.e6.quote_host_comparison",
-        "e6-analysis": "experiments.e6.analysis",
-        "e6-robustness": "experiments.e6.robustness",
-        "e6-seed-noise": "experiments.e6.seed_noise",
-        "e6-seed-noise-analysis": "experiments.e6.seed_noise_analysis",
-        "e6-protocol": "experiments.e6.protocol",
-        "e6-protocol-summary": "experiments.e6.protocol_summary",
-    }),
+    "acquire": (
+        "Download the raw data (each file checked by sha256, stored read-only).",
+        {
+            "azsecure": "acquisition.azsecure",
+            "conti": "acquisition.conti",
+            "doj-press-releases": "acquisition.doj_press_releases",
+            "doj-indictments": "acquisition.doj_indictments",
+            "ofac": "acquisition.ofac",
+            "verify-copies": "acquisition.verify_copies",
+        },
+    ),
+    "corpus": (
+        "Build the AZSecure corpus database.",
+        {
+            "build": "corpus.azsecure_sqlite",
+            "dates": "corpus.dates",
+        },
+    ),
+    "labels": (
+        "Seed list, seed matching, account linking and contact identifiers.",
+        {
+            "seeds": "labels.seeds",
+            "match-seeds": "labels.seed_matching",
+            "candidate-metadata": "labels.candidate_metadata",
+            "link-accounts": "labels.account_linking",
+            "profile-contacts": "labels.profile_contacts",
+            "ofac-contacts": "labels.ofac_contacts",
+            "search-contacts": "labels.contact_search",
+            "conti-nicks": "labels.conti_nicks",
+        },
+    ),
+    "graphs": (
+        "Interaction graphs of the forums and of the Conti group.",
+        {
+            "reply": "graphs.reply_graph",
+            "quotes": "graphs.quote_graph",
+            "quote-structure": "graphs.quote_structure",
+            "time-windows": "graphs.time_windows",
+            "thread-profile": "graphs.thread_profile",
+            "conti": "graphs.conti_graph",
+        },
+    ),
+    "rank": (
+        "Rank personas from the seeds of every fold.",
+        {
+            "baselines": "ranking.baselines",
+        },
+    ),
+    "evaluate": (
+        "Evaluation protocol: folds, metrics, runner.",
+        {
+            "folds": "evaluation.folds",
+            "metrics": "evaluation.metrics",
+            "run": "evaluation.runner",
+        },
+    ),
+    "experiments": (
+        "Semi-synthetic injection tests (synthetic group, Conti structure in a forum graph).",
+        {
+            "synthetic-injection": "experiments.synthetic_injection",
+            "synthetic-injection-summary": "experiments.synthetic_injection_summary",
+            "quote-impact": "experiments.quote_impact",
+            "e6-injection": "experiments.e6.injection",
+            "e6-summary": "experiments.e6.summary",
+            "e6-quote-host": "experiments.e6.quote_host_comparison",
+            "e6-analysis": "experiments.e6.analysis",
+            "e6-robustness": "experiments.e6.robustness",
+            "e6-seed-noise": "experiments.e6.seed_noise",
+            "e6-seed-noise-analysis": "experiments.e6.seed_noise_analysis",
+            "e6-protocol": "experiments.e6.protocol",
+            "e6-protocol-summary": "experiments.e6.protocol_summary",
+        },
+    ),
 }
 TOP = {"reproduce": "reproduce"}  # commands without a group
 FORWARD = {"allow_extra_args": True, "ignore_unknown_options": True, "help_option_names": []}

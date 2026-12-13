@@ -1,14 +1,20 @@
-"""Summary of the W1.3/W1.4 results (from darkties.experiments.synthetic_injection) + internal check of the random ranking.
+"""Summary of the W1.3/W1.4 results (from darkties.experiments.synthetic_injection) + internal check of the random
+ranking.
 
 Usage:
-    python -I -X utf8 -m darkties.experiments.synthetic_injection_summary data/azsecure/w13_damagelab.csv [data/azsecure/w13_rutor.csv ...]
+    python -I -X utf8 -m darkties.experiments.synthetic_injection_summary data/azsecure/w13_damagelab.csv \
+        [data/azsecure/w13_rutor.csv ...]
 
 For every (s, g/s, k, method): mean precision in the top-10 and AUC with a 95% interval (mean ± 1.96·sd/√n) and power =
 share of repetitions with p < 0.05 (hypergeometric test for the top-10). Check: the method "random" must have AUC ≈ 0.5
 (the interval contains 0.5) and power <= ~0.05 + noise; otherwise prints a WARNING.
 """
-import csv, math, sys
+
+import csv
+import math
+import sys
 from collections import defaultdict
+
 
 def mean_ci(rows, col):
     """Mean of column `col` and the half-width of its 95% interval (1.96·sd/√n)."""
@@ -32,7 +38,9 @@ def main():
             p10, e10 = mean_ci(rows, "p10")
             auc, ea = mean_ci(rows, "auc")
             power = sum(float(x["pval10"]) < 0.05 for x in rows) / n
-            print(f"{s:<3}{g:<5}{k:<3}{met:<17} {p10:.3f} ±{e10:.3f}      {auc:.3f} ±{ea:.3f}      {power:.2f}       {n}")
+            print(
+                f"{s:<3}{g:<5}{k:<3}{met:<17} {p10:.3f} ±{e10:.3f}      {auc:.3f} ±{ea:.3f}      {power:.2f}       {n}"
+            )
             if met == "random" and (abs(auc - 0.5) > max(ea, 0.02) or power > 0.12):
                 warnings.append(f"s={s} g/s={g} k={k}: AUC {auc:.3f}, power {power:.2f}")
         print("CHECK of the random ranking:", "OK" if not warnings else "WARNING " + "; ".join(warnings))

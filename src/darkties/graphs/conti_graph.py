@@ -11,15 +11,33 @@ Usage:
 Output: <out>/conti_edges.csv (u, v, weight - from the authors' graph), <out>/conti_structure.txt (report).
 Safety: message content is used only for comparisons (glitch, "encrypted") - never printed.
 """
-import csv, json, os, sys
-from datetime import datetime
+
+import csv
+import json
+import os
+import sys
 from collections import defaultdict
+from datetime import datetime
+
 import networkx as nx
 import numpy as np
 
-TABLE1 = {"nodes": 301, "edges": 1456, "avg_degree": 9.67, "max_degree": 145, "min_degree": 1,
-          "avg_w_degree": 126.50, "max_w_degree": 4227, "min_w_degree": 1, "total_weight": 19039,
-          "components": 1, "avg_shortest_path": 2.56, "density": 0.03, "diameter": 44, "avg_clustering": 0.43}
+TABLE1 = {
+    "nodes": 301,
+    "edges": 1456,
+    "avg_degree": 9.67,
+    "max_degree": 145,
+    "min_degree": 1,
+    "avg_w_degree": 126.50,
+    "max_w_degree": 4227,
+    "min_w_degree": 1,
+    "total_weight": 19039,
+    "components": 1,
+    "avg_shortest_path": 2.56,
+    "density": 0.03,
+    "diameter": 44,
+    "avg_clustering": 0.43,
+}
 PAPER_STAGES = {"pair_histories": 2426, "two_sided": 1490, "after_glitch": 1456, "users": 301, "units": 19039}
 ENCRYPTED = "[Ошибка: сообщение зашифровано, и невозможно его расшифровать.]"
 TAU_MIN, TAU_MAX, P = 30 * 60, 12 * 3600, 90
@@ -40,18 +58,33 @@ def authors_graph(raw, f):
     deg = [d for _, d in G.degree()]
     wdeg = [d for _, d in G.degree(weight="weight")]
     lcc = G.subgraph(max(nx.connected_components(G), key=len))
-    calc = {"nodes": G.number_of_nodes(), "edges": G.number_of_edges(), "avg_degree": round(np.mean(deg), 2),
-            "max_degree": max(deg), "min_degree": min(deg), "avg_w_degree": round(np.mean(wdeg), 2),
-            "max_w_degree": max(wdeg), "min_w_degree": min(wdeg), "total_weight": int(sum(w for *_, w in G.edges(data="weight"))),
-            "components": nx.number_connected_components(G), "avg_shortest_path": round(nx.average_shortest_path_length(lcc), 2),
-            "density": round(nx.density(G), 3), "diameter": nx.diameter(lcc), "avg_clustering": round(nx.average_clustering(G), 2)}
+    calc = {
+        "nodes": G.number_of_nodes(),
+        "edges": G.number_of_edges(),
+        "avg_degree": round(np.mean(deg), 2),
+        "max_degree": max(deg),
+        "min_degree": min(deg),
+        "avg_w_degree": round(np.mean(wdeg), 2),
+        "max_w_degree": max(wdeg),
+        "min_w_degree": min(wdeg),
+        "total_weight": int(sum(w for *_, w in G.edges(data="weight"))),
+        "components": nx.number_connected_components(G),
+        "avg_shortest_path": round(nx.average_shortest_path_length(lcc), 2),
+        "density": round(nx.density(G), 3),
+        "diameter": nx.diameter(lcc),
+        "avg_clustering": round(nx.average_clustering(G), 2),
+    }
     log(f, "\n## A. Authors' graph (graph_clusters.graphml) vs Table 1 of the paper")
     log(f, f"{'measure':<20}{'Table 1':>10}{'file':>10}  match")
     for k, v in TABLE1.items():
         tol = 0.011 if isinstance(v, float) else 0
         ok = abs(calc[k] - v) <= tol
         log(f, f"{k:<20}{v:>10}{calc[k]:>10}  {'YES' if ok else 'NO'}")
-    log(f, "graph attributes stored in the file:", {k: G.graph.get(k) for k in ("diameter", "avg_shortest_path", "density")})
+    log(
+        f,
+        "graph attributes stored in the file:",
+        {k: G.graph.get(k) for k in ("diameter", "avg_shortest_path", "density")},
+    )
     return G
 
 
@@ -81,9 +114,16 @@ def rebuild(raw, f):
         if len(v) == 2:
             return v[0][1] == a and v[1][1] == b and v[0][3] == v[1][3]
         if len(v) == 4:
-            return (v[0][1] == a and v[1][1] == a and v[2][1] == b and v[3][1] == b
-                    and v[0][3] == v[2][3] and v[1][3] == v[3][3])
+            return (
+                v[0][1] == a
+                and v[1][1] == a
+                and v[2][1] == b
+                and v[3][1] == b
+                and v[0][3] == v[2][3]
+                and v[1][3] == v[3][3]
+            )
         return False
+
     no_glitch = {k: v for k, v in two.items() if not glitch(k, v)}
     no_enc = {k: [x for x in v if x[3] != ENCRYPTED] for k, v in no_glitch.items()}
     no_enc = {k: v for k, v in no_enc.items() if v}
@@ -93,30 +133,49 @@ def rebuild(raw, f):
         dt = np.array([(v[i][0] - v[i - 1][0]).total_seconds() for i in range(1, len(v))])
         tau = TAU_MIN if len(dt) <= 4 else min(max(np.percentile(dt, P), TAU_MIN), TAU_MAX)
         units[k] = 1 + int((dt > tau).sum())
-    res = {"pair_histories": len(pairs), "two_sided": len(two), "after_glitch": len(no_glitch), "users": len(users),
-           "units": sum(units.values())}
+    res = {
+        "pair_histories": len(pairs),
+        "two_sided": len(two),
+        "after_glitch": len(no_glitch),
+        "users": len(users),
+        "units": sum(units.values()),
+    }
     for k, v in PAPER_STAGES.items():
         log(f, f"{k:<14} paper {v:>6}  rebuilt {res[k]:>6}  {'YES' if v == res[k] else 'NO'}")
     self_pairs = sum(1 for k in pairs if k[0] == k[1])
-    log(f, f"(\"self\" pairs: {self_pairs}; \"encrypted\" messages: "
-           f"{sum(len(v) for v in no_glitch.values()) - sum(len(v) for v in no_enc.values())})")
+    log(
+        f,
+        f'("self" pairs: {self_pairs}; "encrypted" messages: '
+        f"{sum(len(v) for v in no_glitch.values()) - sum(len(v) for v in no_enc.values())})",
+    )
     return units
 
 
 def cohesion(G, f):
     log(f, "\n## C. Cohesion of the group (question from W1.3: how many internal ties does a member have?)")
     deg = np.array([d for _, d in G.degree()])
-    log(f, f"degree: median {np.median(deg):.0f}, quartiles {np.percentile(deg, 25):.0f}/{np.percentile(deg, 75):.0f}; "
-           f"share >=1: {np.mean(deg >= 1):.2f}, >=2: {np.mean(deg >= 2):.2f}, >=4: {np.mean(deg >= 4):.2f}, >=10: {np.mean(deg >= 10):.2f}")
+    log(
+        f,
+        f"degree: median {np.median(deg):.0f}, quartiles {np.percentile(deg, 25):.0f}/{np.percentile(deg, 75):.0f}; "
+        f"share >=1: {np.mean(deg >= 1):.2f}, >=2: {np.mean(deg >= 2):.2f}, >=4: {np.mean(deg >= 4):.2f}, "
+        f">=10: {np.mean(deg >= 10):.2f}",
+    )
     core = nx.core_number(G)
-    log(f, "k-cores (k: number of nodes in the k-core):", {k: sum(1 for v in core.values() if v >= k) for k in (1, 2, 3, 4, 6, 10, 15, 20)})
+    log(
+        f,
+        "k-cores (k: number of nodes in the k-core):",
+        {k: sum(1 for v in core.values() if v >= k) for k in (1, 2, 3, 4, 6, 10, 15, 20)},
+    )
     for w in (1, 2, 5, 10, 20):
         H = nx.Graph([(u, v) for u, v, x in G.edges(data="weight") if x >= w])
         if H.number_of_nodes() == 0:
             continue
         lcc = max(nx.connected_components(H), key=len)
-        log(f, f"edges with weight >= {w:>2}: {H.number_of_edges():>5}, nodes {H.number_of_nodes():>3}, "
-               f"mean degree {2 * H.number_of_edges() / H.number_of_nodes():.2f}, largest component {len(lcc)}")
+        log(
+            f,
+            f"edges with weight >= {w:>2}: {H.number_of_edges():>5}, nodes {H.number_of_nodes():>3}, "
+            f"mean degree {2 * H.number_of_edges() / H.number_of_nodes():.2f}, largest component {len(lcc)}",
+        )
 
 
 def doj(G, seeds_csv, f):
@@ -130,7 +189,11 @@ def doj(G, seeds_csv, f):
         if n is None:
             log(f, f"{r['nick']:<10} - not in the graph")
         else:
-            log(f, f"{r['nick']:<10} node \"{n}\": degree {deg[n]}, weighted degree {wdeg[n]}, GMM cluster {G.nodes[n].get('gmm_cluster')}")
+            log(
+                f,
+                f'{r["nick"]:<10} node "{n}": degree {deg[n]}, weighted degree {wdeg[n]}, '
+                f"GMM cluster {G.nodes[n].get('gmm_cluster')}",
+            )
 
 
 def main():

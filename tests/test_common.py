@@ -2,6 +2,7 @@
 No network: urlopen and sleep are replaced by fakes. Run:
     uv run pytest tests/test_common.py
 """
+
 import hashlib
 import io
 import urllib.request
@@ -58,6 +59,7 @@ def net(monkeypatch):
         monkeypatch.setattr(urllib.request, "urlopen", fake.urlopen)
         monkeypatch.setattr(download.time, "sleep", fake.sleeps.append)
         return fake
+
     return make
 
 

@@ -19,7 +19,8 @@ METRICS (DP 4.2.2: precision in top-10/50/200, PR curves, nDCG, permutation test
   LNCS 4956, pp. 414–421, `[L-rec][full text]`: P@k p. 417, AP p. 418, nDCG p. 420). Ties are real here: PPR = 0
   outside the seeds' reach, personas without a score at the end.
   P@k   fraction of positives among the first k (McSherry–Najork p. 417). When the cut-off k does not split a tie,
-        additionally the exact hypergeometric p-value (as in darkties.experiments.synthetic_injection and darkties.experiments.e6.injection).
+        additionally the exact hypergeometric p-value (as in darkties.experiments.synthetic_injection and
+        darkties.experiments.e6.injection).
   AP    average precision (area under the PR curve), McSherry–Najork tie variant p. 418 in closed form per group.
         Without ties = sklearn.metrics.average_precision_score; WITH ties sklearn computes something else (one
         precision for the whole tie group), so it is not the reference here.
@@ -68,16 +69,21 @@ Usage:
 
 Output: JSON (aggregates only, no persona names) + a table on screen. Exit code 2 on an input error.
 """
-import argparse, csv, json, math
+
+import argparse
+import csv
+import json
+import math
+
 import numpy as np
 from scipy.stats import hypergeom
 
 from darkties.common.io import fail
 
 SEED = 2026
-K_DEFAULT = (10, 50, 200)   # DP 4.2.2
-NPERM_DEFAULT = 10000       # [Prediction]; smallest possible p = 1/(NPERM+1)
-PER_POSITIVE = 5            # [Prediction]
+K_DEFAULT = (10, 50, 200)  # DP 4.2.2
+NPERM_DEFAULT = 10000  # [Prediction]; smallest possible p = 1/(NPERM+1)
+PER_POSITIVE = 5  # [Prediction]
 
 
 class Layout:
@@ -97,8 +103,8 @@ class Layout:
         self.group[order] = gid
         start = np.flatnonzero(new)
         size = np.diff(np.append(start, N))
-        self.cum_size = np.cumsum(size).astype(float)          # number of personas in groups <= g
-        self.mid_rank = N - (2 * start + size - 1) / 2.0        # ascending mid-rank (1 = lowest score)
+        self.cum_size = np.cumsum(size).astype(float)  # number of personas in groups <= g
+        self.mid_rank = N - (2 * start + size - 1) / 2.0  # ascending mid-rank (1 = lowest score)
         # AP with ties (McSherry and Najork 2008, p. 5): positions j = t+1 … t+n of the group; q = j - t - 1.
         # H1 = sum_q 1/(t+1+q),  A = sum_q q/(t+1+q) = n - (t+1)·H1.
         self.t, self.n = start.astype(float), size.astype(float)
@@ -116,8 +122,11 @@ class Layout:
 
     def idcg(self, gains):
         ideal = np.sort(np.asarray(gains, float))[::-1]
-        return {k: float((ideal[:n] * self.disc[:n]).sum())
-                for k in self.k_list + [None] for n in [len(ideal) if k is None else min(k, len(ideal))]}
+        return {
+            k: float((ideal[:n] * self.disc[:n]).sum())
+            for k in self.k_list + [None]
+            for n in [len(ideal) if k is None else min(k, len(ideal))]
+        }
 
     def ap_terms(self, g, r, R):
         """Contribution of groups g (r positives in the group, R positives in earlier groups) to the sum AP·m —
@@ -157,8 +166,11 @@ def evaluate(score, gain, k_list=K_DEFAULT, nperm=NPERM_DEFAULT, seed=SEED, curv
         dist[b] = [mb[n] for n in names]
     res_m = {}
     for j, n in enumerate(names):
-        res_m[n] = {"value": obs[n], "p_perm": (1 + int((dist[:, j] >= obs[n] - 1e-12).sum())) / (nperm + 1),
-                    "random_mean": float(dist[:, j].mean())}
+        res_m[n] = {
+            "value": obs[n],
+            "p_perm": (1 + int((dist[:, j] >= obs[n] - 1e-12).sum())) / (nperm + 1),
+            "random_mean": float(dist[:, j].mean()),
+        }
     for k in k_list:
         if u.clean_cut[k]:
             h = int(round(obs[f"P@{k}"] * k))
@@ -167,8 +179,9 @@ def evaluate(score, gain, k_list=K_DEFAULT, nperm=NPERM_DEFAULT, seed=SEED, curv
     if curve:
         c = np.bincount(u.group[pos], minlength=len(u.cum_size))
         tp = np.cumsum(c)
-        res["pr_curve"] = [{"recall": float(tp[g] / m), "precision": float(tp[g] / u.cum_size[g])}
-                           for g in np.flatnonzero(c)]
+        res["pr_curve"] = [
+            {"recall": float(tp[g] / m), "precision": float(tp[g] / u.cum_size[g])} for g in np.flatnonzero(c)
+        ]
     return res
 
 
@@ -216,6 +229,11 @@ def match(X, pos, neg, c, rng):
     return sets
 
 
+def smd(Xp, Y, sd, j):
+    """Standardised mean difference of column j between the positives Xp and the group Y (None when sd[j] is 0)."""
+    return float((Xp[:, j].mean() - Y[:, j].mean()) / sd[j]) if sd[j] > 0 else None
+
+
 def balance(X, pos, neg, sets, names):
     """Balance diagnostics (Stuart 2010, pp. 11–12): standardised mean difference (standard deviation of the full
     positive group, the same before and after matching) and variance ratio; thresholds |SMD| < 0.25 and variances
@@ -225,11 +243,19 @@ def balance(X, pos, neg, sets, names):
     sd = Xp.std(0, ddof=1) if len(pos) > 1 else np.full(X.shape[1], np.nan)
     out = {}
     for j, nm in enumerate(names):
-        smd = lambda Y: float((Xp[:, j].mean() - Y[:, j].mean()) / sd[j]) if sd[j] > 0 else None
-        vr = float(Xp[:, j].var(ddof=1) / Xd[:, j].var(ddof=1)) if len(mt) > 1 and Xd[:, j].var() > 0 and len(pos) > 1 else None
-        out[nm] = {"smd_before": smd(Xn), "smd_after": smd(Xd) if len(mt) else None, "variance_ratio_after": vr}
-        out[nm]["within_thresholds"] = (out[nm]["smd_after"] is not None and abs(out[nm]["smd_after"]) < 0.25
-                                        and vr is not None and 0.5 <= vr <= 2)
+        vr = (
+            float(Xp[:, j].var(ddof=1) / Xd[:, j].var(ddof=1))
+            if len(mt) > 1 and Xd[:, j].var() > 0 and len(pos) > 1
+            else None
+        )
+        out[nm] = {
+            "smd_before": smd(Xp, Xn, sd, j),
+            "smd_after": smd(Xp, Xd, sd, j) if len(mt) else None,
+            "variance_ratio_after": vr,
+        }
+        out[nm]["within_thresholds"] = (
+            out[nm]["smd_after"] is not None and abs(out[nm]["smd_after"]) < 0.25 and vr is not None and 0.5 <= vr <= 2
+        )
     return out
 
 
@@ -242,11 +268,21 @@ def evaluate_matched(score, sets, nperm=NPERM_DEFAULT, seed=SEED):
     obs = float(F[:, 0].mean())
     rng = np.random.default_rng(seed)
     dist = F[np.arange(n), rng.integers(0, c + 1, size=(nperm, n))].mean(1)
-    return {"sets": n, "negatives_per_positive": c, "value": obs,
-            "p_perm": (1 + int((dist >= obs - 1e-12).sum())) / (nperm + 1), "random_mean": float(dist.mean())}
+    return {
+        "sets": n,
+        "negatives_per_positive": c,
+        "value": obs,
+        "p_perm": (1 + int((dist >= obs - 1e-12).sum())) / (nperm + 1),
+        "random_mean": float(dist.mean()),
+    }
 
 
 # ---------- command line ----------
+
+
+def signed2(x):
+    return "-" if x is None else f"{x:+.2f}"
+
 
 def read_csv(path, required):
     with open(path, encoding="utf-8-sig", newline="") as f:
@@ -343,10 +379,13 @@ def main():
             outside = 0
         setU = set(U0)
         U = [p for p in U0 if p not in seeds]
-        info = {"ranking": path, "ranking_personas_outside_population": outside,
-                "seeds_excluded": len(setU & seeds),
-                "positives_outside_population": sum(1 for p in labels if p not in setU),
-                "positives_without_score": sum(1 for p in labels if p in setU and p not in seeds and p not in rank)}
+        info = {
+            "ranking": path,
+            "ranking_personas_outside_population": outside,
+            "seeds_excluded": len(setU & seeds),
+            "positives_outside_population": sum(1 for p in labels if p not in setU),
+            "positives_without_score": sum(1 for p in labels if p in setU and p not in seeds and p not in rank),
+        }
         score = np.array([rank.get(p, -np.inf) for p in U])
         gain = np.array([gain_lab.get(p, 0.0) for p in U])
         try:
@@ -381,9 +420,11 @@ def main():
             info["matched_negatives"] = wp
         results.append(info)
 
-        print(f"\n== {path}: N {info['N']}, positives {info['positives']} (without score "
-              f"{info['positives_without_score']}, outside population {info['positives_outside_population']}), "
-              f"seeds excluded {info['seeds_excluded']}")
+        print(
+            f"\n== {path}: N {info['N']}, positives {info['positives']} (without score "
+            f"{info['positives_without_score']}, outside population {info['positives_outside_population']}), "
+            f"seeds excluded {info['seeds_excluded']}"
+        )
         print(f"{'metric':<11}{'value':>9}{'random':>9}{'p_perm':>10}{'p_hyperg':>11}")
         for n, v in info["metrics"].items():
             ph = f"{v['p_hypergeom']:.3g}" if "p_hypergeom" in v else "-"
@@ -393,16 +434,22 @@ def main():
             print(f"noise {f}: flipped {w['flipped_labels']}; {s or 'no positives'}")
         for v, w in info.get("strata", {}).items():
             if w.get("positives"):
-                print(f"stratum {v}: positives {w['positives']}, AP {w['metrics']['AP']['value']:.3f} "
-                      f"(p {w['metrics']['AP']['p_perm']:.3g}), AUC {w['metrics']['AUC']['value']:.3f}")
+                print(
+                    f"stratum {v}: positives {w['positives']}, AP {w['metrics']['AP']['value']:.3f} "
+                    f"(p {w['metrics']['AP']['p_perm']:.3g}), AUC {w['metrics']['AUC']['value']:.3f}"
+                )
         if "matched_negatives" in info and "value" in info["matched_negatives"]:
             d = info["matched_negatives"]
-            print(f"matched: {d['sets']} sets × {d['negatives_per_positive']}, score {d['value']:.3f} "
-                  f"(random {d['random_mean']:.3f}, p {d['p_perm']:.3g})")
+            print(
+                f"matched: {d['sets']} sets × {d['negatives_per_positive']}, score {d['value']:.3f} "
+                f"(random {d['random_mean']:.3f}, p {d['p_perm']:.3g})"
+            )
             for nm, b in d["balance"].items():
-                f3 = lambda x: "-" if x is None else f"{x:+.2f}"
-                print(f"  balance {nm}: SMD before {f3(b['smd_before'])}, after {f3(b['smd_after'])}, variance ratio "
-                      f"{f3(b['variance_ratio_after'])} — {'within thresholds' if b['within_thresholds'] else 'OUTSIDE THRESHOLDS'}")
+                verdict = "within thresholds" if b["within_thresholds"] else "OUTSIDE THRESHOLDS"
+                print(
+                    f"  balance {nm}: SMD before {signed2(b['smd_before'])}, after {signed2(b['smd_after'])}, "
+                    f"variance ratio {signed2(b['variance_ratio_after'])} — {verdict}"
+                )
 
     with open(a.out, "w", encoding="utf-8") as f:
         json.dump({"seed": SEED, "k": k_list, "results": results}, f, ensure_ascii=False, indent=1)

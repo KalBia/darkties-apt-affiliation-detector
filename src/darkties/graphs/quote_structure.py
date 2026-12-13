@@ -13,7 +13,16 @@ around the first marker -> a SKELETON without content:
 Prints the most frequent skeletons with counts and counters: how many quote windows contain {AUTHOR}, how many a link
 to a post (parameter p=/postid=/post-N). Rule of 2026-11-30: no fragments of post content.
 """
-import argparse, collections, glob, html.parser, io, os, re, sqlite3, zipfile
+
+import argparse
+import collections
+import glob
+import html.parser
+import io
+import os
+import re
+import sqlite3
+import zipfile
 
 from darkties.corpus import azsecure_sqlite as AZ  # the same readers as the importer
 
@@ -21,9 +30,29 @@ HTML_COLUMNS = ("contentwithhtmltag", "htmlcontent", "content_html", "contenthtm
 # quote block markers from the 2026-11-30 probe (quotes_probe.py); "<blockquote" left out - in AntiChat/RuTor it wraps
 # every post
 MARKERS = ("bbcode_quote", "quote", "цитата", "originally posted by", "wrote:", "писал", "сообщение от")
-TEMPLATE = ["originally posted by", "сообщение от", "цитата сообщения", "цитата", "писал(а)", "писала", "писал",
-            "написал(а)", "написал", "wrote", "said", "quote", "code", "код", "spoiler", "спойлер", "нажмите, чтобы раскрыть",
-            "click to expand", "посмотреть сообщение", "view post", "@"]
+TEMPLATE = [
+    "originally posted by",
+    "сообщение от",
+    "цитата сообщения",
+    "цитата",
+    "писал(а)",
+    "писала",
+    "писал",
+    "написал(а)",
+    "написал",
+    "wrote",
+    "said",
+    "quote",
+    "code",
+    "код",
+    "spoiler",
+    "спойлер",
+    "нажмите, чтобы раскрыть",
+    "click to expand",
+    "посмотреть сообщение",
+    "view post",
+    "@",
+]
 TEMPLATE_RE = re.compile("(" + "|".join(re.escape(s) for s in sorted(TEMPLATE, key=len, reverse=True)) + ")", re.I)
 WINDOW_BEFORE, WINDOW_AFTER = 4, 28
 # attributes left out of the skeleton (JS and captions with content: title/alt can contain user text)
@@ -55,11 +84,17 @@ def norm_value(name, v, authors, authors_lower):
             rest, _, anchor = rest.partition("#")
         fname = path.rsplit("/", 1)[-1]
         if not re.fullmatch(r"[\w.-]{1,40}\.(php|html?|gif|png|jpe?g|svg)", fname, re.I):
-            fname = re.sub(r"\d+", "N", fname) if re.fullmatch(r"[\w-]{1,30}", fname or "") and re.search(r"(post|thread|goto)", fname, re.I) else ("P" if fname else "")
+            fname = (
+                re.sub(r"\d+", "N", fname)
+                if re.fullmatch(r"[\w-]{1,30}", fname or "") and re.search(r"(post|thread|goto)", fname, re.I)
+                else ("P" if fname else "")
+            )
         fname = re.sub(r"\d+", "N", fname)
-        q = "&".join(k + "=" + ("N" if re.fullmatch(r"\d+", w) else "V")
-                     for k, _, w in (p.partition("=") for p in rest.split("&") if p)
-                     if re.fullmatch(r"\w{1,20}", k))
+        q = "&".join(
+            k + "=" + ("N" if re.fullmatch(r"\d+", w) else "V")
+            for k, _, w in (p.partition("=") for p in rest.split("&") if p)
+            if re.fullmatch(r"\w{1,20}", k)
+        )
         anc = re.sub(r"\d+", "N", anchor) if re.fullmatch(r"[\w-]{1,20}", anchor) else ("A" if anchor else "")
         return pref + fname + ("?" + q if q else "") + ("#" + anc if anc else "")
     if name in ("class", "id", "name", "type", "align", "border", "cellpadding", "cellspacing", "width", "valign"):
@@ -110,8 +145,11 @@ class Tokens(html.parser.HTMLParser):
         self.a, self.al, self.tok, self.raw = authors, authors_lower, [], []
 
     def handle_starttag(self, tag, attrs):
-        at = " ".join(f'{k}="{norm_value(k, v, self.a, self.al)}"' if v is not None else k for k, v in attrs
-                      if k not in SKIPPED_ATTRS)
+        at = " ".join(
+            f'{k}="{norm_value(k, v, self.a, self.al)}"' if v is not None else k
+            for k, v in attrs
+            if k not in SKIPPED_ATTRS
+        )
         self.tok.append(f"<{tag}{(' ' + at) if at else ''}>")
         self.raw.append(" ".join([tag] + [f"{k}={v}" for k, v in attrs if v]).lower())
 
@@ -142,7 +180,7 @@ def window_skeleton(h, authors, authors_lower):
         return PARSER_ERROR
     for i, s in enumerate(p.raw):
         if any(z in s.replace("blockquote", "") for z in MARKERS):
-            window = p.tok[max(0, i - WINDOW_BEFORE): i + WINDOW_AFTER]
+            window = p.tok[max(0, i - WINDOW_BEFORE) : i + WINDOW_AFTER]
             sk = " ".join(window)
             return sk, ("{AUTHOR}" in sk or "{author~}" in sk), bool(POST_LINK.search(sk))
     return None
@@ -151,8 +189,10 @@ def window_skeleton(h, authors, authors_lower):
 def self_test():
     authors = {"Alice", "Bob B"}
     al = {a.lower() for a in authors}
-    h = ('<div class="quote"><b>Цитата: Alice</b> secret text 123 <a href="showthread.php?p=987#post987">x</a>'
-         '<span data-author="bob b">Another secret</span><a href="https://evil.example/bad?q=password">l</a></div>')
+    h = (
+        '<div class="quote"><b>Цитата: Alice</b> secret text 123 <a href="showthread.php?p=987#post987">x</a>'
+        '<span data-author="bob b">Another secret</span><a href="https://evil.example/bad?q=password">l</a></div>'
+    )
     sk, au, lk = window_skeleton(h, authors, al)
     for forbidden in ("secret", "Another", "evil", "password", "987"):
         assert forbidden not in sk, (forbidden, sk)
@@ -175,13 +215,18 @@ def main():
             for m in AZ.archive_members(zf):
                 forum = AZ.forum_name(m)
                 fmt = "csv" if m.filename.lower().endswith(".csv") else "sql"
-                authors = {r[0] for r in con.execute("SELECT DISTINCT author FROM posts WHERE forum=? AND author IS NOT NULL", (forum,))}
+                authors = {
+                    r[0]
+                    for r in con.execute(
+                        "SELECT DISTINCT author FROM posts WHERE forum=? AND author IS NOT NULL", (forum,)
+                    )
+                }
                 authors_lower = {x.lower() for x in authors}
                 n = n_mk = n_win = n_aut = n_link = n_err = 0
                 patterns = collections.Counter()
                 with zf.open(m) as raw:
                     f = io.TextIOWrapper(raw, encoding="utf-8", errors="replace", newline="" if fmt == "csv" else None)
-                    for r in (AZ.csv_rows(f) if fmt == "csv" else AZ.sql_rows(f)):
+                    for r in AZ.csv_rows(f) if fmt == "csv" else AZ.sql_rows(f):
                         n += 1
                         col = next((k for k in HTML_COLUMNS if k in r), None)
                         h = (r.get(col) or "") if col else ""
@@ -199,12 +244,14 @@ def main():
                         n_aut += w[1]
                         n_link += w[2]
                         patterns[w[0]] += 1
-                out.append(f"\n===== {forum} ({fmt}): posts {n}; with a marker {n_mk}; quote windows {n_win}; "
-                           f"with a forum author's nick in the window {n_aut}; with a post link {n_link}; parser errors {n_err}; "
-                           f"distinct skeletons {len(patterns)}")
+                out.append(
+                    f"\n===== {forum} ({fmt}): posts {n}; with a marker {n_mk}; quote windows {n_win}; "
+                    f"with a forum author's nick in the window {n_aut}; with a post link {n_link}; "
+                    f"parser errors {n_err}; distinct skeletons {len(patterns)}"
+                )
                 for sk, c in patterns.most_common(a.top):
                     out.append(f"  [{c}] {sk}")
-                print("\n".join(out[-1 - min(a.top, len(patterns)):]), flush=True)
+                print("\n".join(out[-1 - min(a.top, len(patterns)) :]), flush=True)
     with open(a.out, "w", encoding="utf-8") as f:
         f.write("\n".join(out) + "\n")
 

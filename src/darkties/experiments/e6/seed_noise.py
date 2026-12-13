@@ -25,15 +25,22 @@ Noise model - sources:
   P@10/50/200, AP, AUC; hypergeometric p for P@50 when the cut-off does not split a tie.
 
 Usage:
-    python -I -X utf8 -m darkties.experiments.e6.seed_noise data/azsecure/graphs/rutor_eve_b.csv data/conti/conti_edges.csv data/seeds/seeds_v0.csv data/seeds/conti_roles_doj.txt data/conti/e6_noise_rutor_random.csv 100 random
+    python -I -X utf8 -m darkties.experiments.e6.seed_noise data/azsecure/graphs/rutor_eve_b.csv \
+        data/conti/conti_edges.csv data/seeds/seeds_v0.csv data/seeds/conti_roles_doj.txt \
+        data/conti/e6_noise_rutor_random.csv 100 random
     (argument 7: mapping "random" or "activity" - as in darkties.experiments.e6.injection)
 """
-import csv, math, sys, time
+
+import csv
+import math
+import sys
+import time
+
 import numpy as np
 from scipy.stats import hypergeom
 
-from darkties.experiments.e6.injection import read_host, scores, visible, map_members, SEED, MAPPINGS
 from darkties.evaluation.metrics import Layout
+from darkties.experiments.e6.injection import MAPPINGS, SEED, map_members, read_host, scores, visible
 
 VISIBILITY = ["q1.0", "q0.5", "q0.2"]
 NOISE_F = [0.1, 0.2, 0.4]
@@ -63,8 +70,10 @@ def main():
     n0 = G.number_of_nodes()
     edges = [(r["u"], r["v"], int(r["weight"])) for r in csv.DictReader(open(conti_csv, encoding="utf-8"))]
     members = sorted({u for u, v, _ in edges} | {v for u, v, _ in edges})
-    doj = sorted({r["nick"].lower() for r in csv.DictReader(open(seeds_csv, encoding="utf-8"))
-                  if "Conti" in r["group"]} & set(members))
+    doj = sorted(
+        {r["nick"].lower() for r in csv.DictReader(open(seeds_csv, encoding="utf-8")) if "Conti" in r["group"]}
+        & set(members)
+    )
     deg_conti = {}
     for u, v, _ in edges:
         deg_conti[u] = deg_conti.get(u, 0) + 1
@@ -76,8 +85,23 @@ def main():
     rng = np.random.default_rng(SEED + 7)  # sequence separate from E6
     seed_sets = {"rand5": 5, "rand10": 10, "doj_role4": roles_doj, "doj10": doj}
     print(f"host {n0} nodes; Conti {len(members)} members; mapping {mapping}; DOJ seeds {len(doj)}", flush=True)
-    fields = ["visibility", "seeds", "k", "r", "f_nominal", "variant", "rep", "method",
-              "p10", "p50", "p200", "ap", "auc", "pval50", "wrong_seed_deg_mean"]
+    fields = [
+        "visibility",
+        "seeds",
+        "k",
+        "r",
+        "f_nominal",
+        "variant",
+        "rep",
+        "method",
+        "p10",
+        "p50",
+        "p200",
+        "ap",
+        "auc",
+        "pval50",
+        "wrong_seed_deg_mean",
+    ]
     with open(out, "w", encoding="utf-8", newline="") as f:
         wr = csv.DictWriter(f, fieldnames=fields)
         wr.writeheader()
@@ -91,12 +115,15 @@ def main():
                 is_member = np.zeros(n0, bool)
                 is_member[list(mp.values())] = True
                 outside = np.flatnonzero(~is_member)
-                hubs = outside[np.argsort(-deg_h[outside], kind="stable")[:max(1, int(HUB_FRACTION * n0))]]
+                hubs = outside[np.argsort(-deg_h[outside], kind="stable")[: max(1, int(HUB_FRACTION * n0))]]
                 for set_name, z in seed_sets.items():
                     zn = list(z) if isinstance(z, list) else rng.choice(members, size=z, replace=False).tolist()
                     k = len(zn)
-                    conditions = [(0, "none")] + [(r, w) for r in sorted({math.ceil(x * k - 1e-9) for x in NOISE_F})
-                                                  for w in ("rand_to_rand", "central_to_hub")]
+                    conditions = [(0, "none")] + [
+                        (r, w)
+                        for r in sorted({math.ceil(x * k - 1e-9) for x in NOISE_F})
+                        for w in ("rand_to_rand", "central_to_hub")
+                    ]
                     for r, variant in conditions:
                         if r == 0:
                             removed, repl = [], []
@@ -114,12 +141,25 @@ def main():
                             if method not in METHODS:
                                 continue
                             m, pv = metrics(sco[cand], positive)
-                            wr.writerow({"visibility": vis, "seeds": set_name, "k": k, "r": r,
-                                         "f_nominal": round(r / k, 3), "variant": variant, "rep": p,
-                                         "method": method, "p10": round(m["P@10"], 5), "p50": round(m["P@50"], 5),
-                                         "p200": round(m["P@200"], 5), "ap": round(m["AP"], 5),
-                                         "auc": round(m["AUC"], 5), "pval50": pv,
-                                         "wrong_seed_deg_mean": round(float(np.mean(deg_h[repl])), 1) if repl else ""})
+                            wr.writerow(
+                                {
+                                    "visibility": vis,
+                                    "seeds": set_name,
+                                    "k": k,
+                                    "r": r,
+                                    "f_nominal": round(r / k, 3),
+                                    "variant": variant,
+                                    "rep": p,
+                                    "method": method,
+                                    "p10": round(m["P@10"], 5),
+                                    "p50": round(m["P@50"], 5),
+                                    "p200": round(m["P@200"], 5),
+                                    "ap": round(m["AP"], 5),
+                                    "auc": round(m["AUC"], 5),
+                                    "pval50": pv,
+                                    "wrong_seed_deg_mean": round(float(np.mean(deg_h[repl])), 1) if repl else "",
+                                }
+                            )
                 f.flush()
             print(f"{vis}: {time.time() - t0:.0f} s", flush=True)
 

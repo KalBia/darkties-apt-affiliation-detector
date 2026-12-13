@@ -14,20 +14,29 @@ sparse matrix; convergence ||x_t+1 − x_t||_1 < 1e-12; the mass of nodes withou
 default in networkx). Agreement with networkx.pagerank is checked by tests/test_folds_runner.py.
 Each method is a darkties.ranking.base.RankingMethod registered under its name when this module is imported.
 
-Input: directory from darkties.evaluation.folds (manifest.json) and forum graphs `--graph forum=edge_list.csv` (source, target).
+Input: directory from darkties.evaluation.folds (manifest.json) and forum graphs `--graph forum=edge_list.csv`
+(source, target).
 Output: `<out>/<method>/<unit>/<fold_id>.csv` with columns `persona,score` (only graph nodes with a score; the rest of
 the population = no score). The method gets only the fold's seeds — it does not read the test rows.
 
 Usage:
-    python -I -X utf8 -m darkties.ranking.baselines --folds data/folds --graph antichat=data/azsecure/graphs/antichat_eve_b.csv
-        --out data/rankings [--methods ppr0.5,degree] [--schemes loo,block]
+    python -I -X utf8 -m darkties.ranking.baselines --folds data/folds \
+        --graph antichat=data/azsecure/graphs/antichat_eve_b.csv --out data/rankings \
+        [--methods ppr0.5,degree] [--schemes loo,block]
 """
-import argparse, csv, hashlib, json, os, sys
+
+import argparse
+import csv
+import hashlib
+import json
+import os
+import sys
+
 import numpy as np
 from scipy.sparse.csgraph import dijkstra
 
 from darkties.common.io import fail
-from darkties.ranking.base import RankingMethod, register, rank  # noqa: F401 (rank: entry point for the callers)
+from darkties.ranking.base import RankingMethod, rank, register  # noqa: F401 (rank: entry point for the callers)
 from darkties.ranking.graph import load_graphs
 
 SEED = 2026
@@ -86,8 +95,15 @@ class PersonalisedPageRank(RankingMethod):
         return x / np.maximum(G.deg, 1) if self.by_degree else x
 
 
-BUILTIN = [RandomScore(), Degree(), ShortestPath(), CommonNeighbours(), PersonalisedPageRank("ppr0.5", 0.5),
-           PersonalisedPageRank("ppr0.85", 0.85), PersonalisedPageRank("ppr0.85_deg", 0.85, by_degree=True)]
+BUILTIN = [
+    RandomScore(),
+    Degree(),
+    ShortestPath(),
+    CommonNeighbours(),
+    PersonalisedPageRank("ppr0.5", 0.5),
+    PersonalisedPageRank("ppr0.85", 0.85),
+    PersonalisedPageRank("ppr0.85_deg", 0.85, by_degree=True),
+]
 for _m in BUILTIN:
     register(_m)
 METHODS = [m.name for m in BUILTIN]  # the reference methods, in the order of the reports
@@ -104,8 +120,10 @@ def read_folds(path, schemes=None):
         for w in csv.DictReader(f):
             if schemes and w["scheme"] not in schemes:
                 continue
-            d = out.setdefault(w["fold_id"], {"scheme": w["scheme"], "seed": [], "test": [], "excl": set(),
-                                              "seed_blocks": int(w["seed_blocks"])})
+            d = out.setdefault(
+                w["fold_id"],
+                {"scheme": w["scheme"], "seed": [], "test": [], "excl": set(), "seed_blocks": int(w["seed_blocks"])},
+            )
             if w["role"] == "seed":
                 d["seed"].append(w["persona"])
             elif w["role"] == "test":
@@ -119,7 +137,7 @@ def write_ranking(path, nodes, score):
     with open(path, "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["persona", "score"])
-        for p, x in zip(nodes, score):
+        for p, x in zip(nodes, score, strict=True):
             if not np.isnan(x):
                 w.writerow([p, repr(float(x))])
 

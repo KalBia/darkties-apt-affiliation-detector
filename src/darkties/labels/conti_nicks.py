@@ -7,7 +7,12 @@ Usage:
 Nick sources: nodes of the graph of Manatova et al. 2026 (301) + names and aliases from the "user match list" map
 (alias merging - ibid.). Tier: leak = gold for membership (Design Proposal); public date = leak date (2022-02-27).
 """
-import csv, json, os, sys
+
+import csv
+import json
+import os
+import sys
+
 import networkx as nx
 
 
@@ -25,8 +30,17 @@ def main():
         w = csv.writer(f)
         w.writerow(["nick", "group", "group_type", "level", "tier", "source", "public_date"])
         for n, p in sorted(nicks.items()):
-            w.writerow([n, f"Conti (leak; {'in the graph' if n in G else 'alias ' + str(p)})", "financial", "L3",
-                        "gold", "Conti leak 2022 (graph of Manatova et al. 2026)", "2022-02-27"])
+            w.writerow(
+                [
+                    n,
+                    f"Conti (leak; {'in the graph' if n in G else 'alias ' + str(p)})",
+                    "financial",
+                    "L3",
+                    "gold",
+                    "Conti leak 2022 (graph of Manatova et al. 2026)",
+                    "2022-02-27",
+                ]
+            )
     print(f"nicks: {len(nicks)} (in the graph: {sum(1 for n in nicks if n in G)})")
 
 
