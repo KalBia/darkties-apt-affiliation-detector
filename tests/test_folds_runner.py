@@ -11,6 +11,7 @@ import pytest
 from darkties.common.io import sha256_file as sha
 from darkties.evaluation import folds as BF
 from darkties.ranking import baselines as BR
+from darkties.ranking.graph import Graph
 from darkties.evaluation import runner as EF
 from darkties.evaluation.metrics import evaluate
 
@@ -237,7 +238,7 @@ def test_validation_fails(world):
 
 def test_baselines(world):
     d, Gnx = world
-    G = BR.Graph(f"{d}/f1.csv", "f1")
+    G = Graph(f"{d}/f1.csv", "f1")
     z = [G.idx["f1:g1a"], G.idx["f1:g3"]]
     for a in (0.5, 0.85):
         pr = nx.pagerank(Gnx, alpha=a, personalization={G.nodes[i]: 1 for i in z}, tol=1e-12, max_iter=10000)
@@ -377,7 +378,7 @@ def test_in_memory_provider(rankings):
     """Evaluation with rankings computed in memory (E6 track, darkties.experiments.e6.protocol) = evaluation from
     files (E2b track)."""
     d = rankings
-    G = BR.Graph(f"{d}/f1.csv", "f1")
+    G = Graph(f"{d}/f1.csv", "f1")
     fo = {u: BR.read_folds(f"{d}/p/{u}/folds.csv") for u in ("f1__G1", "f1__G2")}
 
     def provider(m, u, fid):

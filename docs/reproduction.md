@@ -79,7 +79,7 @@ Times of the simulation runs are per run, with up to 8 runs in parallel; a run a
 
 | Group | Step | Script | Output in `data/` | Approx. time |
 |---|---|---|---|---|
-| test | unit tests of the shared helpers (Holm, checksums, download retries without network) | `tests/test_common.py` | — (pytest summary) | < 1 s |
+| test | unit tests of the shared helpers (Holm, checksums, download retries without network) and of the ranking-method interface and registry | `tests/test_common.py`, `tests/test_ranking.py` | — (pytest summary) | < 1 s each |
 | test | unit tests of the metrics, folds and runner (synthetic data, no download) | `tests/test_metrics.py`, `tests/test_folds_runner.py` | — (pytest summary) | ~10 s + ~5 s |
 | test | unit tests of the quote parser, L1 linking, contact search and time-window graphs (part 3) | `tests/test_quote_graph.py`, `tests/test_account_linking.py`, `tests/test_profile_contacts.py`, `tests/test_contact_search.py`, `tests/test_time_windows.py` | — | seconds each |
 | download | DOJ press releases | `src/darkties/acquisition/doj_press_releases.py` | `doj_2026-11-17/` | ~2 min |
@@ -183,6 +183,9 @@ layers, a baseline) only has to produce one ranking file per fold.
    ```
    uv run python -I -X utf8 -m darkties.ranking.baselines --folds data/folds --graph <forum>=<reply graph csv> --out data/rankings [--methods ppr0.5,degree]
    ```
+   A method written in Python on the same graph can subclass `RankingMethod` from `src/darkties/ranking/base.py`
+   (one method: `score(graph, seeds, rng_seed)` → a score per graph node) and be added with `register()`; it is then
+   called by name through `rank()` like the reference methods (`src/darkties/ranking/baselines.py` shows seven).
 3. **Evaluate** all methods at once (paired comparisons between them are included):
    ```
    uv run python -I -X utf8 -m darkties.evaluation.runner --folds data/folds --rankings data/rankings --out result.json --graph <forum>=<reply graph csv> [--features features.csv] [--null-method ppr0.5] [--per-block per_actor.csv]

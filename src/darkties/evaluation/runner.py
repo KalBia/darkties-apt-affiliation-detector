@@ -55,7 +55,8 @@ from scipy.stats import rankdata
 from darkties.common.io import fail
 from darkties.common.stats import holm
 from darkties.evaluation.metrics import match, balance
-from darkties.ranking.baselines import METHODS, read_folds, rank, load_graphs, fold_seed
+from darkties.ranking.baselines import METHODS, read_folds, rank, fold_seed
+from darkties.ranking.graph import load_graphs
 
 SEED = 2026
 NPERM = 10000

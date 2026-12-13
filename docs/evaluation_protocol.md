@@ -169,6 +169,8 @@ another alias of the same person is a seed measures identity linkage (L1), not m
 
 - **Ranking file:** CSV `persona,score`; higher = more likely affiliated. The persona id is identical to the label
   tables (`<forum>:<handle>`), with no duplicates and finite scores. One file = one method × one fold.
+- **Python methods on the forum graph** may instead implement `RankingMethod` (`src/darkties/ranking/base.py`) and be
+  registered by name; they get the same input (graph and the fold's seeds only) and produce the same file.
 - **Fold files** (generated from the frozen labels by `src/darkties/evaluation/folds.py`):
   - `folds/manifest.json`: parameters, SHA-256 of inputs and of the generator, included units, rejected units with
     the reason (e.g. fewer than 2 blocks; ambiguous blocks);

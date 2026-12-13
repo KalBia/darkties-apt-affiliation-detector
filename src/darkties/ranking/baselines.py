@@ -9,9 +9,10 @@ Methods (as in E6, darkties.experiments.e6.injection: scores(); sources there �
   ppr0.5, ppr0.85   personalised PageRank from the seeds (α = probability of continuing the walk, as alpha in
                 networkx.pagerank; recommendation for decision 1: α = 0.5);
   ppr0.85_deg   PPR α = 0.85 divided by degree (sensitivity variant; not robust in E6).
-Undirected graph, without weights and loops (as in E6). PPR computed by power iteration on a sparse matrix;
-convergence ||x_t+1 − x_t||_1 < 1e-12; the mass of nodes without edges returns to the seeds (as by default in
-networkx). Agreement with networkx.pagerank is checked by tests/test_folds_runner.py.
+Undirected graph, without weights and loops (as in E6; darkties.ranking.graph). PPR computed by power iteration on a
+sparse matrix; convergence ||x_t+1 − x_t||_1 < 1e-12; the mass of nodes without edges returns to the seeds (as by
+default in networkx). Agreement with networkx.pagerank is checked by tests/test_folds_runner.py.
+Each method is a darkties.ranking.base.RankingMethod registered under its name when this module is imported.
 
 Input: directory from darkties.evaluation.folds (manifest.json) and forum graphs `--graph forum=edge_list.csv` (source, target).
 Output: `<out>/<method>/<unit>/<fold_id>.csv` with columns `persona,score` (only graph nodes with a score; the rest of
@@ -23,39 +24,13 @@ Usage:
 """
 import argparse, csv, hashlib, json, os, sys
 import numpy as np
-from scipy import sparse
 from scipy.sparse.csgraph import dijkstra
 
 from darkties.common.io import fail
+from darkties.ranking.base import RankingMethod, register, rank  # noqa: F401 (rank: entry point for the callers)
+from darkties.ranking.graph import load_graphs
 
-METHODS = ["random", "degree", "shortest", "common", "ppr0.5", "ppr0.85", "ppr0.85_deg"]
 SEED = 2026
-
-
-class Graph:
-    def __init__(self, path, forum):
-        idx, src, dst = {}, [], []
-        with open(path, encoding="utf-8-sig", newline="") as f:
-            for w in csv.DictReader(f):
-                u, v = f"{forum}:{w['source']}", f"{forum}:{w['target']}"
-                for x in (u, v):
-                    if x not in idx:
-                        idx[x] = len(idx)
-                if u != v:
-                    src.append(idx[u])
-                    dst.append(idx[v])
-        self.forum, self.idx = forum, idx
-        self.nodes = [None] * len(idx)
-        for p, i in idx.items():
-            self.nodes[i] = p
-        n = len(idx)
-        A = sparse.coo_matrix((np.ones(len(src)), (src, dst)), shape=(n, n)).tocsr()
-        A = ((A + A.T) > 0).astype(float).tocsr()
-        self.A = A
-        self.deg = np.asarray(A.sum(1)).ravel()
-        inv = np.divide(1.0, self.deg, out=np.zeros(n), where=self.deg > 0)
-        self.M = (A @ sparse.diags(inv)).tocsr()  # column-stochastic (columns of nodes with edges)
-        self.dangling = self.deg == 0
 
 
 def ppr(G, seeds, alpha, tol=1e-12, maxit=10000):
@@ -71,27 +46,51 @@ def ppr(G, seeds, alpha, tol=1e-12, maxit=10000):
     raise RuntimeError("PPR did not converge")
 
 
-def rank(G, method, seeds, rng_seed):
-    """seeds: graph node indices. Returns a score vector of length n (np.nan = no score)."""
-    n = len(G.nodes)
-    if method == "random":
-        return np.random.default_rng(rng_seed).random(n)
-    if method == "degree":
+class RandomScore(RankingMethod):
+    name, needs_seeds = "random", False
+
+    def score(self, G, seeds, rng_seed):
+        return np.random.default_rng(rng_seed).random(len(G.nodes))
+
+
+class Degree(RankingMethod):
+    name, needs_seeds = "degree", False
+
+    def score(self, G, seeds, rng_seed):
         return G.deg.copy()
-    if not len(seeds):
-        return np.full(n, np.nan)
-    if method == "shortest":
+
+
+class ShortestPath(RankingMethod):
+    name = "shortest"
+
+    def score(self, G, seeds, rng_seed):
         d = dijkstra(G.A, indices=list(seeds), unweighted=True, min_only=True)
         return np.where(np.isfinite(d), -d, np.nan)
-    if method == "common":
-        s = np.zeros(n)
+
+
+class CommonNeighbours(RankingMethod):
+    name = "common"
+
+    def score(self, G, seeds, rng_seed):
+        s = np.zeros(len(G.nodes))
         np.add.at(s, seeds, 1.0)
         return G.A @ (G.A @ s)
-    if method in ("ppr0.5", "ppr0.85"):
-        return ppr(G, seeds, float(method[3:]))
-    if method == "ppr0.85_deg":
-        return ppr(G, seeds, 0.85) / np.maximum(G.deg, 1)
-    raise ValueError(f"unknown method {method!r}")
+
+
+class PersonalisedPageRank(RankingMethod):
+    def __init__(self, name, alpha, by_degree=False):
+        self.name, self.alpha, self.by_degree = name, alpha, by_degree
+
+    def score(self, G, seeds, rng_seed):
+        x = ppr(G, seeds, self.alpha)
+        return x / np.maximum(G.deg, 1) if self.by_degree else x
+
+
+BUILTIN = [RandomScore(), Degree(), ShortestPath(), CommonNeighbours(), PersonalisedPageRank("ppr0.5", 0.5),
+           PersonalisedPageRank("ppr0.85", 0.85), PersonalisedPageRank("ppr0.85_deg", 0.85, by_degree=True)]
+for _m in BUILTIN:
+    register(_m)
+METHODS = [m.name for m in BUILTIN]  # the reference methods, in the order of the reports
 
 
 def fold_seed(unit, fold_id, seed=SEED):
@@ -114,16 +113,6 @@ def read_folds(path, schemes=None):
             else:
                 d["excl"].add(w["persona"])
     return out
-
-
-def load_graphs(items):
-    graphs = {}
-    for s in items:
-        if "=" not in s:
-            fail(f"--graph {s!r}: expected forum=path")
-        forum, sc = s.split("=", 1)
-        graphs[forum] = Graph(sc, forum)
-    return graphs
 
 
 def write_ranking(path, nodes, score):

@@ -26,6 +26,7 @@ import numpy as np
 from darkties.experiments.e6.injection import visible, map_members, p_role, SEED, MAPPINGS
 from darkties.evaluation import folds as PB
 from darkties.ranking import baselines as RB
+from darkties.ranking.graph import Graph
 from darkties.evaluation import runner as EF
 
 ATTCK = "G0102"
@@ -114,7 +115,7 @@ def main():
                         if not os.path.exists(f"{tmp}/p/{u}/folds.csv"):
                             wr.writerow({**base, "unit": 0, "blocks": 0})
                             continue
-                        G = RB.Graph(f"{tmp}/graph.csv", forum)
+                        G = Graph(f"{tmp}/graph.csv", forum)
                         folds = RB.read_folds(f"{tmp}/p/{u}/folds.csv")
 
                         def provider(m, uu, fid, G=G, folds=folds):

@@ -95,6 +95,7 @@ def plan(D):
     add = lambda grp, name, cmd, needs=(), out=None, batch=None: st.append((grp, name, cmd, list(needs), out, batch))
     # test (no data needed): unit tests of the evaluation tools on synthetic data with known answers
     add("test", "tests_common", pytest_step("test_common.py"), batch="tests")
+    add("test", "tests_ranking_interface", pytest_step("test_ranking.py"), batch="tests")
     add("test", "tests_ranking_metrics", pytest_step("test_metrics.py"), batch="tests")
     add("test", "tests_folds_runner", pytest_step("test_folds_runner.py"), batch="tests")
     add("test", "tests_quotes", pytest_step("test_quote_graph.py"), batch="tests")
