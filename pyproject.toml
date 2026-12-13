@@ -10,7 +10,12 @@ dependencies = [
     "networkx==3.4.2",
     "numpy==2.1.2",
     "scipy==1.15.1",
+    "typer==0.29.3",  # command line (darkties.cli); does not affect any result
+    "rich==15.0.0",   # help formatting of the command line (installed with typer, imported directly)
 ]
+
+[project.scripts]
+darkties = "darkties.cli:app"
 
 [dependency-groups]
 # scikit-learn: independent implementation of the ranking metrics, used only by tests/test_metrics.py

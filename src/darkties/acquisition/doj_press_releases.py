@@ -6,8 +6,6 @@ from html import unescape
 
 from darkties.common.download import USER_AGENT
 
-OUT = sys.argv[1]
-os.makedirs(OUT, exist_ok=True)  # 2026-11-22: the missing step was found by the reproduction test on an empty dir
 KEYWORDS = ["hack", "ransomware", "malware", "cybercriminal", "botnet", "dark web", "darknet", "carding",
             "forum", "cyber", "computer intrusion", "stolen data", "credentials", "marketplace", "access broker"]
 API = "https://www.justice.gov/api/v1/press_releases.json?"
@@ -42,48 +40,57 @@ def fetch(kw, page):
     return {"results": [], "metadata": {"resultset": {"count": "0"}}}
 
 
-releases = {}
-for kw in KEYWORDS:
-    page, total = 0, None
-    while True:
-        d = fetch(kw, page)
-        total = int(d.get("metadata", {}).get("resultset", {}).get("count", 0))
-        for p in d.get("results", []):
-            releases[p.get("uuid") or p.get("url")] = p
-        page += 1
-        if page * PAGESIZE >= total or not d.get("results"):
-            break
+def main():
+    out = sys.argv[1]
+    os.makedirs(out, exist_ok=True)  # 2026-11-22: the missing step was found by the reproduction test on an empty dir
+    releases = {}
+    for kw in KEYWORDS:
+        page, total = 0, None
+        while True:
+            d = fetch(kw, page)
+            total = int(d.get("metadata", {}).get("resultset", {}).get("count", 0))
+            for p in d.get("results", []):
+                releases[p.get("uuid") or p.get("url")] = p
+            page += 1
+            if page * PAGESIZE >= total or not d.get("results"):
+                break
+            time.sleep(1.5)
+        print(f"{kw!r}: {total} (unique so far: {len(releases)})", flush=True)
         time.sleep(1.5)
-    print(f"{kw!r}: {total} (unique so far: {len(releases)})", flush=True)
-    time.sleep(1.5)
 
-with open(f"{OUT}/doj_raw.json", "w", encoding="utf-8") as f:
-    json.dump(list(releases.values()), f, ensure_ascii=False)
+    with open(f"{out}/doj_raw.json", "w", encoding="utf-8") as f:
+        json.dump(list(releases.values()), f, ensure_ascii=False)
 
-cands = []
-for p in releases.values():
-    body = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", unescape(p.get("body") or "")))
-    forums = sorted({m.group(1) for m in FORUM_RE.finditer(body)} | {m.group(0) for m in FORUM_WORD.finditer(body)}, key=str.lower)
-    aliases = sorted({m.group(1).strip() for m in ALIAS_RE.finditer(body)})
-    if not forums or not aliases:
-        continue
-    state = sorted({m.group(1) for m in STATE_RE.finditer(body)}, key=str.lower)
-    date = time.strftime("%Y-%m-%d", time.gmtime(int(p.get("date") or 0)))
-    snippets = []
-    for m in FORUM_RE.finditer(body):
-        s, e = max(0, m.start() - 200), min(len(body), m.end() + 200)
-        snippets.append(body[s:e])
-        if len(snippets) >= 3:
-            break
-    cands.append({"date": date, "title": p.get("title"), "url": p.get("url"), "forums": forums,
-                  "aliases": aliases, "state_markers": state, "snippets": snippets})
+    cands = []
+    for p in releases.values():
+        body = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", unescape(p.get("body") or "")))
+        forums = sorted({m.group(1) for m in FORUM_RE.finditer(body)} | {m.group(0) for m in FORUM_WORD.finditer(body)},
+                        key=str.lower)
+        aliases = sorted({m.group(1).strip() for m in ALIAS_RE.finditer(body)})
+        if not forums or not aliases:
+            continue
+        state = sorted({m.group(1) for m in STATE_RE.finditer(body)}, key=str.lower)
+        date = time.strftime("%Y-%m-%d", time.gmtime(int(p.get("date") or 0)))
+        snippets = []
+        for m in FORUM_RE.finditer(body):
+            s, e = max(0, m.start() - 200), min(len(body), m.end() + 200)
+            snippets.append(body[s:e])
+            if len(snippets) >= 3:
+                break
+        cands.append({"date": date, "title": p.get("title"), "url": p.get("url"), "forums": forums,
+                      "aliases": aliases, "state_markers": state, "snippets": snippets})
 
-cands.sort(key=lambda c: c["date"])
-with open(f"{OUT}/doj_candidates.json", "w", encoding="utf-8") as f:
-    json.dump(cands, f, ensure_ascii=False, indent=1)
-with open(f"{OUT}/doj_candidates.md", "w", encoding="utf-8") as f:
-    for c in cands:
-        f.write(f"## {c['date']} | {c['title']}\n{c['url']}\n- forums: {', '.join(c['forums'])}\n"
-                f"- pseudonyms: {', '.join(c['aliases'])}\n- state markers: {', '.join(c['state_markers']) or '—'}\n\n")
-print(f"\nReleases: {len(releases)}; candidates (forum + pseudonym): {len(cands)}")
-print(f"with state markers: {sum(1 for c in cands if c['state_markers'])}")
+    cands.sort(key=lambda c: c["date"])
+    with open(f"{out}/doj_candidates.json", "w", encoding="utf-8") as f:
+        json.dump(cands, f, ensure_ascii=False, indent=1)
+    with open(f"{out}/doj_candidates.md", "w", encoding="utf-8") as f:
+        for c in cands:
+            f.write(f"## {c['date']} | {c['title']}\n{c['url']}\n- forums: {', '.join(c['forums'])}\n"
+                    f"- pseudonyms: {', '.join(c['aliases'])}\n"
+                    f"- state markers: {', '.join(c['state_markers']) or '—'}\n\n")
+    print(f"\nReleases: {len(releases)}; candidates (forum + pseudonym): {len(cands)}")
+    print(f"with state markers: {sum(1 for c in cands if c['state_markers'])}")
+
+
+if __name__ == "__main__":
+    main()

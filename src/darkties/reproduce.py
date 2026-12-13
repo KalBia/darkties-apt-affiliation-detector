@@ -40,7 +40,7 @@ checksum (label lock, expected/derived.json → labels_lock_sha256; protocol §1
 Each step is run as `python -I -X utf8 -m darkties.<package>.<module> ...` (tests: `python -I -X utf8 -m pytest
 tests/<file>`) with the interpreter of the project environment (isolated mode: downloaded data cannot shadow modules).
 """
-import argparse, csv, json, os, re, sqlite3, subprocess, sys, time, tomllib
+import argparse, csv, importlib.metadata, json, os, re, sqlite3, subprocess, sys, time, tomllib
 
 from darkties.common.io import sha256_file
 
@@ -96,6 +96,7 @@ def plan(D):
     # test (no data needed): unit tests of the evaluation tools on synthetic data with known answers
     add("test", "tests_common", pytest_step("test_common.py"), batch="tests")
     add("test", "tests_ranking_interface", pytest_step("test_ranking.py"), batch="tests")
+    add("test", "tests_cli", pytest_step("test_cli.py"), batch="tests")
     add("test", "tests_ranking_metrics", pytest_step("test_metrics.py"), batch="tests")
     add("test", "tests_folds_runner", pytest_step("test_folds_runner.py"), batch="tests")
     add("test", "tests_quotes", pytest_step("test_quote_graph.py"), batch="tests")
@@ -368,9 +369,9 @@ def main():
     req = dict(p.split("==", 1) for p in pins if "==" in p)
     for mod, ver in req.items():
         try:
-            v = __import__({"scikit-learn": "sklearn"}.get(mod, mod)).__version__
+            v = importlib.metadata.version(mod)  # version of the installed distribution (not every module has __version__)
             print(f"{'OK  ' if v == ver else 'WARN'} {mod} {v} (tested: {ver})")
-        except ImportError:
+        except importlib.metadata.PackageNotFoundError:
             print(f"MISSING {mod} (uv sync)")
     print(f"python {sys.version.split()[0]} (tested: 3.12.7)\n")
 

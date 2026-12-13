@@ -87,18 +87,22 @@ pipeline with the same tools (data stays outside this repository): [`docs/reprod
 │   ├── evaluation_protocol.md       ← evaluation protocol v0 (draft, not frozen)
 │   └── reproduction.md              ← how to re-create the data, re-run every analysis, evaluate a pipeline
 ├── src/darkties/                     ← the Python package
+│   ├── cli.py                       ← `darkties` command: one command per module, grouped as the packages below
 │   ├── reproduce.py                 ← reproduction driver (test → download → build → analyze → verify)
+│   ├── common/                      ← shared helpers: downloads with retries, checksums, Holm adjustment
 │   ├── acquisition/                 ← downloads: AZSecure (Wayback), Conti leak, DOJ releases and indictments, OFAC
 │   ├── corpus/                      ← SQLite corpus of the forum dumps, date normalisation
 │   ├── labels/                      ← seed list, seed matching, L1 account linking, contact identifiers
 │   ├── graphs/                      ← reply and quote graphs, time windows, Conti graph
-│   ├── ranking/                     ← reference ranking methods (baselines)
+│   ├── ranking/                     ← ranking-method interface and registry, forum graph, reference methods
 │   ├── evaluation/                  ← metrics, fold generator, fold runner (evaluation protocol)
 │   └── experiments/                 ← W1.3/W1.4 synthetic injection, quote-graph impact, E6 (e6/)
-└── tests/                           ← unit tests on synthetic data
+└── tests/                           ← unit tests on synthetic data, command-line smoke tests
 ```
 
-Setup: `uv sync` (installs the package and the pinned dependencies into `.venv/`); every module runs as
-`uv run python -I -X utf8 -m darkties.<package>.<module> …` — see [`docs/reproduction.md`](docs/reproduction.md).
+Setup: `uv sync` (installs the package, the pinned dependencies and the `darkties` command into `.venv/`). Every
+module runs as `uv run darkties <group> <command> …` (list: `uv run darkties --help`, `uv run darkties <group> --help`)
+or directly as `uv run python -I -X utf8 -m darkties.<package>.<module> …` — see
+[`docs/reproduction.md`](docs/reproduction.md).
 
 No forum posts or chat contents are stored in this repository (see `.gitignore`); downloaded data stays outside it.
