@@ -10,7 +10,7 @@ Columns:
 - **USEFULNESS** --- relevance to the project (high / moderate / low), with justification.
 - **CREDIBILITY** --- venue reputation and peer-review status (high / moderate / low).
 
-**Reviews and systematizations (proposal Section 2.1)**
+## Reviews and systematizations (proposal Section 2.1)
 
 | **PAPER** | **LINK** | **SUMMARY** | **USEFULNESS** | **CREDIBILITY** |
 | --- | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Columns:
 | Ignaczak, Luciano and Goldschmidt, Guilherme and da Costa, Cristiano A. and da Rosa Righi, Rodrigo, **"Text Mining in Cybersecurity: A Systematic Literature Review"** (2022) | https://dl.acm.org/doi/10.1145/3462477 | A systematic literature review of text mining in cybersecurity (83 studies from 2,196 screened), including studies that mine dark web forums. It is an authoritative map of where forum-mining sits within security text analytics and helps with methodology selection for NLP pipelines. | **moderate** (methodology-selection reference for the text-mining layers of the system; broader than the forum-specific scope) | **high** (ACM Computing Surveys) |
 | Basheer, Randa and Alkhatib, Bassel, **"Threats from the Dark: A Review over Dark Web Investigation Research for Cyber Threat Intelligence"** (2021) | https://onlinelibrary.wiley.com/doi/10.1155/2021/1302999 | A review of dark web investigation research for CTI, covering key-actor identification, forum monitoring, and market tracking, organized around the four CTI tiers from situational awareness to community understanding. It maps how behavioral analysis of forums fits within the CTI value chain and identifies technical and ethical challenges. | **moderate** (frames the CTI value chain and the ethical-challenges argument used in the motivation and ethics sections; not a methods source) | **moderate** (Wiley/Hindawi, less prestigious venue) |
 
-**Building blocks for the proposed system (proposal Section 2.2)**
+## Building blocks for the proposed system (proposal Section 2.2)
 
 | **PAPER** | **LINK** | **SUMMARY** | **USEFULNESS** | **CREDIBILITY** |
 | --- | --- | --- | --- | --- |
@@ -32,7 +32,7 @@ Columns:
 | Paladini, Tommaso and Ferro, Lara and Polino, Mario and Zanero, Stefano and Carminati, Michele, **"You Might Have Known It Earlier: Analyzing the Role of Underground Forums in Threat Intelligence"** (2024) | https://dl.acm.org/doi/10.1145/3678890.3678930 | The paper looks at 88 million posts from hacker forums and compares them with about 75,000 security articles and reports from the last 20 years. The authors use BERT language models (DarkBERT works best) to find mentions of threat actors, malware and vulnerabilities. Over 60 percent of threat keywords showed up in the forums before they appeared in security reports, so forums work as an early warning. | **high** (biggest study of its kind, shows forums warn about threats early, method can be repeated) | **moderate** (proceedings RAID '24) |
 | Y. Ech-Chammakhy, A. Motii, A. Rabii and J. Chbili, **"EventHunter: Dynamic Clustering and Ranking of Security Events from Hacker Forum Discussions"** (2025) | https://ieeexplore.ieee.org/abstract/document/11352398 | The paper presents a tool that automatically finds, groups and ranks security events discussed in hacker forum posts. It groups similar posts into event clusters (for example a zero-day leak or a malware release) without using a fixed keyword list, and it ranks the events every day by how new they are, how trusted the source is, how complete the information is and how relevant it is. Tests on real forum data show it cuts the noise and highlights the most important events. | **high** (turns messy forum posts into a clean list of ranked events, helps analysts focus) | **high** (IEEEXplore) |
 
-**Machine-learning and agentic elements (proposal Section 2.3)**
+## Machine-learning and agentic elements (proposal Section 2.3)
 
 | **PAPER** | **LINK** | **SUMMARY** | **USEFULNESS** | **CREDIBILITY** |
 | --- | --- | --- | --- | --- |
@@ -42,7 +42,7 @@ Columns:
 | Clairoux-Trépanier, Vanessa and Beauchamp, Isa-May and Ruellan, Estelle and Paquet-Clouston, Masarah and Paquette, Serge-Olivier and Clay, Eric, **"The Use of Large Language Models (LLM) for Cyber Threat Intelligence (CTI) in Cybercrime Forums"** (2024) | https://arxiv.org/abs/2408.03354 | The paper uses GPT-3.5-turbo with zero-shot prompting to extract ten structured CTI variables from more than 700 conversations on the XSS, Exploit.in and RAMP forums, reaching 96.1 percent precision on initial-access detection. It shows that LLMs can turn raw forum conversations into structured intelligence without any training data. | **high** (zero-shot LLM extraction demonstrated on exactly the forums the project targets; precedent for the language-model layer) | **low** (arXiv preprint, not yet peer-reviewed) |
 | Bossi, L. and Saccani, F. and Panebianco, F. and Maci, A. and Zanero, S. and Longari, S. and Carminati, M., **"Towards Automated Cyber Threat Intelligence Elicitation in Underground Forums" (DarkBot)** (2026) | https://arxiv.org/abs/2608.23185 | The paper presents DarkBot, the first reported multi-agent LLM system that actively interacts with underground forums to elicit CTI: its eleven agents operate accounts, participate in conversations, and recover 72.8 percent of the attack techniques referenced in analyzed forum threads, with a live deployment incurring no account bans. It moves agents from passive post-hoc analysis to active participation in criminal communities. | **high** (the closest neighboring system; the project positions itself as the passive, archival alternative and inherits its ethical questions) | **low** (arXiv preprint, not yet peer-reviewed) |
 
-**The APT gap (proposal Section 2.4)**
+## The APT gap (proposal Section 2.4)
 
 | **PAPER** | **LINK** | **SUMMARY** | **USEFULNESS** | **CREDIBILITY** |
 | --- | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ Columns:
 | Musaed Mutared Alanazi, Ainuddin Wahid Abdul Wahab, Mohd Yamani Idna Idris, Tarak Nandy, **"Profiling advanced persistent threat groups: a systematic review, activity classification, and countermeasure taxonomy"** (2026) | https://www.sciencedirect.com/science/article/abs/pii/S0920548926000644#abstracts | A systematic review of 57 peer-reviewed articles on APT groups. It profiles APT groups from past incidents and their tactics, not from forum activity, and gives a classification of activities and a list of countermeasures. | **moderate** (good map of APT profiling, but it uses incident reports instead of forum data, shows the gap between the two fields) | **high** (Elsevier) |
 | Saha, Aakanksha and Blasco, Jorge and Cavallaro, Lorenzo and Lindorfer, Martina, **"ADAPT it! Automating APT Campaign and Group Attribution by Leveraging and Linking Heterogeneous Files"** (2024) | https://dl.acm.org/doi/10.1145/3678890.3678909 | The paper automates APT attribution at two levels, campaign and group, using machine learning over heterogeneous files (malware samples, documents, scripts) collected across incidents. Attribution therefore comes from technical artifacts, not from forum behavior. | **moderate** (documents the technical-evidence basis of current APT attribution; no forum data, which sharpens the gap the project fills) | **moderate** (proceedings RAID 2024) |
 
-**Method foundations and ethics (cited in proposal Sections 1 and 4)**
+## Method foundations and ethics (cited in proposal Sections 1 and 4)
 
 | **PAPER** | **LINK** | **SUMMARY** | **USEFULNESS** | **CREDIBILITY** |
 | --- | --- | --- | --- | --- |

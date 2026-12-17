@@ -1,0 +1,38 @@
+# Lint, formatting and unit tests on every pull request and on every push to main.
+# The same commands run locally with `just check`. The unit tests use synthetic data only: no download, no data
+# directory (the regression test on real data is skipped without --azsecure-dir).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # Linux for the team, Windows because the published results were computed there
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2  # the action publishes no moving major tag (v10), only full versions
+        with:
+          version: "0.13.15"
+      - name: Install the pinned dependencies (fails if uv.lock is out of date)
+        run: uv sync --locked
+      - name: Lint
+        run: uv run ruff check src tests
+      - name: Formatting
+        run: uv run ruff format --check src tests
+      - name: Unit tests
+        run: uv run pytest

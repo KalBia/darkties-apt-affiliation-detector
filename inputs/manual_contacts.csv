@@ -1,0 +1,17 @@
+actor_id,type,identifier,source,notes
+danabot_onix,icq,4633355,complaint 2:22-mj-00829 p. 22 (checked in the PDF),ICQ number used by EoGeneo and grandmaster/O*nix; the OCR layer also wrongly gives 9633355
+danabot_onix,email,artem-korp@mail.ru,complaint 2:22-mj-00829 p. 22 (checked in the PDF),registration address of the EoGeneo account on another forum
+danabot_onix,email,artemsiberian@icloud.com,complaint 2:22-mj-00829 p. 26-27 (checked in the PDF),
+danabot_onix,email,maffiozimobile@gmail.com,complaint 2:22-mj-00829 p. 26-27 (checked in the PDF),p. 27 once with the typo maffiozimoble
+danabot_onix,jabber,grandmaster@verified.pm,complaint 2:22-mj-00829 p. 14 21 27-29 (checked in the PDF p. 14 29),DanaBot support in the signature of the thread on Exploit
+danabot_onix,jabber,grandmaster@laba.im,complaint 2:22-mj-00829 p. 14 (checked in the PDF),
+danabot_onix,jabber,onix@exploit.im,complaint 2:22-mj-00829 p. 21 (checked in the PDF),
+danabot_onix,jabber,onix_onx@jabber.ru,complaint 2:22-mj-00829 p. 29 (checked in the PDF),
+danabot_onix,jabber,spam@185.199.80.103,complaint 2:22-mj-00829 p. 29 (checked in the PDF),account on a server with an IP address
+danabot_jimmbee,jabber,main.villain@xmpp.ru,complaint 2:22-mj-00829 p. 13-14 (checked in the PDF p. 14),contact in the first post of the thread on Exploit (2015)
+danabot_jimmbee,jabber,sportbetter@jabbim.cz,complaint 2:22-mj-00829 p. 14 (checked in the PDF),since 2018-06-18
+danabot_jimmbee,jabber,unfeelingmonster@exploit.im,complaint 2:22-mj-00829 p. 14 (checked in the PDF),since 2018-04
+danabot_chopin,jabber,chopin@exploit.im,complaint 2:22-mj-00829 p. 28-29 (checked in the PDF p. 29),affiliate 14
+danabot_benzz,jabber,benzz@exploit.im,complaint 2:22-mj-00829 p. 29 (checked in the PDF),
+danabot_diveragent,jabber,diveragent@exploit.im,complaint 2:22-mj-00829 p. 29 (checked in the PDF),
+danabot_diveragent,jabber,diveragent@exploit.com,complaint 2:22-mj-00829 p. 29 (checked in the PDF),the same document gives both domain variants

@@ -1,0 +1,72 @@
+actor_id,description,link_source
+apt27_coldface,,
+apt27_ykc,,
+apt27_ykcai,,
+botnet_alipako,botnet operator,DOJ press release 2024-04-16
+carderplanet_bad_man,,
+carderplanet_badb,,
+carderplanet_boa,,
+carderplanet_fairbusinessman,,
+carderplanet_kilobit,,
+carderplanet_sircharlie57,,
+carderplanet_track2,,
+danabot_ahost,server provider for an affiliate,indictment 2:22-cr-00429 p. 1 9
+danabot_benzz,DanaBot affiliate,indictment 2:22-cr-00429 p. 2
+danabot_bshayne,DanaBot affiliate,indictment 2:22-cr-00429 p. 1
+danabot_chopin,DanaBot affiliate,indictment 2:22-cr-00429 p. 2
+danabot_daveedo,DanaBot affiliate,indictment 2:22-cr-00429 p. 1
+danabot_diveragent,DanaBot affiliate (not charged),complaint 2:22-mj-00829 p. 29
+danabot_flawless,DanaBot affiliate,indictment 2:22-cr-00429 p. 1
+danabot_format,DanaBot affiliate,indictment 2:22-cr-00429 p. 2
+danabot_goldcoin,DanaBot affiliate,indictment 2:22-cr-00429 p. 2
+danabot_hiro,DanaBot affiliate,indictment 2:22-cr-00429 p. 2
+danabot_jimmbee,DanaBot developer,indictment 2:22-cr-00429 p. 1; complaint 2:22-mj-00829 p. 12-13
+danabot_krad,DanaBot affiliate,indictment 2:22-cr-00429 p. 1
+danabot_linup,technical tasks for the DanaBot administrator,indictment 2:22-cr-00429 p. 2 8
+danabot_matrix8,DanaBot affiliate,indictment 2:22-cr-00429 p. 2
+danabot_onix,DanaBot administrator (support and sales),complaint 2:22-mj-00829 p. 7 20-22 28
+danabot_pin_plus,DanaBot affiliate and C2 server provider,indictment 2:22-cr-00429 p. 1
+danabot_razzputin,DanaBot affiliate,indictment 2:22-cr-00429 p. 1
+darkode_fubar,,
+fxmsp_antony_moricone,,
+fxmsp_ares,,
+fxmsp_bigpetya,,
+fxmsp_fxmsp,leader of the fxmsp group,indictment 2:18-cr-00303 p. 1
+fxmsp_herokuma,,
+fxmsp_lampeduza,,
+fxmsp_nikolay,,
+cards_flint,card data trading,DOJ press release 2024-01-17
+cards_key_key,,
+lockbit_lockbitsupp,LockBit administrator,DOJ press release 2024-05-07
+ransom_cartel_jpmorgan,leader of malvertising schemes and Ransom Cartel,DOJ press release 2024-08-12
+spyeye_bx1,,
+spyeye_gribodemon,,
+thanos_nosophoros,Thanos developer and seller,DOJ press release 2022-05-16
+therealdeal_popopret,operator of TheRealDeal market,DOJ press release 2022-10-26
+therealdeal_spdrman,,
+ws_baget,TrickBot developer,indictment N.D. Ohio 2023 p. 1 13
+ws_begemot,TrickBot developer,indictment N.D. Ohio 2023 p. 1 13
+ws_bentley,Conti and TrickBot crypter,indictment N.D. Ohio 2023 p. 1 12-13; indictment 3:23-cr-00092 p. 1 3
+ws_buza,senior Conti developer; TrickBot developer,indictment N.D. Ohio 2023 p. 1 14; indictment 3:23-cr-00092 p. 1 3
+ws_defender,Conti infrastructure administrator; TrickBot developer,indictment N.D. Ohio 2023 p. 1 12; indictment 3:23-cr-00092 p. 1 4
+ws_ffx,TrickBot developer (co-conspirator),indictment N.D. Ohio 2023 p. 14
+ws_globus,TrickBot developer,indictment N.D. Ohio 2023 p. 1 14
+ws_grad,TrickBot malware manager,indictment N.D. Ohio 2023 p. 1 13
+ws_mango,Conti manager; TrickBot manager and accountant,indictment N.D. Ohio 2023 p. 1 12; indictment 3:23-cr-00092 p. 1 4
+ws_maxfax,TrickBot malware manager (OFAC: HR manager),indictment N.D. Ohio 2023 p. 1 14; OFAC press release 2023-09-07
+ws_ben,senior TrickBot member (OFAC 2023-02 also attributes Bentley to him),OFAC press release 2023-02-09 (jy1256)
+ws_tropa,money laundering and fraud for TrickBot,OFAC press release 2023-02-09 (jy1256)
+ws_iseldor,web injects (credential theft),OFAC press release 2023-02-09 (jy1256)
+ws_mushroom,TrickBot manager,OFAC press release 2023-02-09 (jy1256)
+ws_strix,TrickBot administrator (servers),OFAC press release 2023-02-09 (jy1256)
+ws_mentos,TrickBot programmer,OFAC press release 2023-09-07 (jy1714)
+ws_naned,TrickBot programmer,OFAC press release 2023-09-07 (jy1714)
+ws_bullet,TrickBot internal tools group,OFAC press release 2023-09-07 (jy1714)
+ws_green,TrickBot administrative team,OFAC press release 2023-09-07 (jy1714)
+ws_max,TrickBot developer (co-conspirator),indictment N.D. Ohio 2023 p. 15
+telecom_extortion_kiberphant0m,,
+yahoo_fsb_kay,hacker working on orders of FSB officers,DOJ press release 2017-03-15
+yahoo_fsb_magg,hacker working with FSB officers,DOJ press release 2017-03-15
+yahoo_fsb_patrick_nagel,FSB officer (state side),indictment 5:17-cr-00103 p. 1
+zservers_triplex560,ZServers administrator,OFAC SDN 52832 (Linked To ZSERVERS); US Treasury press release 2025-02-11 (sb0018)
+zservers_aaelbas,ZServers administrator,OFAC SDN 52833 (Linked To ZSERVERS); US Treasury press release 2025-02-11 (sb0018)

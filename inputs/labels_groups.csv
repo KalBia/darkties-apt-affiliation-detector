@@ -1,0 +1,21 @@
+group_id,name,type,category,attck,notes
+apt27,APT27,state,apt,G0027,i-Soon
+botnet_alipako,botnet (Alipako),financial,collaboration,,formerly a name containing a surname
+carderplanet,CarderPlanet/Carder.su,financial,outside,,
+conti_trickbot,Conti/TrickBot (Wizard Spider),financial,apt,G0102,DOJ press release 2023-09-07; E6 selects seeds by the string Conti in the name
+danabot,DanaBot,mixed,apt,,financial MaaS + espionage variant (diplomatic and government targets; data sent to Russia)
+darkode,Darkode,financial,outside,,
+fxmsp,fxmsp,financial,apt,,sale of network access
+goznym,GozNym,financial,collaboration,,pseudonyms added automatically from the DOJ press release 2019-05-16
+infraud,Infraud,financial,outside,,pseudonyms added automatically from the DOJ press release 2018-02-07
+cards_flint,cards (flint),financial,outside,,formerly a name containing a surname
+cards_key,cards (Key),financial,outside,,formerly a name containing a surname
+lockbit,LockBit,financial,apt,,
+ransom_cartel,Ransom Cartel/malvertising,financial,apt,,
+spyeye,SpyEye,financial,collaboration,,
+thanos,Thanos,financial,collaboration,,state customer according to the DOJ press release 2022-05-16
+therealdeal,TheRealDeal market,financial,outside,,
+trickbot,TrickBot (Wizard Spider),financial,apt,G0102,indictment N.D. Ohio 2023; OFAC press releases 2023-02-09 and 2023-09-07; OFAC: members linked to Russian intelligence services
+telecom_extortion,telecom extortion,financial,apt,,
+yahoo_fsb,Yahoo/FSB,mixed,apt,,criminals working with FSB officers
+zservers,ZServers (bulletproof hosting),financial,collaboration,,infrastructure provider for LockBit affiliates according to the US Treasury press release 2025-02-11 (sb0018); feasibility part 3 §11
