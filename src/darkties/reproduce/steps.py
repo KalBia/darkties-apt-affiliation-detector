@@ -113,6 +113,10 @@ def unit_tests(add):
         ("tests_forum_mentions", "test_forum_mentions.py"),
         ("tests_ofac_pseudonyms", "test_ofac_pseudonyms.py"),
         ("tests_expected", "test_expected.py"),
+        ("tests_dates", "test_dates.py"),
+        ("tests_verify_copies", "test_verify_copies.py"),
+        ("tests_seeds_validation", "test_seeds.py"),
+        ("tests_conti_graph", "test_conti_graph.py"),
     ):
         add("test", name, pytest_step(file), batch="tests")
 
