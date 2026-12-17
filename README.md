@@ -66,9 +66,9 @@ Hypotheses H1–H5 (discrimination, lead time, agentic advantage, component nece
 
 - [Design proposal](docs/design_proposal.pdf) — problem, hypotheses H1–H5, experiments E1–E7, schedule
 - [Literature review](docs/literature_review.md) — annotated table of related papers, aligned with the proposal
-- Feasibility tests: [part 1](docs/feasibility_tests_2026-11.md) (data, labels, graphs, semi-synthetic tests, E6 on
-  the Conti structure), [part 2](docs/feasibility_tests_2026-11_part2.md) (evaluation tooling, E6 robustness and seed
-  noise, E6 through the protocol), [part 3](docs/feasibility_tests_2026-12.md) (account linking, contact identifiers,
+- Feasibility tests: [part 1](docs/feasibility_tests/feasibility_tests_2026-11.md) (data, labels, graphs, semi-synthetic tests, E6 on
+  the Conti structure), [part 2](docs/feasibility_tests/feasibility_tests_2026-11_part2.md) (evaluation tooling, E6 robustness and seed
+  noise, E6 through the protocol), [part 3](docs/feasibility_tests/feasibility_tests_2026-12.md) (account linking, contact identifiers,
   quote graph, time windows, label lock, new label sources)
 - [Evaluation protocol](docs/evaluation_protocol.md) — v0.1 draft for E1, E2b and E6 and the parts shared with E3–E5
   (not frozen yet)

@@ -82,8 +82,9 @@ DanaBot pseudonyms and 7 TrickBot monikers to the hand-made labels, now stored a
 aliases — `inputs/labels_*.csv`, see `docs/reproduction.md` §3). Unlike the TrickBot/Conti documents, which
 name no forum, the DanaBot documents name the forum: dated posts by the group on **Exploit** (2015–2022), the
 administrator's forum handles, and affiliates with Jabber accounts on the forum's server. Exploit is in neither of our
-corpora. String matching on the extended list: 45 of 195 seeds match an author name in AZSecure (8 new, all DanaBot). On
-2026-11-28 we added 19 TrickBot monikers from the U.S. Treasury (OFAC) sanctions of 2023-02-09 and 2023-09-07 (214 seeds;
+corpora. String matching on the extended list: 45 of 195 seeds match an author name in AZSecure (8 new, all DanaBot). 
+
+**Update (2026-11-28)**: we added 19 TrickBot monikers from the U.S. Treasury (OFAC) sanctions of 2023-02-09 and 2023-09-07 (214 seeds;
 string matching: 51 of 214, the new matches are common words or single posts). Six of them are nodes of the Conti communication
 graph that had no official label before; both releases state that members of the group are associated with Russian
 intelligence services, which matters for the definition of "APT" (decision 1 in §8). The numbers

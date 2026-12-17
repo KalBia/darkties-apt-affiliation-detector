@@ -1,9 +1,9 @@
 # Reproducing the feasibility tests (November–December 2026)
 
 This guide re-creates, from public sources, the data and every number in
-[`docs/feasibility_tests_2026-11.md`](feasibility_tests_2026-11.md) (part 1),
-[`docs/feasibility_tests_2026-11_part2.md`](feasibility_tests_2026-11_part2.md) (part 2: evaluation tooling, E6
-robustness, the evaluation protocol) and [`docs/feasibility_tests_2026-12.md`](feasibility_tests_2026-12.md) (part 3:
+[`feasibility_tests_2026-11.md`](docs/feasibility_tests/feasibility_tests_2026-11.md) (part 1),
+[`feasibility_tests_2026-11_part2.md`](docs/feasibility_tests/feasibility_tests_2026-11_part2.md) (part 2: evaluation tooling, E6
+robustness, the evaluation protocol) and [`feasibility_tests_2026-12.md`](docs/feasibility_tests/feasibility_tests_2026-12.md) (part 3:
 account linking, contact identifiers, quote graph, time windows, label lock). How to evaluate your own pipeline with
 the same tools: [`pipeline_guide.md`](pipeline_guide.md). The repository contains **code, checksums and a few
 hand-made input lists** (`inputs/`) — no forum posts and no leaked chats. You download the data yourself;
