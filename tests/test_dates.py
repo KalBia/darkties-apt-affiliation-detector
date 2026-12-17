@@ -9,11 +9,10 @@ the NN-NN-YYYY order check in the output. Mutation tests deliberately break the 
 detect it (a test must be able to fail).
 """
 
-import contextlib
 import datetime as dt
-import io
 import os
 import sqlite3
+import subprocess
 import sys
 import tempfile
 
@@ -76,15 +75,18 @@ def check_dates():
         con.executemany("INSERT INTO posts VALUES (?,?,?,?,?)", POSTS)
         con.commit()
         con.close()
-        old = sys.argv
-        sys.argv = ["dates", db]
-        buf = io.StringIO()
-        try:
-            with contextlib.redirect_stdout(buf):
-                D.main()
-        finally:
-            sys.argv = old
-        out = buf.getvalue()
+        # main() in a subprocess: it never closes its sqlite connection, and on Windows an open handle
+        # would block the deletion of the temporary directory
+        p = subprocess.run(
+            [sys.executable, "-I", "-X", "utf8", "-m", "darkties.corpus.dates", db],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+        out = p.stdout
+        if p.returncode != 0:
+            errors.append(f"main exited {p.returncode}: {p.stderr[-300:]}")
+            return errors
         con = sqlite3.connect(db)
         q = "SELECT rid, COALESCE(date_iso, '') || '|' || COALESCE(precision, '') || '|' || relative FROM dates"
         rows = dict(con.execute(q))
